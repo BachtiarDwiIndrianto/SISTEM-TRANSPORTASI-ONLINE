@@ -142,19 +142,27 @@ class DriverHomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const DriverSection(
-              title: 'Layanan dalam cakupan produk',
-              child: Text(
-                'Ringkasan layanan tidak menampilkan tarif atau pendapatan. Permintaan order hanya fixture DEMO.',
-                style: AppTypography.bodySmall,
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
+                title: const Text('Layanan'),
+                subtitle: const Text('Cakupan dan status simulasi'),
+                children: [
+                  const Text(
+                    'Order yang tampil di aplikasi ini hanya contoh lokal. Tarif, pendapatan, dan pencocokan belum tersedia.',
+                    style: AppTypography.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  for (final service in DriverService.values) ...[
+                    _ServiceSummary(service: service),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final service in DriverService.values) ...[
-              _ServiceSummary(service: service),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             const DriverSection(
               title: 'Permintaan DEMO',
               child: Text(
@@ -209,8 +217,8 @@ class DriverHomeScreen extends StatelessWidget {
             ] else
               const EmptyStateView(
                 key: Key('driver_home_empty_orders'),
-                title: 'Belum ada permintaan DEMO',
-                description: 'Tidak ada order sungguhan atau matching aktif pada sesi ini.',
+                title: 'Belum ada permintaan',
+                description: 'Permintaan perjalanan belum tersedia di simulasi lokal.',
                 icon: Icons.inbox_outlined,
               ),
             if (driver.isOnlineDemo && activeOrder == null) ...[
@@ -263,14 +271,14 @@ class _HomeHeader extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const AppAvatar(initials: 'DR'),
+        AppAvatar(initials: _initials(name)),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'MITRA DRIVER · DEMO',
+                'AKUN DRIVER · SIMULASI LOKAL',
                 style: AppTypography.labelMd.copyWith(
                   color: AppColors.accentTint,
                 ),
@@ -295,6 +303,16 @@ class _HomeHeader extends StatelessWidget {
       ],
     ),
   );
+
+  String _initials(String value) {
+    final parts = value
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((part) => part[0]).join().toUpperCase();
+  }
 }
 
 class _ReadinessRow extends StatelessWidget {

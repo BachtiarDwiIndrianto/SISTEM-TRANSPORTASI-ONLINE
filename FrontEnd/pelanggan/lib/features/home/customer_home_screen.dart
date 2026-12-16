@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -91,15 +92,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     _buildServicesSection(context, snapshot),
                     const SizedBox(height: AppSpacing.section),
                     SectionHeader(title: 'Pesanan Aktif'),
-                    const SizedBox(height: AppSpacing.xs),
                     const SizedBox(height: AppSpacing.sm),
                     _buildActiveOrderArea(context, activeOrders),
                     const SizedBox(height: AppSpacing.section),
                     _buildPromoBanner(context, snapshot),
                     const SizedBox(height: AppSpacing.section),
                     _buildServiceInfoCard(context, snapshot),
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildDemoSimulationControls(context, controller),
+                    if (kDebugMode) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      _buildDemoSimulationControls(context, controller),
+                    ],
                   ],
                 ),
               ),
@@ -585,8 +587,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         const DemoPromoItem(
           id: 'promo-demo-01',
           badgeLabel: 'Promo Demo',
-          title: 'Simulasi potongan hingga Rp10.000',
-          description: 'Ilustrasi promo empat layanan; aturan resmi masih TBD.',
+          title: 'Informasi promo',
+          description: 'Promo belum tersedia pada simulasi lokal ini.',
           actionLabel: 'Lihat Promo',
           targetRoute: CustomerRoutes.promos,
         );
@@ -683,7 +685,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final title = snapshot?.serviceInfoTitle ?? 'Ojek Area Senayan (Demo)';
     final subtitle =
         snapshot?.serviceInfoSubtitle ??
-        'Estimasi 3-5 mnt (simulasi) · Tunai aktif';
+        'Informasi layanan lokal · tanpa estimasi perjalanan';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
