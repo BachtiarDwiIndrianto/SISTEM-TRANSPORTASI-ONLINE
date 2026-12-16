@@ -15,9 +15,13 @@ import {
   validateCoordinatesPoint,
   validateNoForbiddenClientFields,
 } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { createOrder } from '../../services/orderService.js';
 
-export function createOrdersRouter({ config, authenticate }) {
+export function createOrdersRouter({ config, authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
   const orderLimiter = createRateLimiter({
     windowMs: config.rateLimit.windowMs,
     maxRequests: config.rateLimit.maxRequests,
@@ -84,7 +88,9 @@ export function createOrdersRouter({ config, authenticate }) {
       }
       next();
     },
-    createTbdFeatureHandler({ gateId: 'TD-11, TD-12, TD-16', featureName: 'pembuatan pesanan transportasi' })
+    live
+      ? handle(createOrder)
+      : createTbdFeatureHandler({ gateId: 'TD-11, TD-12, TD-16', featureName: 'pembuatan pesanan transportasi' })
   );
 
   return router;

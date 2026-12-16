@@ -62,10 +62,19 @@ export function requireManagerReadOnly() {
 }
 
 // Default-deny granular permission check per TD-10 / TD-29 / TECHNICAL_PLAN §9.1.
-export function requirePermission(permissionKey, { approvedPermissions = new Set() } = {}) {
+export function requirePermission(permissionKey, { approvedPermissions } = {}) {
   return function permissionGuard(req, _res, next) {
+    const runtimeRbac = req.app?.locals?.config?.rbac ?? {};
+    const localApproved = runtimeRbac.allowLocalRbac
+      ? new Set(runtimeRbac.approvedPermissions ?? [])
+      : new Set();
+    const approved = approvedPermissions instanceof Set
+      ? approvedPermissions
+      : approvedPermissions instanceof Array
+        ? new Set(approvedPermissions)
+        : localApproved;
     const tokenPermissions = new Set(req.auth?.permissions ?? []);
-    const isApproved = approvedPermissions.has(permissionKey) && tokenPermissions.has(permissionKey);
+    const isApproved = approved.has(permissionKey) && tokenPermissions.has(permissionKey);
     if (!isApproved) {
       next(
         new AppError(

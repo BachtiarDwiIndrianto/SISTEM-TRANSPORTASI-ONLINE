@@ -4,9 +4,20 @@ import { requireClientType, requireRole } from '../../middlewares/authorize.js';
 import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { isPlainObject, validateNoForbiddenClientFields } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import {
+  createSavedAddress,
+  getCustomerProfile,
+  listOrderMessages,
+  listSavedAddresses,
+  sendOrderMessage,
+  updateCustomerProfile,
+} from '../../services/customerDriverService.js';
 
-export function createCustomersRouter({ authenticate }) {
+export function createCustomersRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
   const guardCustomer = [
     authenticate,
     requireClientType(CLIENT_TYPES.CUSTOMER_APP),
@@ -16,7 +27,9 @@ export function createCustomersRouter({ authenticate }) {
   router.get(
     '/customers/me',
     ...guardCustomer,
-    createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'profil pelanggan' })
+    live
+      ? handle(getCustomerProfile)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'profil pelanggan' })
   );
 
   router.patch(
@@ -43,7 +56,52 @@ export function createCustomersRouter({ authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-22', featureName: 'pembaruan profil pelanggan' })
+    live
+      ? handle(updateCustomerProfile)
+      : createTbdFeatureHandler({ gateId: 'TD-22', featureName: 'pembaruan profil pelanggan' })
+  );
+
+  router.get(
+    '/customers/me/addresses',
+    ...guardCustomer,
+    live ? handle(listSavedAddresses) : createTbdFeatureHandler({ gateId: 'TD-16, TD-26', featureName: 'alamat tersimpan' })
+  );
+
+  router.post(
+    '/customers/me/addresses',
+    ...guardCustomer,
+    validateRequest({
+      body: (body) => {
+        const errors = [];
+        if (typeof body?.label !== 'string' || !body.label.trim()) errors.push({ field: 'label', message: 'label wajib diisi.' });
+        if (typeof body?.addressLine !== 'string' || !body.addressLine.trim()) errors.push({ field: 'addressLine', message: 'addressLine wajib diisi.' });
+        if (body?.latitude !== undefined && (typeof body.latitude !== 'number' || body.latitude < -90 || body.latitude > 90)) errors.push({ field: 'latitude', message: 'latitude tidak valid.' });
+        if (body?.longitude !== undefined && (typeof body.longitude !== 'number' || body.longitude < -180 || body.longitude > 180)) errors.push({ field: 'longitude', message: 'longitude tidak valid.' });
+        return errors.length ? { valid: false, errors } : { valid: true, value: body };
+      },
+    }),
+    live
+      ? handle(createSavedAddress)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-26', featureName: 'penyimpanan alamat' })
+  );
+
+  router.get(
+    '/orders/:orderId/messages',
+    authenticate,
+    requireRole(ROLES.CUSTOMER, ROLES.DRIVER),
+    validateRequest({ params: (params) => (/^[1-9]\d*$/.test(params?.orderId ?? '') ? { valid: true, value: params } : { valid: false, errors: [{ field: 'orderId', message: 'orderId tidak valid.' }] }) }),
+    live ? handle(listOrderMessages) : createTbdFeatureHandler({ gateId: 'TD-16, TD-18', featureName: 'pesanan teks' })
+  );
+
+  router.post(
+    '/orders/:orderId/messages',
+    authenticate,
+    requireRole(ROLES.CUSTOMER, ROLES.DRIVER),
+    validateRequest({
+      params: (params) => (/^[1-9]\d*$/.test(params?.orderId ?? '') ? { valid: true, value: params } : { valid: false, errors: [{ field: 'orderId', message: 'orderId tidak valid.' }] }),
+      body: (body) => (typeof body?.body === 'string' && body.body.trim().length > 0 && body.body.length <= 1000 ? { valid: true, value: body } : { valid: false, errors: [{ field: 'body', message: 'Pesan wajib diisi dan maksimal 1000 karakter.' }] }),
+    }),
+    live ? handle(sendOrderMessage) : createTbdFeatureHandler({ gateId: 'TD-16, TD-18', featureName: 'pengiriman pesan teks' })
   );
 
   return router;

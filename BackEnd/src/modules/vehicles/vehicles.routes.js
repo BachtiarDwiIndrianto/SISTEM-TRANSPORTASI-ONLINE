@@ -4,14 +4,18 @@ import { requireClientType, requireRole } from '../../middlewares/authorize.js';
 import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { isPlainObject } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { createVehicle, listVehicles } from '../../services/customerDriverService.js';
 
 const LEGACY_SERVICE_VEHICLE_MAP = Object.freeze({
   OJEK: 'MOTOR',
   MOBIL: 'MOBIL',
 });
 
-export function createVehiclesRouter({ authenticate }) {
+export function createVehiclesRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
   const guardDriver = [
     authenticate,
     requireClientType(CLIENT_TYPES.DRIVER_APP),
@@ -51,13 +55,17 @@ export function createVehiclesRouter({ authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-36, TD-16', featureName: 'pendaftaran kendaraan driver' })
+    live
+      ? handle(createVehicle)
+      : createTbdFeatureHandler({ gateId: 'TD-36, TD-16', featureName: 'pendaftaran kendaraan driver' })
   );
 
   router.get(
     '/drivers/me/vehicles',
     ...guardDriver,
-    createTbdFeatureHandler({ gateId: 'TD-36, TD-16', featureName: 'daftar kendaraan driver' })
+    live
+      ? handle(listVehicles)
+      : createTbdFeatureHandler({ gateId: 'TD-36, TD-16', featureName: 'daftar kendaraan driver' })
   );
 
   return router;

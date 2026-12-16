@@ -96,14 +96,14 @@ function parseJwtSecret(rawSecret, fieldName) {
   return rawSecret;
 }
 
-function parseDatabaseEnabled(rawValue) {
+function parseDatabaseEnabled(rawValue, source = {}) {
   const enabled = parseBoolean(rawValue, false, 'DB_ENABLED');
-  if (enabled) {
+  if (enabled && String(source.ALLOW_DB_RUNTIME ?? '').trim().toLowerCase() !== 'true') {
     throw new Error(
-      'DB_ENABLED=true is not allowed: database persistence is not approved (TD-16, TD-17) and no MySQL driver is installed.'
+      'DB_ENABLED=true is not allowed without ALLOW_DB_RUNTIME=true: runtime database requires explicit local authorization.'
     );
   }
-  return false;
+  return enabled;
 }
 
 function parseStubProvider(rawValue, fieldName, fallback, allowed) {
@@ -155,7 +155,7 @@ export function loadEnv(overrides = {}) {
       ),
     }),
     db: Object.freeze({
-      enabled: parseDatabaseEnabled(source.DB_ENABLED),
+      enabled: parseDatabaseEnabled(source.DB_ENABLED, source),
       host: source.DB_HOST || '127.0.0.1',
       port: parsePort(source.DB_PORT, 'DB_PORT'),
       name: source.DB_NAME || 'ojek_online_dev',
@@ -169,6 +169,20 @@ export function loadEnv(overrides = {}) {
         source.JWT_ACCESS_TTL_SECONDS,
         900,
         'JWT_ACCESS_TTL_SECONDS'
+      ),
+    }),
+    runtime: Object.freeze({
+      allowLocalServiceRuntime: parseBoolean(source.ALLOW_LOCAL_SERVICE_RUNTIME, false, 'ALLOW_LOCAL_SERVICE_RUNTIME'),
+    }),
+    rbac: Object.freeze({
+      allowLocalRbac: parseBoolean(source.ALLOW_LOCAL_RBAC, false, 'ALLOW_LOCAL_RBAC'),
+      approvedPermissions: Object.freeze(
+        parseBoolean(source.ALLOW_LOCAL_RBAC, false, 'ALLOW_LOCAL_RBAC')
+          ? String(source.LOCAL_APPROVED_PERMISSIONS ?? '')
+              .split(',')
+              .map((item) => item.trim())
+              .filter(Boolean)
+          : []
       ),
     }),
     integrations: Object.freeze({

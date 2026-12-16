@@ -4,9 +4,13 @@ import { requireClientType, requireRole } from '../../middlewares/authorize.js';
 import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { validatePaginationAndSort } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { listEarnings } from '../../services/orderService.js';
 
-export function createEarningsRouter({ authenticate }) {
+export function createEarningsRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
 
   router.get(
     '/drivers/me/earnings',

@@ -4,9 +4,13 @@ import { requirePermission, requireRole } from '../../middlewares/authorize.js';
 import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { validatePositiveIntParam } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { getPayment } from '../../services/orderService.js';
 
-export function createPaymentsRouter({ authenticate }) {
+export function createPaymentsRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
 
   router.get(
     '/orders/:id/payment',
@@ -22,7 +26,9 @@ export function createPaymentsRouter({ authenticate }) {
     validateRequest({
       params: validatePositiveIntParam('id'),
     }),
-    createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'status dan rincian pembayaran' })
+    live
+      ? handle(getPayment)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'status dan rincian pembayaran' })
   );
 
   // EP-PAY-002: Strictly blocked until TD-14 (PRD_S:D-18) is approved.

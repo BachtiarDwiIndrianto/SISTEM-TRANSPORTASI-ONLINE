@@ -26,6 +26,7 @@ import { createSupportRouter } from './modules/support/support.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
 import { createManagerRouter } from './modules/manager/manager.routes.js';
 import { createCr001Router } from './modules/cr001/cr001.routes.js';
+import { isSessionRevoked } from './services/authService.js';
 
 export function createApp(customConfig, options = {}) {
   const config = customConfig ?? loadEnv();
@@ -34,7 +35,9 @@ export function createApp(customConfig, options = {}) {
   const db = createDatabaseClient(config);
   const authenticate = createAuthenticateMiddleware({
     config,
-    isSessionRevoked: options.isSessionRevoked,
+    isSessionRevoked:
+      options.isSessionRevoked ??
+      (async (sessionId) => isSessionRevoked({ db, sessionId })),
   });
 
   app.locals.config = config;
@@ -52,7 +55,7 @@ export function createApp(customConfig, options = {}) {
   app.use(config.apiPrefix, healthRouter);
 
   const apiRouters = [
-    createAuthRouter({ config, authenticate }),
+    createAuthRouter({ config, authenticate, db }),
     createCustomersRouter({ authenticate }),
     createDriversRouter({ authenticate }),
     createVehiclesRouter({ authenticate }),

@@ -8,9 +8,13 @@ import {
 import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { isPlainObject, validatePositiveIntParam } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { acceptOffer, listOffers, rejectOffer } from '../../services/orderService.js';
 
-export function createMatchingRouter({ authenticate }) {
+export function createMatchingRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
   const guardVerifiedDriver = [
     authenticate,
     requireClientType(CLIENT_TYPES.DRIVER_APP),
@@ -21,7 +25,9 @@ export function createMatchingRouter({ authenticate }) {
   router.get(
     '/drivers/me/offers',
     ...guardVerifiedDriver,
-    createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'daftar tawaran pesanan driver' })
+    live
+      ? handle(listOffers)
+      : createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'daftar tawaran pesanan driver' })
   );
 
   router.post(
@@ -39,7 +45,9 @@ export function createMatchingRouter({ authenticate }) {
         return { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'klaim atomik tawaran pesanan' })
+    live
+      ? handle(acceptOffer)
+      : createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'klaim atomik tawaran pesanan' })
   );
 
   router.post(
@@ -61,7 +69,9 @@ export function createMatchingRouter({ authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'penolakan tawaran pesanan' })
+    live
+      ? handle(rejectOffer)
+      : createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'penolakan tawaran pesanan' })
   );
 
   return router;

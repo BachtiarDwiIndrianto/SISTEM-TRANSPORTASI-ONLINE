@@ -13,9 +13,13 @@ import {
   isValidIsoUtc,
   validatePositiveIntParam,
 } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { getTracking, updateLocation } from '../../services/customerDriverService.js';
 
-export function createLocationsRouter({ authenticate }) {
+export function createLocationsRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
 
   router.put(
     '/drivers/me/location',
@@ -58,7 +62,9 @@ export function createLocationsRouter({ authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-37, TD-28, TD-16', featureName: 'pembaruan lokasi GPS driver' })
+    live
+      ? handle(updateLocation)
+      : createTbdFeatureHandler({ gateId: 'TD-37, TD-28, TD-16', featureName: 'pembaruan lokasi GPS driver' })
   );
 
   router.get(
@@ -79,7 +85,9 @@ export function createLocationsRouter({ authenticate }) {
     validateRequest({
       params: validatePositiveIntParam('id'),
     }),
-    createTbdFeatureHandler({ gateId: 'TD-06, TD-07, TD-37, TD-16', featureName: 'pelacakan lokasi pesanan' })
+    live
+      ? handle(getTracking)
+      : createTbdFeatureHandler({ gateId: 'TD-06, TD-07, TD-37, TD-16', featureName: 'pelacakan lokasi pesanan' })
   );
 
   return router;

@@ -11,9 +11,13 @@ import {
   validateCoordinatesPoint,
   validateNoForbiddenClientFields,
 } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { createEstimate, listServices } from '../../services/orderService.js';
 
-export function createPricingRouter({ config, authenticate }) {
+export function createPricingRouter({ config, authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
   const estimateLimiter = createRateLimiter({
     windowMs: config.rateLimit.windowMs,
     maxRequests: config.rateLimit.maxRequests,
@@ -24,19 +28,21 @@ export function createPricingRouter({ config, authenticate }) {
     '/services',
     authenticate,
     requireRole(ROLES.CUSTOMER, ROLES.DRIVER),
-    (req, res) => {
-      const items = SERVICE_CATALOG.map((service) => ({
-        ...service,
-        isAvailableForNewOrders: false,
-      }));
+    live
+      ? handle(listServices)
+      : (req, res) => {
+          const items = SERVICE_CATALOG.map((service) => ({
+            ...service,
+            serviceId: service.serviceId,
+            isAvailableForNewOrders: false,
+            releasePhaseConfigured: false,
+          }));
 
-      res.status(200).json({
-        data: items,
-        meta: {
-          requestId: req.requestId,
-        },
-      });
-    }
+          res.status(200).json({
+            data: items,
+            meta: { requestId: req.requestId },
+          });
+        }
   );
 
   router.post(
@@ -80,7 +86,9 @@ export function createPricingRouter({ config, authenticate }) {
       }
       next();
     },
-    createTbdFeatureHandler({ gateId: 'TD-11, TD-07', featureName: 'estimasi rute dan perkiraan biaya' })
+    live
+      ? handle(createEstimate)
+      : createTbdFeatureHandler({ gateId: 'TD-11, TD-07', featureName: 'estimasi rute dan perkiraan biaya' })
   );
 
   return router;

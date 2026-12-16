@@ -18,9 +18,13 @@ import {
   validateNoForbiddenClientFields,
   validatePositiveIntParam,
 } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { recordTripEvent } from '../../services/orderService.js';
 
-export function createTripsRouter({ authenticate }) {
+export function createTripsRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
 
   router.post(
     '/orders/:id/events',
@@ -72,7 +76,9 @@ export function createTripsRouter({ authenticate }) {
       }
       next();
     },
-    createTbdFeatureHandler({ gateId: 'TD-13, TD-11, TD-16', featureName: 'transisi status perjalanan' })
+    live
+      ? handle(recordTripEvent)
+      : createTbdFeatureHandler({ gateId: 'TD-13, TD-11, TD-16', featureName: 'transisi status perjalanan' })
   );
 
   return router;

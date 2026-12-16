@@ -1,0 +1,10 @@
+process.env.NODE_ENV = 'test';
+process.env.DB_ENABLED = 'false';
+process.env.ALLOW_DB_RUNTIME = 'false';
+process.env.JWT_ACCESS_SECRET = '';
+process.env.JWT_REFRESH_SECRET = '';
+process.env.CORS_ALLOWED_ORIGINS = '';
+process.env.MAP_PROVIDER = 'stub';
+process.env.OTP_PROVIDER = 'stub';
+process.env.PUSH_PROVIDER = 'stub';
+process.env.STORAGE_PROVIDER = 'local_private';

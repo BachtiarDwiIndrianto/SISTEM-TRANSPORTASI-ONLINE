@@ -5,15 +5,34 @@ import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { createRateLimiter } from '../../middlewares/rateLimiter.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { isPlainObject, isValidEmail, isValidPhone } from '../../utils/validators.js';
+import {
+  confirmPasswordReset,
+  createSession,
+  refreshSession,
+  registerUser,
+  requestPasswordReset,
+  resendOtp,
+  revokeSession,
+  verifyOtp,
+} from '../../services/authService.js';
 
 const CLIENT_TYPE_LIST = Object.values(CLIENT_TYPES);
 
-export function createAuthRouter({ config, authenticate }) {
+export function createAuthRouter({ config, authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
   const authRateLimiter = createRateLimiter({
     windowMs: config.rateLimit.windowMs,
     maxRequests: config.rateLimit.authMaxRequests,
   });
+  const liveHandler = (handler) => async (req, res, next) => {
+    try {
+      const result = await handler({ db, config, req });
+      res.status(200).json({ ...result, meta: { requestId: req.requestId } });
+    } catch (error) {
+      next(error);
+    }
+  };
 
   router.post(
     '/auth/registrations',
@@ -69,7 +88,9 @@ export function createAuthRouter({ config, authenticate }) {
       }
       next();
     },
-    createTbdFeatureHandler({ gateId: 'TD-08, TD-16, TD-17', featureName: 'registrasi akun & OTP' })
+    live
+      ? liveHandler(({ db, config, req }) => registerUser({ db, config, body: req.body }))
+      : createTbdFeatureHandler({ gateId: 'TD-08, TD-16, TD-17', featureName: 'registrasi akun & OTP' })
   );
 
   router.post(
@@ -90,7 +111,11 @@ export function createAuthRouter({ config, authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-08, TD-16', featureName: 'verifikasi OTP' })
+    live
+      ? liveHandler(({ db, req }) =>
+          verifyOtp({ db, challengeId: req.body.challengeId, code: req.body.code.trim() })
+        )
+      : createTbdFeatureHandler({ gateId: 'TD-08, TD-16', featureName: 'verifikasi OTP' })
   );
 
   router.post(
@@ -104,7 +129,11 @@ export function createAuthRouter({ config, authenticate }) {
         return { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-08, TD-16', featureName: 'kirim ulang OTP' })
+    live
+      ? liveHandler(({ db, config, req }) =>
+          resendOtp({ db, config, challengeId: req.body.challengeId })
+        )
+      : createTbdFeatureHandler({ gateId: 'TD-08, TD-16', featureName: 'kirim ulang OTP' })
   );
 
   router.post(
@@ -135,7 +164,9 @@ export function createAuthRouter({ config, authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-08, TD-09, TD-16', featureName: 'autentikasi sesi' })
+    live
+      ? liveHandler(({ db, config, req }) => createSession({ db, config, body: req.body }))
+      : createTbdFeatureHandler({ gateId: 'TD-08, TD-09, TD-16', featureName: 'autentikasi sesi' })
   );
 
   router.post(
@@ -149,7 +180,11 @@ export function createAuthRouter({ config, authenticate }) {
         return { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-09, TD-16', featureName: 'refresh token rotation' })
+    live
+      ? liveHandler(({ db, config, req }) =>
+          refreshSession({ db, config, refreshToken: req.body.refreshToken.trim() })
+        )
+      : createTbdFeatureHandler({ gateId: 'TD-09, TD-16', featureName: 'refresh token rotation' })
   );
 
   router.post(
@@ -170,7 +205,9 @@ export function createAuthRouter({ config, authenticate }) {
         return { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-08, TD-09', featureName: 'permintaan reset kata sandi' })
+    live
+      ? liveHandler(({ db, config, req }) => requestPasswordReset({ db, config, body: req.body }))
+      : createTbdFeatureHandler({ gateId: 'TD-08, TD-09', featureName: 'permintaan reset kata sandi' })
   );
 
   router.post(
@@ -185,19 +222,33 @@ export function createAuthRouter({ config, authenticate }) {
         if (typeof body.challengeId !== 'string' || !body.challengeId.trim()) {
           errors.push({ field: 'challengeId', message: 'challengeId wajib diisi.' });
         }
+        if (typeof body.code !== 'string' || !/^\d{4,8}$/.test(body.code.trim())) {
+          errors.push({ field: 'code', message: 'Kode OTP harus berupa 4-8 digit angka.' });
+        }
         if (typeof body.newPassword !== 'string' || body.newPassword.length < 8) {
           errors.push({ field: 'newPassword', message: 'Kata sandi baru minimal 8 karakter.' });
         }
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-08, TD-09', featureName: 'konfirmasi reset kata sandi' })
+    live
+      ? liveHandler(({ db, req }) =>
+          confirmPasswordReset({
+            db,
+            challengeId: req.body.challengeId,
+            code: req.body.code.trim(),
+            newPassword: req.body.newPassword,
+          })
+        )
+      : createTbdFeatureHandler({ gateId: 'TD-08, TD-09', featureName: 'konfirmasi reset kata sandi' })
   );
 
   router.delete(
     '/auth/sessions/current',
     authenticate,
-    createTbdFeatureHandler({ gateId: 'TD-09, TD-16', featureName: 'pencabutan sesi aktif' })
+    live
+      ? liveHandler(({ db, req }) => revokeSession({ db, sessionId: req.auth.sessionId }))
+      : createTbdFeatureHandler({ gateId: 'TD-09, TD-16', featureName: 'pencabutan sesi aktif' })
   );
 
   return router;

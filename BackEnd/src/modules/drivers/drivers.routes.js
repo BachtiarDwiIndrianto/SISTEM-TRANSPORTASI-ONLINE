@@ -12,9 +12,18 @@ import {
 import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { isPlainObject, validateDocumentPayload } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import {
+  getDriverProfile,
+  getVerification,
+  submitDocument,
+  updateDriverAvailability,
+} from '../../services/customerDriverService.js';
 
-export function createDriversRouter({ authenticate }) {
+export function createDriversRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
   const guardDriver = [
     authenticate,
     requireClientType(CLIENT_TYPES.DRIVER_APP),
@@ -30,7 +39,9 @@ export function createDriversRouter({ authenticate }) {
   router.get(
     '/drivers/me',
     ...guardDriver,
-    createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'profil dan status driver' })
+    live
+      ? handle(getDriverProfile)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'profil dan status driver' })
   );
 
   router.patch(
@@ -55,7 +66,9 @@ export function createDriversRouter({ authenticate }) {
         return errors.length > 0 ? { valid: false, errors } : { valid: true, value: body };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-36, TD-37', featureName: 'status Online/Offline driver' })
+    live
+      ? handle(updateDriverAvailability)
+      : createTbdFeatureHandler({ gateId: 'TD-36, TD-37', featureName: 'status Online/Offline driver' })
   );
 
   router.post(
@@ -64,13 +77,17 @@ export function createDriversRouter({ authenticate }) {
     validateRequest({
       body: validateDocumentPayload,
     }),
-    createTbdFeatureHandler({ gateId: 'TD-27, TD-16', featureName: 'unggah dokumen persyaratan driver' })
+    live
+      ? handle(submitDocument)
+      : createTbdFeatureHandler({ gateId: 'TD-27, TD-16', featureName: 'unggah dokumen persyaratan driver' })
   );
 
   router.get(
     '/drivers/me/verification',
     ...guardDriver,
-    createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'status verifikasi driver' })
+    live
+      ? handle(getVerification)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'status verifikasi driver' })
   );
 
   return router;
