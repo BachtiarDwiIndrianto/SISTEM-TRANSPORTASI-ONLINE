@@ -1,16 +1,26 @@
-# React + Vite
+# Admin OJEK ONLINE
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Menjalankan aplikasi lokal
 
-Currently, two official plugins are available:
+Di folder `FrontEnd/Admin`, gunakan Node.js yang sesuai dengan Vite 8 dan jalankan:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+npm ci
+npm run dev
+```
 
-## React Compiler
+Buka URL lokal yang dicetak Vite. Untuk pemeriksaan statis, jalankan `npm run lint` dan `npm run build`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Status aplikasi
 
-## Expanding the ESLint configuration
+Aplikasi ini berada dalam **mode DEMO lokal**. Login hanya halaman informasi dan tidak memiliki form kredensial, autentikasi, sesi, atau pemeriksaan role. Jangan memasukkan kredensial nyata.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Tidak ada integrasi API, backend, database, payment provider, peta/GPS, OTP, atau notifikasi eksternal. Source DEMO tidak melakukan request jaringan. Fixture yang tersedia hanya metadata route dan teks status; tidak ada data pribadi atau transaksi operasional.
+
+Seluruh aksi operasional tidak tersedia. Create, update, delete, approve, publish, mark-paid, refund, dan mutasi lainnya tetap dinonaktifkan/gated. Navigasi dan route hanya mengatur tampilan, bukan authorization. Manager tetap aplikasi terpisah dan read-only sesuai keputusan proyek.
+
+## Cakupan screen
+
+Inventaris mengikuti `documentation/FEATURE_TO_SCREEN_MATRIX_FINAL.md`: **17 screen produksi Admin**, termasuk Dashboard, Login, dan 15 screen lainnya. Alias `ADM-01` sampai `ADM-17` menunjukkan nomor baris matrix; ID Stitch literal ditampilkan terpisah dan tidak dibuat untuk Dashboard karena matrix tidak mencantumkannya. Login tersedia di `/login` dan berada di luar Admin shell.
+
+Tiga route stub yang ditambahkan pada fondasi ini adalah `/merchants`, `/menus`, dan `/promotions`. Screen selain Dashboard/Login memakai halaman kerangka DEMO, bukan implementasi domain.

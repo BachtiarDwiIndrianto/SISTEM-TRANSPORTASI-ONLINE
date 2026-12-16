@@ -5,8 +5,8 @@
 | Atribut | Keterangan |
 |---|---|
 | **Nama Proyek** | Sistem Transportasi Online |
-| **Versi Dokumen** | 0.1 (Draft Awal) |
-| **Tanggal Revisi** | 4 Desember 2026 |
+| **Versi Dokumen** | 0.2 (CR-001) |
+| **Tanggal Revisi** | 6 Desember 2026 |
 | **Status Dokumen** | **Draft untuk ditinjau** *(belum final dan belum siap implementasi produksi; menunggu pengesahan keputusan `Proposed` dan `TBD` / Release Gate)* |
 | **Tujuan** | Menyusun rancangan basis data MySQL yang konsisten, ternormalisasi, aman, dan terlacak terhadap kebutuhan produk (`PRD_SistemTransportasiOnline.md`) serta arsitektur backend (`TECHNICAL_PLAN.md`), sebagai dasar penyusunan migrasi dan implementasi backend sebelum pengkodean dimulai. |
 
@@ -14,14 +14,14 @@
 
 Dokumen ini disusun dengan hierarki prioritas sebagai berikut:
 
-1. **`documentation/TECHNICAL_PLAN.md` (v0.8, 4 Desember 2026)** — sumber utama arsitektur sistem, keputusan teknis (`TD-01`…`TD-37`), state machine, dan kontrol keamanan.
-2. **`documentation/PRD_SistemTransportasiOnline.md` (v1.1.4, 3 Desember 2026, namespace `PRD_S:`)** — baseline acceptance produk (`TD-31`), kebutuhan fungsional (`PRD_S:FR-01`…`FR-24`), kebutuhan nonfungsional (`PRD_S:NFR-01`…`NFR-13`), acceptance criteria (`AC-P*`, `AC-D*`, `AC-A*`, `AC-M*`, `AC-I*`), serta register keputusan (`PRD_S:D-01`…`D-25`).
+1. **`documentation/TECHNICAL_PLAN.md` (v0.9, 6 Desember 2026)** — sumber rancangan arsitektur, keputusan teknis (`TD-01`…`TD-37`), state machine dan kontrol keamanan; Proposed/TBD tetap perlu persetujuan.
+2. **`documentation/PRD_SistemTransportasiOnline.md` (v1.2.0, 6 Desember 2026, namespace `PRD_S:`)** — PRD kanonis draft dengan FR-01…31 dan AC CR-001. Versi 1.1.4 adalah baseline pra-CR-001 (`TD-31`).
 3. **`documentation/Laporan Project.docx` (12 November 2026, namespace `LP:`)** — sumber utama kebutuhan sistem awal (`LP:FR-01`…`FR-24`, `LP:NFR-01`…`NFR-13`), skenario proses bisnis, dan **12 tabel konseptual** (Tabel 5.3).
 4. **Referensi sekunder/kontekstual (hanya sesuai rujukan `TECHNICAL_PLAN.md`):**
    - `PRD.md` (v1.0, namespace `PRD1:`) — referensi crosswalk sekunder (mencatat `PRD1:FR-010` Bantuan, `audit_logs`, `manager_reports`).
-   - `documentation/DesainPelanggan.md` (v3.3.0, namespace `DP:`) — referensi data UI Aplikasi Pelanggan (mis. `heading` marker, pemisahan daftar Pesanan vs Transaksi pada §24.7, `HelpSheet`, `ActiveOrderBanner`).
+   - `documentation/DESIGN_PELANGGAN.md` (v3.4.0, namespace `DP:`) — referensi data UI Aplikasi Pelanggan (mis. `heading` marker, pemisahan daftar Pesanan vs Transaksi, `HelpSheet`, `ActiveOrderBanner`).
 
-> **Catatan Konvensi ID Sumber:** Karena `Laporan Project.docx` (`LP:`), `PRD_SistemTransportasiOnline.md` (`PRD_S:`), `PRD.md` (`PRD1:`), dan `DesainPelanggan.md` (`DP:`) menggunakan rentang nomor yang bertabrakan untuk makna berbeda, seluruh dokumen ini wajib menyertakan prefiks namespace secara eksplisit.
+> **Catatan Konvensi ID Sumber:** Karena `Laporan Project.docx` (`LP:`), `PRD_SistemTransportasiOnline.md` (`PRD_S:`), `PRD.md` (`PRD1:`), dan `DESIGN_PELANGGAN.md` (`DP:`) menggunakan rentang nomor yang bertabrakan untuk makna berbeda, seluruh dokumen ini wajib menyertakan prefiks namespace secara eksplisit.
 
 ---
 
@@ -29,26 +29,28 @@ Dokumen ini disusun dengan hierarki prioritas sebagai berikut:
 
 ### B.1 Fitur yang Masuk Cakupan MVP (Fase 1)
 
-Basis data dirancang untuk mendukung satu backend bersama (Node.js + Express.js) yang melayani empat aplikasi terpisah untuk layanan **Ojek** dan **Mobil** saja:
+Basis data dirancang untuk mendukung satu backend bersama (Node.js + Express.js) yang melayani empat aplikasi dan empat layanan resmi: **Ojek, Mobil, Makanan, dan Kirim**. Katalog mencatat seluruh kode; kesiapan skema dan operasi per layanan tidak otomatis disahkan oleh status katalog:
 
-- **Autentikasi & Akun:** Registrasi Pelanggan dan Driver, verifikasi OTP (`PRD_S:FR-03`, kanal/jenis identitas `TBD` `PRD_S:D-07`), login, pengelolaan sesi/token (`TD-09`), reset kredensial (`LP:FR-05`), dan pemisahan peran (`customer`, `driver`, `admin`, `manager`).
+> **Owner Decision Record TD-08/TD-09 Revision 9:** policy konseptual identitas, password+OTP, channel/limit OTP, Argon2id, sesi/perangkat, pemulihan, dan penghapusan akun telah disetujui. Registrasi mewajibkan nomor HP serta email, dan registrasi selesai setelah salah satu diverifikasi. Keputusan konseptual tidak menyetujui struktur fisik, nullability, index, constraint, penyimpanan sesi/OTP/password history, ataupun DDL. `users`, `otp_challenges`, dan `user_sessions` tetap Proposed/Gated oleh TD-16/17; TD-08/09 tetap implementation gates BLOCKED. Provider dan integrasi tidak aktif.
+
+- **Autentikasi & Akun:** Policy konseptual Revision 9 menetapkan registrasi Customer/Driver dengan nomor HP dan email wajib, verifikasi salah satu identitas, serta login password+OTP untuk empat role. Desain schema, nullability, penyimpanan OTP/session, dan detail implementasi tetap TD-08/09/16/17 GATED.
 - **Profil, Kendaraan & Verifikasi Driver:** Data profil Driver, kendaraan (`Ojek`/`Mobil`), unggah dan unggah ulang dokumen (`KTP`, `SIM`, `STNK`), pemeriksaan serta persetujuan/penolakan oleh Admin disertai alasan (`PRD_S:FR-02`, `FR-04`, `FR-05`).
-- **Layanan & Tarif:** Master layanan MVP terbatas pada **Ojek** dan **Mobil** (`PRD_S:FR-06`), serta parameter/snapshot estimasi biaya di server (`PRD_S:FR-08`, formula final menunggu `PRD_S:D-25` / `TD-11`).
+- **Layanan & Tarif:** Master katalog mencakup empat kode resmi OJEK, MOBIL, FOOD, DELIVERY; availability/fase rilis Makanan dan Kirim TBD. Keputusan Ojek/Mobil dan snapshot estimasi tetap berlaku; formula layanan baru menunggu keputusan bisnis.
 - **Pemesanan & Matching:** Pembuatan pesanan idempoten (`Idempotency-Key`), pencarian kandidat Driver (`order_offers`), klaim atomik, penerimaan/penolakan/timeout (`PRD_S:FR-09`…`FR-12`), kondisi `NO_DRIVER`, dan pembatalan (aturan aktor/biaya menunggu `PRD_S:D-09` / `TD-13`).
 - **Pelacakan Lokasi & Perjalanan:** Pembaruan koordinat GPS Driver berkala (`drivers` posisi terakhir + `driver_locations` histori) dan transisi status perjalanan (`PRD_S:FR-13`, `FR-14`), serta pencatatan riwayat (`PRD_S:FR-15`).
 - **Pembayaran Tunai:** Pencatatan pembayaran metode **Tunai (`CASH`)** yang terpisah dari status perjalanan (`PRD_S:FR-16`, `AC-I03`). Mekanisme konfirmasi pelunasan (`PAID`) belum diaktifkan sebelum **`TD-14` (`PRD_S:D-18`)** disetujui.
 - **Pendapatan Driver & Komisi:** Struktur penyimpanan `driver_earnings` disiapkan, namun pengisian angka komisi dan pendapatan bersih final dibekukan sampai **`TD-15` (`PRD_S:D-17`)** disetujui.
-- **Bantuan & Keluhan:** Konfigurasi saluran Bantuan dan nomor darurat (`support_configs` untuk `AC-P11`), serta pencatatan dan tindak lanjut keluhan (`complaints` untuk `AC-A07`; cakupan pengajuan in-app Pelanggan/Driver menunggu **`TD-21` / `PRD_S:D-24`**).
+- **Bantuan & Keluhan:** Konfigurasi saluran Bantuan dan nomor darurat (`support_configs` untuk `AC-P11`), serta pencatatan dan tindak lanjut keluhan (`complaints` untuk `AC-A07`; aktor pengadu Customer/Driver disetujui; acceptance, field dan permission teknis mengikuti TD-16/21/22/29).
 - **Notifikasi, Audit & Pelaporan:** Penyimpanan notifikasi in-app (`notifications`), pencatatan perubahan status pesanan (`order_status_history`), audit aktivitas sensitif (`audit_logs`), operasional Admin, dan data agregasi/laporan Manajer berhak akses *read-only* default (`PRD_S:FR-23`, `FR-24`).
 
-### B.2 Fitur yang Belum Masuk MVP (Ditunda / Nonaktif di Fase 1)
+### B.2 Fitur di luar CR-001 atau berstatus release TBD
 
-Fitur berikut **tidak boleh diaktifkan** dalam alur MVP:
+Status berikut mengikuti keputusan sebelumnya atau tetap TBD; Makanan, Kirim, dan Promo bukan fitur terlarang.
 
-- Layanan pengantaran makanan (`food`), pengiriman barang (`delivery`/`courier`), belanja, pulsa, dan tiket (`PRD_S:§4.2`, `LP:FR-06`).
+- Belanja, pulsa, dan tiket tidak ditetapkan dalam CR-001. Makanan dan Kirim adalah layanan resmi; fase rilis serta kesiapan operasional TBD.
 - Pembayaran non-tunai, dompet digital/saldo pengguna, pembayaran kartu, dan integrasi Payment Gateway / Midtrans (`PRD_S:FR-17`, `PRD_S:D-01`, `TD-34`).
-- Penggunaan **Promo dan Voucher** aktif pada Aplikasi Pelanggan (`PRD_S:§4.2`, `DP:D-03`, `TD-21`). Tabel `promos` dipertahankan sebagai struktur konseptual nonaktif.
-- Fitur **Rating dan Ulasan** aktif (`PRD_S:FR-19`, `DP:D-15`, `TD-21`). Tabel `ratings` dipertahankan sebagai struktur konseptual nonaktif.
+- Promo resmi: Admin mengelola, Pelanggan melihat periode/ketentuan, dan redemption dicatat. Detail aturan dan fase rilis TBD.
+- **Rating dan Ulasan tidak aktif:** Q-ODR-009 menetapkan deferred / INACTIVE_MVP. Tabel `ratings`, jika dirujuk dalam diagram/daftar historis, tetap hanya kandidat konseptual; tidak ada schema atau aktivasi yang disetujui.
 - Chat internal Pelanggan–Driver, pesanan terjadwal, bagikan perjalanan (*share trip*), tombol SOS lanjutan, serta dark mode Pelanggan (`PRD_S:§4.2`).
 - Deteksi kecurangan (*fraud*) otomatis (`LP:FR-22` / `PRD_S:D-21` / `TD-32`) — masih `TBD` antara pemantauan manual Admin vs deteksi otomatis Fase 2.
 - Penggantian Driver di tengah perjalanan dan pengubahan titik tujuan setelah perjalanan dimulai (`LP` Skenario #7 & #10, `TD-30`).
@@ -67,7 +69,7 @@ Fitur berikut **tidak boleh diaktifkan** dalam alur MVP:
 
 1. **Isolasi Akses:** Tidak ada satu pun dari keempat aplikasi klien yang terhubung langsung ke MySQL (`TECHNICAL_PLAN.md` §3). Seluruh akses melalui REST API backend dengan validasi RBAC dan kepemilikan data.
 2. **Biner Dokumen Driver (`TD-27`):** File gambar/PDF dokumen (`KTP`, `SIM`, `STNK`) **tidak disimpan** sebagai `LONGBLOB` di MySQL dan **tidak** disimpan sebagai URL publik. File disimpan di *private object/file storage*, dan tabel `driver_documents` hanya menyimpan referensi internal (`file_storage_key`) serta metadata.
-3. **Larangan Data Kartu Pembayaran (`LP:NFR-06`):** Sistem tidak menyimpan nomor kartu kredit/debit atau data sensitif instrumen non-tunai (Tunai aktif MVP; Fase 2 ditangani provider eksternal).
+3. **Larangan Data Kartu Pembayaran (`LP:NFR-06`):** Sistem tidak menyimpan nomor kartu kredit/debit atau data sensitif instrumen pembayaran digital; QRIS/E-Wallet eksternal diproses oleh provider yang belum dipilih.
 4. **Retensi & Pertumbuhan Histori Lokasi (`TD-28` / `PRD_S:D-20`):** Tabel `driver_locations` bertumbuh sangat cepat (estimasi interval 3–5 detik per Driver aktif berdasarkan `LP:NFR-02`). Kebijakan retensi, partisi, dan pengarsipan berkala masih `TBD` dan wajib ditetapkan sebelum produksi.
 5. **Pemisahan Data Uji & Produksi (`TECHNICAL_PLAN.md` §18 & §20.1):** Data simulasi, stub, atau fixture uji **tidak boleh** dimasukkan ke database produksi atau ledger laporan Manajer sebagai data transaksi nyata.
 
@@ -85,7 +87,7 @@ Fitur berikut **tidak boleh diaktifkan** dalam alur MVP:
 | **Tipe Primary Key** | **`BIGINT UNSIGNED AUTO_INCREMENT`** | **Proposed (`TD-17`)** | Menjaga ukuran indeks klaster InnoDB dan *foreign key* tetap ramping serta berkinerja tinggi untuk join berfrekuensi tinggi (`orders`, `driver_locations`). *(Jika dibutuhkan ID publik non-sekuensial di API, disarankan menambah kolom `public_id CHAR(36)` atau encoding di lapisan API, atau beralih ke UUID sesuai keputusan `TD-17`).* |
 | **Tipe Nilai Moneter** | **`DECIMAL(12,2)`** | **Proposed (`TECHNICAL_PLAN.md` §7)** | Mendukung nilai Rupiah hingga ratusan miliar dengan presisi tetap (*fixed-point*). **Dilarang keras** menggunakan `FLOAT` atau `DOUBLE` untuk menghindari galat pembulatan finansial (`LP:NFR-11`). |
 | **Tipe Koordinat Geografis** | **`DECIMAL(10,7)`** | **Proposed (`TECHNICAL_PLAN.md` §7)** | Memberikan presisi koordinat hingga ~1,1 cm untuk `latitude` (`-90.0000000` s.d. `90.0000000`) dan `longitude` (`-180.0000000` s.d. `180.0000000`). |
-| **Pendekatan Kolom Status & Kode Tipe** | **`VARCHAR(32)` + `CHECK (kolom IN (...))`** *(opsi alternatif: `ENUM`)* | **Proposed (`TD-13`, `TD-17`)** | `Laporan Project.docx` §5.3.2 mengusulkan `ENUM`, namun beberapa nilai status/peristiwa masih `TBD` (mis. `DRIVER_ARRIVED` pada `TD-13`, konfirmasi lunas `TD-14`, metode non-tunai Fase 2 `TD-34`). Penggunaan `VARCHAR(32)` dengan `CHECK` constraint pada MySQL 8.0+ menjaga validasi ketat di tingkat DB tanpa risiko *table rebuild* `ALTER TABLE ... MODIFY ENUM` saat nilai baru disahkan. |
+| **Pendekatan Kolom Status & Kode Tipe** | **`VARCHAR(32)` + `CHECK (kolom IN (...))`** *(opsi alternatif: `ENUM`)* | **Proposed (`TD-13`, `TD-17`)** | `Laporan Project.docx` §5.3.2 mengusulkan `ENUM`, namun beberapa nilai status/peristiwa masih `TBD` (mis. `DRIVER_ARRIVED` pada `TD-13`, konfirmasi lunas `TD-14`, metode CASH/QRIS/E-Wallet eksternal mengikuti Final Lock; status teknis `TD-34` masih konflik). Penggunaan `VARCHAR(32)` dengan `CHECK` constraint pada MySQL 8.0+ menjaga validasi ketat di tingkat DB tanpa risiko *table rebuild* `ALTER TABLE ... MODIFY ENUM` saat nilai baru disahkan. |
 | **Driver / ORM / Migration Tool** | Belum dikunci (`mysql2`, Knex, Prisma, atau Sequelize) | **TBD (`TD-17`)** | Wajib mendukung *parameterized queries* (anti SQL injection) dan transaksi eksplisit. |
 
 ---
@@ -104,7 +106,7 @@ Fitur berikut **tidak boleh diaktifkan** dalam alur MVP:
      1. Menyimpan `lat_terakhir`, `lng_terakhir`, dan `last_location_updated_at` pada tabel `drivers` di samping histori lengkap di `driver_locations`, agar query pencarian Driver terdekat tidak perlu memindai jutaan baris histori GPS (`Laporan Project.docx` §5.3.2).
      2. Menyimpan snapshot komponen biaya (`pricing_snapshot_json`) dan `tarif` pada `orders` agar histori biaya tetap utuh saat konfigurasi tarif di `services` diperbarui Admin.
 4. **Keamanan Data:**
-   - Kata sandi dan kode OTP **tidak pernah** disimpan dalam bentuk plaintext (`password_hash` dengan Argon2id/bcrypt; `otp_hash` dengan hash kriptografis).
+   - Policy Owner memilih Argon2id secara konseptual untuk password; password dan kode OTP tidak pernah disimpan sebagai plaintext. OTP disimpan sebagai hash aman dan tidak dicatat di application log. Parameter hash, struktur penyimpanan, dan keamanan produksi tetap OPEN/TBD; policy bukan persetujuan schema.
    - Nomor dokumen identitas (`KTP`, `SIM`, `STNK` pada `driver_documents.nomor_dokumen_encrypted`) wajib dienkripsi menggunakan **AES-256-GCM** (`LP:NFR-04`, `TECHNICAL_PLAN.md` §15).
    - Dokumen fisik disimpan di storage privat melalui *object key*, bukan URL publik (`TD-27`).
 5. **Audit dan Pencatatan Aktivitas:**
@@ -119,7 +121,7 @@ Fitur berikut **tidak boleh diaktifkan** dalam alur MVP:
 
 ## E. Entity Relationship Diagram (ERD)
 
-Diagram berikut menggambarkan seluruh entitas yang direncanakan pada basis data sistem, membedakan **12 tabel inti** dari `Laporan Project.docx` (termasuk 2 tabel nonaktif di MVP: `promos` dan `ratings`) serta **7 tabel pendukung `Proposed`** dari `TECHNICAL_PLAN.md` §7.2.
+Diagram berikut menggambarkan seluruh entitas yang direncanakan pada basis data sistem, membedakan **12 entitas konseptual historis** dari `Laporan Project.docx`; Rating mengikuti keputusan Q-ODR-009 (deferred / INACTIVE_MVP), Promo mengikuti keputusan produk terkait, dan keduanya tidak menentukan status migrasi serta **7 tabel pendukung `Proposed`** dari `TECHNICAL_PLAN.md` §7.2.
 
 > **Catatan Relasi `active_vehicle_id` (`TD-36`):** Pada `drivers`, atribut `active_vehicle_id` berstatus `Proposed / TBD (TD-36)`. Aturan kepemilikan bahwa kendaraan aktif harus dimiliki Driver yang sama dijaga melalui relasi `drivers ||--o{ vehicles` dan validasi backend (atau opsi penanda aktif di `vehicles`).
 
@@ -216,7 +218,7 @@ erDiagram
         bigint driver_id FK "Nullable"
         bigint vehicle_id FK "Nullable"
         bigint service_id FK
-        bigint promo_id FK "Nullable, Nonaktif MVP"
+        bigint promo_id FK "Nullable; Promo resmi CR-001, redemption/eligibility TBD"
         varchar idempotency_key
         varchar estimate_ref
         varchar pickup_address
@@ -449,18 +451,18 @@ erDiagram
 
 | No | Nama Tabel | Asal & Status | Fungsi Utama | Aktor / Modul Pengguna | Keterangan Singkat |
 |---|---|---|---|---|---|
-| 1 | `users` | Inti Laporan (Evaluasi `D-07`, `TD-26`) | Menyimpan akun dan identitas dasar seluruh pengguna | Semua aktor / `auth`, `customers`, `admin-ops` | Role: `customer`, `driver`, `admin`, `manager`. Nullability `no_hp`/`email`/`password_hash` menyesuaikan hasil `TD-08`. |
+| 1 | `users` | Inti Laporan (Evaluasi `D-07`, `TD-26`) | Menyimpan akun dan identitas dasar seluruh pengguna | Semua aktor / `auth`, `customers`, `admin-ops` | Policy konseptual Revision 9 mewajibkan nomor HP, email, dan password serta OTP untuk login. Nullability, constraint, dan struktur fisik tetap TD-16/17 gated; model role tetap TD-26. |
 | 2 | `drivers` | Inti Laporan (Evaluasi `TD-36`, `TD-37`) | Menyimpan profil operasional, verifikasi, ketersediaan, dan posisi terakhir Driver | Driver, Admin, Backend / `drivers`, `orders-matching`, `tracking` | `rating_rata_rata` dipertahankan namun bernilai `NULL` di MVP. Tambah `last_location_updated_at` & kandidat `active_vehicle_id`. |
 | 3 | `vehicles` | Inti Laporan (Evaluasi `TD-36`) | Menyimpan data kendaraan milik Driver | Driver, Admin, Backend / `drivers`, `orders-matching` | 1 Driver dapat memiliki banyak kendaraan. Tambahan `service_id` & `verification_status` berstatus `Proposed / TBD (TD-36)`. |
 | 4 | `driver_documents` | Inti Laporan (Evaluasi `TD-27`) | Menyimpan metadata dokumen persyaratan (`KTP`, `SIM`, `STNK`) dan status pemeriksaannya | Driver, Admin / `drivers`, `admin-ops` | `file_url` Laporan diganti menjadi `file_storage_key` privat; `nomor_dokumen` dienkripsi AES-256-GCM; tambah versi dokumen untuk unggah ulang. |
-| 5 | `services` | Inti Laporan (Evaluasi `TD-11`) | Menyimpan jenis layanan dan parameter tarif dasar | Pelanggan, Driver, Admin, Backend / `services-pricing` | Hanya `OJEK` dan `MOBIL` yang aktif di MVP. Parameter formula tarif menunggu `PRD_S:D-25` (`TD-11`). |
-| 6 | `promos` | Inti Laporan (**Nonaktif MVP**) | Menyimpan data kode promo dan kuota potongan | *(Tidak aktif di Fase 1)* | Dipertahankan agar selaras dengan 12 tabel Laporan, tetapi dinonaktifkan pada MVP (`PRD_S:§4.2`, `DP:D-03`, `TD-21`). |
+| 5 | `services` | Inti Laporan (Evaluasi `TD-11`) | Menyimpan jenis layanan dan parameter tarif dasar | Pelanggan, Driver, Admin, Backend / `services-pricing` | Empat kode resmi OJEK, MOBIL, FOOD, DELIVERY; status aktif mengikuti fase yang disetujui. Parameter tarif menunggu `PRD_S:D-25` (`TD-11`). |
+| 6 | promos | Entitas konseptual resmi CR-001 | Kode, aturan, periode dan ketentuan Promo | Admin/Pelanggan/Backend | Redemption rules TBD; tidak dinonaktifkan sebagai scope. |
 | 7 | `orders` | Inti Laporan (Evaluasi `DP`, `TD-11`, `TD-13`) | Tabel transaksi utama pemesanan transportasi | Pelanggan, Driver, Admin, Manajer, Backend / `orders-matching` | Ditambah `idempotency_key`, `vehicle_id`, `tarif_estimasi`, `pricing_snapshot_json`, `version`, dan atribut pembatalan. |
 | 8 | `driver_locations` | Inti Laporan (Evaluasi `TD-28`, `TD-37`) | Menyimpan histori koordinat GPS Driver | Driver, Pelanggan, Admin, Backend / `tracking` | Ditambah `accuracy_m` dan `heading_deg` (`DP §24.1`). Kebijakan retensi/arsip menunggu `PRD_S:D-20` (`TD-28`). |
-| 9 | `payments` | Inti Laporan (Evaluasi `TD-14`, `TD-34`) | Menyimpan catatan pembayaran per pesanan | Pelanggan, Driver, Admin, Manajer, Backend / `payments` | MVP hanya `CASH`. Status pembayaran terpisah dari `orders.status_pesanan`. Konfirmasi lunas `PAID` diblokir sebelum `TD-14`. |
+| 9 | `payments` | Entitas konseptual (TD-14/16/34) | Catatan metode/status pembayaran per order | Customer/Driver terkait, Admin berizin, Backend; Manager agregat saja | Requirement CASH/QRIS/E-Wallet eksternal pascalayanan final; schema dan konfirmasi teknis masih GATED. `COMPLETED` tidak sama dengan `PAID`. |
 | 10 | `driver_earnings` | Inti Laporan (Evaluasi `TD-15`) | Menyimpan rincian komisi perusahaan dan pendapatan Driver | Driver, Admin, Manajer, Backend / `earnings`, `manager-reports` | Nilai final komisi dan pendapatan bersih **dilarang** diisi/ditampilkan sebelum formula `TD-15` (`PRD_S:D-17`) disetujui. |
-| 11 | `ratings` | Inti Laporan (**Nonaktif MVP**) | Menyimpan rating (1–5) dan ulasan Pelanggan | *(Ditunda ke Fase 2)* | Dipertahankan agar selaras dengan 12 tabel Laporan, tidak diaktifkan di API/UI MVP (`PRD_S:FR-19`, `DP:D-15`). |
-| 12 | `complaints` | Inti Laporan (Evaluasi `TD-21`) | Menyimpan keluhan terkait pesanan dan tindak lanjut Admin | Pelanggan *(Driver TBD)*, Admin / `complaints`, `admin-ops` | Siap untuk `AC-A07`; cakupan pengajuan in-app Pelanggan/Driver menunggu keputusan `TD-21` (`PRD_S:D-24`). |
+| 11 | `ratings` | Entitas konseptual historis (TD-16/21) | Deferred / INACTIVE_MVP (Q-ODR-009) | Tidak aktif untuk Customer/Driver pada MVP | Tidak ada requirement aktif; entity/field/retensi Proposed/Gated. DDL historis satu rating/order bukan kontrak final. |
+| 12 | `complaints` | Entitas konseptual (TD-16/21) | Pengaduan terkait order dan tindak lanjut Admin | Customer/Driver pelapor; Admin reviewer berizin | Aktor dan scope final; API/schema, acceptance intake, SLA dan permission masih Gated/Proposed. |
 
 ### F.2 Tabel Pendukung (`Proposed` — Dari `TECHNICAL_PLAN.md` §7.2)
 
@@ -480,7 +482,7 @@ erDiagram
 
 - **`activity_flags` (`TBD` — `LP:FR-22`, `PRD_S:D-21`, `TD-32`):** Tidak dibuat sebelum katalog sinyal kecurangan dan cakupan MVP vs Fase 2 diputuskan.
 - **`service_pricing_versions` & `manager_reports` (`Proposed Opsional` — `TECHNICAL_PLAN.md` §7.2):** Laporan Manajer tahap awal menggunakan query agregasi langsung/view terotorisasi dari `orders`, `payments`, dan `driver_earnings`; tabel materialisasi baru dibuat jika pengujian beban membuktikan kebutuhan (`TD-23`).
-- **`payment_attempts` (`TBD Fase 2` — `LP:FR-17`, `TD-34`):** Jika integrasi Payment Gateway Fase 2 memerlukan log percobaan/retry transaksi berulang, tabel ini ditambahkan pada migrasi Fase 2 tanpa merusak relasi `1:1` `payments` pada MVP.
+- **`payment_attempts` (kandidat entity, belum schema):** timeout 5 menit, retry dan fallback Tunai adalah requirement produk final. Provider/protokol, max retry, callback, idempotensi, relasi dan retensi masih TBD/Gated (TD-16/17/34; CR001-TBD-08/09). Bukan otomatis Fase 2 dan tidak boleh dimigrasikan sebelum approval teknis.
 
 ---
 
@@ -497,9 +499,9 @@ Menyimpan seluruh akun pengguna sistem (`customer`, `driver`, `admin`, `manager`
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` | `PRIMARY KEY AUTO_INCREMENT` | Identifier unik pengguna |
 | `nama` | `VARCHAR(120)` | `NOT NULL` | Nama lengkap pengguna |
-| `no_hp` | `VARCHAR(20)` | `NULL`, `UNIQUE` | Nomor telepon format E.164 (contoh `628...`); nullability final mengikuti jenis identitas `TD-08` (`PRD_S:D-07`) |
-| `email` | `VARCHAR(191)` | `NULL`, `UNIQUE` | Alamat email pengguna; nullability final mengikuti `TD-08` |
-| `password_hash` | `VARCHAR(255)` | `NULL` | Hash kata sandi (Argon2id/bcrypt); nullable bila `TD-08` mengizinkan registrasi/login OTP-only, wajib terisi untuk `admin`/`manager` |
+| `no_hp` | `VARCHAR(20)` | Sketsa `NULL`, `UNIQUE` — belum disahkan | Nomor telepon; policy konseptual mensyaratkan terisi saat registrasi. Nullability/constraint fisik wajib direkonsiliasi setelah TD-16/17; tabel ini bukan DDL yang disetujui. |
+| `email` | `VARCHAR(191)` | Sketsa `NULL`, `UNIQUE` — belum disahkan | Policy konseptual mensyaratkan terisi saat registrasi. Nullability/constraint fisik wajib direkonsiliasi setelah TD-16/17; tabel ini bukan DDL yang disetujui. |
+| `password_hash` | `VARCHAR(255)` | Sketsa `NULL` — belum disahkan | Policy konseptual menetapkan password+OTP untuk empat role dan Argon2id. Nullability serta detail fisik masih TD-16/17 gated; tidak ada opsi OTP-only yang disetujui. |
 | `jenis_kelamin` | `VARCHAR(16)` | `NULL`, `CHECK (jenis_kelamin IN ('L', 'P'))` | Opsional pada registrasi cepat; dapat dilengkapi sesuai `PRD_S:D-11` |
 | `role` | `VARCHAR(20)` | `NOT NULL`, `CHECK (role IN ('customer', 'driver', 'admin', 'manager'))` | Peran utama pengguna; model 1 role vs multi-role masih `TBD` (`TD-26`) |
 | `status_akun` | `VARCHAR(20)` | `NOT NULL DEFAULT 'PENDING_OTP'`, `CHECK (status_akun IN ('PENDING_OTP', 'ACTIVE', 'SUSPENDED', 'BLOCKED', 'DELETED'))` | Status siklus hidup akun; `ACTIVE` setelah OTP/provisioning sah |
@@ -523,7 +525,7 @@ Menyimpan data operasional Driver yang berelasi `1 : 1` dengan baris `users` ber
 | `lat_terakhir` | `DECIMAL(10,7)` | `NULL` | Latitude posisi GPS terakhir untuk query matching cepat |
 | `lng_terakhir` | `DECIMAL(10,7)` | `NULL` | Longitude posisi GPS terakhir |
 | `last_location_updated_at` | `DATETIME(3)` | `NULL` | **Proposed (`TECHNICAL_PLAN` §7.1)**: waktu pembaruan posisi terakhir untuk cek *freshness* (`TD-37`) |
-| `rating_rata_rata` | `DECIMAL(3,2)` | `NULL` | Dipertahankan dari `Laporan Project.docx`; **selalu `NULL` / nonaktif di MVP** (`PRD_S:FR-19`) |
+| `rating_rata_rata` | `DECIMAL(3,2)` | `NULL` | Dipertahankan dari `Laporan Project.docx`; **selalu `NULL` / nonaktif di MVP** (Q-ODR-009: deferred / INACTIVE_MVP) |
 | `verified_by` | `BIGINT UNSIGNED` | `NULL`, `FK -> users(id) ON DELETE SET NULL` | **Proposed**: ID Admin yang menetapkan keputusan verifikasi terakhir |
 | `verified_at` | `DATETIME(3)` | `NULL` | **Proposed**: waktu keputusan verifikasi |
 | `verification_note` | `TEXT` | `NULL` | **Proposed**: ringkasan alasan penolakan/catatan verifikasi untuk `AC-D03` |
@@ -542,7 +544,7 @@ Menyimpan data kendaraan yang didaftarkan oleh Driver.
 | `id` | `BIGINT UNSIGNED` | `PRIMARY KEY AUTO_INCREMENT` | Identifier unik kendaraan |
 | `driver_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK -> drivers(id) ON DELETE RESTRICT` | Pemilik kendaraan |
 | `service_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK -> services(id) ON DELETE RESTRICT` | **Proposed / TBD (`TD-36`)**: memetakan kendaraan ke layanan (`OJEK` atau `MOBIL`) untuk validasi matching |
-| `jenis_kendaraan` | `VARCHAR(32)` | `NOT NULL`, `CHECK (jenis_kendaraan IN ('MOTOR', 'MOBIL'))` | Klasifikasi fisik kendaraan sesuai layanan MVP |
+| `jenis_kendaraan` | `VARCHAR(32)` | `NOT NULL`, `CHECK (jenis_kendaraan IN ('MOTOR', 'MOBIL'))` | Nilai yang terdokumentasi untuk kontrak Ojek/Mobil lama. Vehicle type/capability FOOD/DELIVERY belum dimodelkan dan tetap TBD; jangan simpulkan dukungannya dari kolom ini. |
 | `merek_model` | `VARCHAR(100)` | `NOT NULL` | Merek dan tipe kendaraan (mis. `Honda Beat`, `Toyota Avanza`) untuk ditampilkan di `DriverCard` (`AC-P09`) |
 | `plat_nomor` | `VARCHAR(20)` | `NOT NULL`, `UNIQUE` | Nomor polisi kendaraan yang telah dinormalisasi (huruf kapital tanpa spasi berlebih) |
 | `no_stnk_encrypted` | `VARBINARY(512)` | `NOT NULL` | Nomor STNK terenkripsi AES-256-GCM (penyesuaian keamanan atas `no_stnk` pada Laporan) |
@@ -590,7 +592,7 @@ Menyimpan jenis layanan transportasi dan parameter tarif dasar.
 | `tarif_per_km` | `DECIMAL(12,2)` | `NOT NULL DEFAULT 0.00` | Komponen tarif per kilometer; menunggu `TD-11` |
 | `tarif_per_menit` | `DECIMAL(12,2)` | `NOT NULL DEFAULT 0.00` | Komponen tarif per menit; penggunaan komponen waktu menunggu `TD-11` |
 | `tarif_minimum` | `DECIMAL(12,2)` | `NOT NULL DEFAULT 0.00` | **Proposed / TBD (`TD-11`)**: tarif minimum perjalanan jika disetujui dalam formula |
-| `status_aktif` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | Hanya layanan Ojek dan Mobil yang bernilai `TRUE` di MVP |
+| status_aktif | BOOLEAN | NOT NULL DEFAULT TRUE | Availability tiap empat code mengikuti fase yang disetujui |
 | `created_at` | `DATETIME(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP(3)` | Waktu pembuatan |
 | `updated_at` | `DATETIME(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)` | Waktu pembaruan terakhir |
 
@@ -598,7 +600,7 @@ Menyimpan jenis layanan transportasi dan parameter tarif dasar.
 
 ---
 
-### 6. `promos` *(Dipertahankan dari Laporan — Nonaktif di MVP / Ditunda ke Fase 2)*
+### 6. promos (Entitas resmi; aturan penggunaan TBD)
 Disimpan untuk keselarasan 12 entitas konseptual `Laporan Project.docx`, namun **tidak aktif** pada Fase 1 (`PRD_S:§4.2`, `DP:D-03`, `TD-21`).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
@@ -627,7 +629,7 @@ Tabel transaksi utama untuk pemesanan transportasi.
 | `driver_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> drivers(id) ON DELETE RESTRICT` | Driver yang menerima pesanan; `NULL` saat `CREATED`/`SEARCHING`/`NO_DRIVER` |
 | `vehicle_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> vehicles(id) ON DELETE RESTRICT` | **Proposed (`TECHNICAL_PLAN` §7.1)**: kendaraan yang dipakai Driver pada order ini (`AC-P09`) |
 | `service_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK -> services(id) ON DELETE RESTRICT` | Layanan terpilih (`OJEK` atau `MOBIL`) |
-| `promo_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> promos(id) ON DELETE RESTRICT` | Opsional; **selalu `NULL` di MVP** |
+| `promo_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> promos(id) ON DELETE RESTRICT` | Opsional pada kontrak lama Ojek/Mobil; order layanan lain dapat menggunakannya hanya setelah rule dan skema Promo disahkan (`CR001-TBD-07/08`). |
 | `idempotency_key` | `VARCHAR(100)` | `NOT NULL` | **Proposed (`AC-P07`)**: mencegah order ganda saat retry jaringan (`UNIQUE` bersama `customer_id`) |
 | `estimate_ref` | `VARCHAR(64)` | `NULL` | **Proposed (`TECHNICAL_PLAN` §8.2)**: referensi token/hash estimasi dari `POST /pricing/estimates` |
 | `pickup_address` | `VARCHAR(255)` | `NOT NULL` | Alamat atau deskripsi titik jemput |
@@ -733,10 +735,10 @@ Menyimpan catatan pembayaran yang terpisah mutlak dari status perjalanan `orders
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` | `PRIMARY KEY AUTO_INCREMENT` | Identifier unik pembayaran |
 | `order_id` | `BIGINT UNSIGNED` | `NOT NULL`, `UNIQUE`, `FK -> orders(id) ON DELETE RESTRICT` | Relasi `1 : 1` dengan pesanan |
-| `metode_pembayaran` | `VARCHAR(24)` | `NOT NULL DEFAULT 'CASH'`, `CHECK (metode_pembayaran IN ('CASH', 'NON_CASH'))` | MVP **hanya menggunakan `'CASH'`**; `'NON_CASH'` disiapkan untuk Fase 2 (`TD-34`) |
+| `metode_pembayaran` | Konsep; tipe/constraint TBD | CASH / QRIS / E-WALLET eksternal | Metode final: Tunai, QRIS, E-Wallet eksternal sesudah layanan. Cardinality/representasi schema belum disahkan; catatan CASH-only/Fase 2 superseded. |
 | `jumlah` | `DECIMAL(12,2)` | `NOT NULL DEFAULT 0.00` | Nominal tagihan dari server (mengikuti `orders.tarif` / `cancellation_fee` setelah disahkan) |
 | `status_pembayaran` | `VARCHAR(24)` | `NOT NULL DEFAULT 'PENDING'`, `CHECK (status_pembayaran IN ('PENDING', 'UNPAID', 'PAID', 'FAILED', 'CANCELLED', 'VOID'))` | Status pembayaran; konfirmasi `PAID` pada Tunai **diblokir** sebelum `TD-14` (`PRD_S:D-18`) disahkan |
-| `id_transaksi_gateway` | `VARCHAR(128)` | `NULL` | ID transaksi Payment Gateway (Midtrans Fase 2); **selalu `NULL` di MVP** |
+| provider transaction reference | Tipe/field TBD | Nullable | Candidate reference untuk provider yang kelak dipilih; belum ada provider atau integrasi yang disahkan. |
 | `confirmed_by` | `BIGINT UNSIGNED` | `NULL`, `FK -> users(id) ON DELETE SET NULL` | **Proposed / TBD (`TD-14`)**: pengonfirmasi pembayaran Tunai (aktor final menunggu `PRD_S:D-18`) |
 | `waktu_bayar` | `DATETIME(3)` | `NULL` | Waktu pembayaran dikonfirmasi lunas (menunggu aturan `TD-14`) |
 | `created_at` | `DATETIME(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP(3)` | Waktu pembuatan record pembayaran |
@@ -767,8 +769,8 @@ Menyimpan perhitungan komisi perusahaan dan pendapatan Driver per pesanan.
 
 ---
 
-### 13. `ratings` *(Dipertahankan dari Laporan — Nonaktif di MVP / Ditunda ke Fase 2)*
-Disimpan untuk keselarasan 12 entitas konseptual `Laporan Project.docx`, namun **tidak diaktifkan** di API maupun UI Fase 1 (`PRD_S:FR-19`, `DP:D-15`, `TD-21`).
+### 13. `ratings` — proposal historis, deferred / INACTIVE_MVP
+Q-ODR-009 menetapkan Rating deferred / INACTIVE_MVP. Tidak ada fitur, schema, perhitungan rating, maupun data rating sintetis yang disetujui. Bagian kolom di bawah tetap proposal historis, bukan model final: satu `order_id` unik dan hanya satu kolom skor/ulasan Customer belum memodelkan dua arah. Aktivasi dan schema memerlukan keputusan Owner baru serta gate (`TD-16/21`).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 |---|---|---|---|
@@ -789,7 +791,7 @@ Menyimpan pengajuan keluhan terkait pesanan dan tindak lanjutnya oleh Admin.
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` | `PRIMARY KEY AUTO_INCREMENT` | Identifier unik keluhan |
 | `order_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK -> orders(id) ON DELETE RESTRICT` | Pesanan yang dikeluhkan |
-| `pelapor_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK -> users(id) ON DELETE RESTRICT` | Pelapor (`customer` atau, bila disetujui `TD-21` / `PRD_S:D-24`, `driver`) |
+| `pelapor_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK -> users(id) ON DELETE RESTRICT` | Pelapor (`customer` atau `driver`; role scope final) |
 | `kategori` | `VARCHAR(64)` | `NOT NULL` | Kategori keluhan (mis. tarif, layanan, perilaku, teknis) |
 | `deskripsi` | `TEXT` | `NOT NULL` | Uraian keluhan |
 | `status_keluhan` | `VARCHAR(24)` | `NOT NULL DEFAULT 'OPEN'`, `CHECK (status_keluhan IN ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED'))` | Status penanganan keluhan |
@@ -811,11 +813,11 @@ Menyimpan challenge verifikasi kode OTP tanpa menyimpan kode OTP dalam bentuk pl
 | `id` | `BIGINT UNSIGNED` | `PRIMARY KEY AUTO_INCREMENT` | Identifier unik challenge |
 | `user_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> users(id) ON DELETE SET NULL` | `NULL` bila OTP dipicu saat pra-registrasi; terisi saat login/reset |
 | `purpose` | `VARCHAR(24)` | `NOT NULL`, `CHECK (purpose IN ('REGISTRATION', 'LOGIN', 'PASSWORD_RESET'))` | Tujuan verifikasi OTP |
-| `identity_type` | `VARCHAR(16)` | `NOT NULL`, `CHECK (identity_type IN ('PHONE', 'EMAIL'))` | Jenis identitas (`TBD` pada `PRD_S:D-07`) |
+| `identity_type` | `VARCHAR(16)` | Sketsa constraint, belum disahkan | Identitas tujuan dapat berupa nomor HP atau email yang telah diverifikasi; struktur fisik tetap TD-16/17 gated. |
 | `identity_value` | `VARCHAR(191)` | `NOT NULL` | Nomor HP atau email target pengiriman OTP |
 | `otp_hash` | `VARCHAR(255)` | `NOT NULL` | Hash kriptografis kode OTP (**bukan plaintext**) |
 | `attempt_count` | `TINYINT UNSIGNED` | `NOT NULL DEFAULT 0` | Jumlah percobaan salah |
-| `max_attempts` | `TINYINT UNSIGNED` | `NOT NULL DEFAULT 5` | Batas maksimum percobaan (nilai final `TBD` `TD-08`) |
+| `max_attempts` | `TINYINT UNSIGNED` | Sketsa `NOT NULL DEFAULT 5`, belum DDL disetujui | Policy konseptual: maksimal 5 percobaan per OTP; bentuk fisik/penyimpanan tetap gated. |
 | `resend_available_at` | `DATETIME(3)` | `NOT NULL` | Waktu minimal sebelum kirim ulang diizinkan |
 | `expires_at` | `DATETIME(3)` | `NOT NULL` | Waktu kedaluwarsa kode OTP |
 | `verified_at` | `DATETIME(3)` | `NULL` | Waktu verifikasi berhasil (`NULL` jika belum) |
@@ -835,7 +837,7 @@ Menyimpan refresh token hash untuk rotasi sesi, pencabutan akses saat logout/res
 | `refresh_token_hash` | `VARCHAR(255)` | `NOT NULL`, `UNIQUE` | Hash SHA-256 / kriptografis dari refresh token |
 | `device_info` | `VARCHAR(191)` | `NULL` | Info perangkat/aplikasi klien (tanpa PII berlebih) |
 | `ip_address` | `VARCHAR(45)` | `NULL` | Alamat IP IPv4/IPv6 saat sesi dibuat |
-| `expires_at` | `DATETIME(3)` | `NOT NULL` | Masa berlaku sesi (`TBD` pada `PRD_S:D-08`) |
+| `expires_at` | `DATETIME(3)` | Sketsa `NOT NULL`, belum disahkan | Batas sesi konseptual maksimum 7 hari dengan idle timeout 30 menit; jangan disamakan dengan lifetime access token. Kolom dan implementasi tetap TD-16/17 gated. |
 | `revoked_at` | `DATETIME(3)` | `NULL` | Terisi saat logout, rotasi, reset password, atau suspend akun |
 | `created_at` | `DATETIME(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP(3)` | Waktu sesi dimulai |
 
@@ -909,20 +911,20 @@ Menyimpan konfigurasi saluran dukungan dan nomor darurat untuk fitur Bantuan (`P
 |---|---|---|
 | `users` ↔ `drivers` | `1 : 0..1` | Tidak semua pengguna adalah Driver (`customer`, `admin`, `manager` tidak punya baris di `drivers`). Pengguna `driver` memiliki tepat satu profil operasional (`drivers.user_id UNIQUE`). |
 | `drivers` → `vehicles` | `1 : N` | Satu Driver dapat mendaftarkan lebih dari satu kendaraan (`Laporan Project.docx` §5.3.1). Mekanisme pemilihan 1 kendaraan aktif & verifikasi per kendaraan (`active_vehicle_id`, `service_id`, `verification_status`) menunggu pengesahan `TD-36`. |
-| `services` → `vehicles` | `1 : N` | Memastikan setiap kendaraan terpetakan ke jenis layanan MVP (`OJEK` atau `MOBIL`) agar Driver tidak menerima order dengan kendaraan yang salah (`TD-36`). |
+| `services` → `vehicles` | `1 : N` | Mapping yang ditetapkan tetap OJEK/MOBIL. Dukungan kendaraan/capability untuk FOOD/DELIVERY belum ditetapkan dan tidak disimpulkan dari relasi ini (`CR001-TBD-03`). |
 | `drivers` → `driver_documents` | `1 : N` | Driver mengunggah KTP, SIM, dan STNK, serta dapat mengunggah ulang versi baru apabila dokumen ditolak Admin (`LP` Alt #2, `PRD_S:§6.2.B`). |
 | `users` → `driver_documents` | `1 : N` | Menghubungkan setiap pemeriksaan dokumen ke Admin pemeriksa (`diverifikasi_oleh`) untuk akuntabilitas operasional (`PRD_S:FR-05`). |
 | `users` → `orders` | `1 : N` | Satu Pelanggan (`customer_id`) dapat membuat banyak pesanan; setiap pesanan dimiliki oleh tepat satu Pelanggan (`Laporan Project.docx` §5.3.1). |
 | `drivers` → `orders` | `0..1 : N` | Saat pesanan dibuat dan dalam pencarian, `driver_id` bernilai `NULL`. Setelah satu Driver mengklaim tawaran secara atomik, `driver_id` terisi; satu Driver dapat menyelesaikan banyak pesanan dari waktu ke waktu. |
 | `vehicles` → `orders` | `0..1 : N` | Menyimpan kendaraan spesifik yang digunakan Driver pada pesanan tersebut agar informasi plat nomor dan model kendaraan pada `AC-P09` dan riwayat tetap akurat meskipun Driver mengganti kendaraan aktif di kemudian hari. |
 | `services` → `orders` | `1 : N` | Setiap pesanan memilih tepat satu layanan (`Ojek` atau `Mobil`). |
-| `promos` → `orders` | `0..1 : N` | Dipertahankan sesuai rancangan Laporan Project, namun `promo_id` selalu `NULL` di MVP (`PRD_S:§4.2`). |
+| `promos` → `orders` | `0..1 : N` | Relasi konseptual dipertahankan. Pemakaian promo pada tiap service order mengikuti rule serta release gate CR-001; tidak ditetapkan otomatis oleh kolom nullable. |
 | `orders` → `order_offers` ← `drivers` | `1 : N` & `1 : N` | Memecah relasi banyak-ke-banyak antara order dan kandidat Driver saat matching, mencatat urutan penawaran, status (`PENDING`/`ACCEPTED`/`REJECTED`/`EXPIRED`), dan mencegah tawaran ganda atau race condition (`LP:FR-11, 12`). |
 | `orders` → `order_status_history` | `1 : N` | Menyimpan jejak setiap perubahan status pesanan untuk pelacakan kronologis dan audit (`PRD_S:§10`). |
 | `drivers` → `driver_locations` & `orders` → `driver_locations` | `1 : N` & `0..1 : N` | Driver mengirim GPS baik saat menunggu order (`order_id = NULL`) maupun saat order berlangsung (`order_id` terisi), sehingga posisi dapat ditelusuri untuk pelacakan maupun investigasi keluhan. |
-| `orders` ↔ `payments` | `1 : 1` | Setiap pesanan memiliki satu catatan pembayaran terpisah (`order_id UNIQUE`). Untuk MVP hanya Tunai (`CASH`). |
+| `orders` ↔ `payments` | `1 : 1` | Order dan payment mempunyai state terpisah. Kebutuhan metode CASH/QRIS/E-Wallet eksternal pascalayanan final; relasi/cardinality pembayaran dan attempt belum disahkan. |
 | `orders` ↔ `driver_earnings` ← `drivers` | `1 : 0..1` & `1 : N` | Setiap pesanan yang memenuhi syarat menghasilkan paling banyak satu catatan pendapatan Driver & komisi (`order_id UNIQUE`), hanya diisi final setelah `TD-15` disahkan. |
-| `orders` ↔ `ratings` | `1 : 0..1` | Dipertahankan sesuai Laporan Project (`order_id UNIQUE`), nonaktif di MVP (`PRD_S:FR-19`). |
+| `orders` ↔ `ratings` | `1 : 0..1` | Historis dari Laporan Project (`order_id UNIQUE`); nonaktif di MVP sesuai Q-ODR-009. Bukan relasi fisik yang disetujui. |
 | `orders` → `complaints` & `users` → `complaints` | `1 : N` & `1 : N` | Satu pesanan dapat memiliki keluhan dari `pelapor_id` dan ditindaklanjuti oleh Admin (`ditangani_oleh`). |
 | `users` → `otp_challenges`, `user_sessions`, `notifications`, `audit_logs` | `1 : N` | Mendukung autentikasi OTP, manajemen sesi/token, kotak masuk notifikasi in-app, serta jejak audit keamanan per aktor. |
 
@@ -934,7 +936,7 @@ Seluruh aturan di bawah ini diturunkan langsung dari `TECHNICAL_PLAN.md`, `PRD_S
 
 1. **Registrasi dan Akun Pengguna (`PRD_S:FR-01`, `FR-02`, `FR-03`, `D-07`, `TD-08`):**
    - Registrasi publik hanya boleh membuat akun dengan `role = 'customer'` atau `role = 'driver'`. Pembuatan akun `admin` dan `manager` dilarang melalui endpoint publik dan hanya dilakukan melalui provisioning internal (`TECHNICAL_PLAN.md` §9).
-   - Identitas unik (`no_hp` dan/atau `email`) dijaga dengan constraint `UNIQUE`. Jenis identitas wajib dan kewajiban `password_hash` vs OTP-only menunggu `PRD_S:D-07` (`TD-08`).
+   - Policy konseptual mewajibkan nomor HP dan email terisi saat registrasi, serta password + OTP; verifikasi salah satu identitas menyelesaikan registrasi. Sketsa nullability dan constraint pada tabel bukan DDL final dan tetap menunggu TD-16/17.
    - Akun baru berada pada status nonaktif (`PENDING_OTP`) hingga verifikasi `otp_challenges` berhasil (`LP:FR-02`).
 
 2. **Peran dan Hak Akses (`LP:FR-05`, `PRD_S:D-15`, `D-16`, `TD-10`, `TD-26`, `TD-29`):**
@@ -943,7 +945,7 @@ Seluruh aturan di bawah ini diturunkan langsung dari `TECHNICAL_PLAN.md`, `PRD_S
 
 3. **Data Kendaraan Driver (`LP:FR-03`, `AC-D04`, `TD-36`):**
    - Satu Driver dapat memiliki banyak kendaraan di `vehicles`, namun nomor plat (`plat_nomor`) harus unik di sistem.
-   - Driver hanya boleh ditugaskan ke `orders` jika kendaraan yang aktif sesuai dengan `orders.service_id` (`Ojek` ↔ `MOTOR`, `Mobil` ↔ `MOBIL`) dan memenuhi status verifikasi kendaraan yang disetujui pada `TD-36`.
+   - Driver hanya boleh ditugaskan ke `orders` jika kendaraan yang aktif sesuai dengan `orders.service_id` (`Ojek/MOTOR dan Mobil/MOBIL; mapping Makanan/Kirim mengikuti capability yang disetujui dan kendaraan Kirim TBD; semua mengikuti verifikasi TD-36`.
 
 4. **Pemesanan Perjalanan (`PRD_S:FR-09`, `AC-P06`, `AC-P07`):**
    - Pembuatan pesanan wajib menyertakan `idempotency_key` yang unik per `customer_id` (`UNIQUE(customer_id, idempotency_key)`), sehingga pengulangan permintaan akibat gangguan koneksi tidak pernah menghasilkan dua baris `orders` (`PRD_S:AC-P07`).
@@ -964,7 +966,7 @@ Seluruh aturan di bawah ini diturunkan langsung dari `TECHNICAL_PLAN.md`, `PRD_S
    - Nominal `cancellation_fee` hanya boleh dihitung oleh backend dan tidak boleh berasal dari input klien.
 
 8. **Pembayaran Tunai (`PRD_S:FR-16`, `§7.6`, `AC-I03`, `D-18`, `TD-03`, `TD-14`):**
-   - Pada MVP, `payments.metode_pembayaran` hanya menerima `'CASH'`. Metode non-tunai tidak diaktifkan (`TD-34`).
+   - Final Lock menetapkan Tunai, QRIS dan E-Wallet eksternal setelah layanan selesai. Kalimat CASH-only di dokumen ini adalah proposal pra-lock; implementasi tetap GATED sesuai detail TD-14/16/17/34.
    - Status `orders.status_pesanan = 'COMPLETED'` **tidak otomatis** mengubah `payments.status_pembayaran` menjadi `'PAID'`.
    - Transisi `payments.status_pembayaran` menjadi `'PAID'` (aktor pengonfirmasi, waktu pelunasan, bukti, dan sengketa) **diblokir sampai `TD-14` (`PRD_S:D-18`) disetujui**.
 
@@ -984,7 +986,7 @@ Seluruh aturan di bawah ini diturunkan langsung dari `TECHNICAL_PLAN.md`, `PRD_S
 
 13. **Laporan Manajemen (`PRD_S:FR-23`, `§6.4`, `D-14`, `D-15`, `TD-23`):**
     - Sumber laporan Manajer membaca langsung data operasional yang sah (`orders`, `payments`, `driver_earnings`, `services`), bukan angka simulasi/hardcode.
-    - Definisi rumus KPI, zona waktu/periode agregasi (`D-14`), dan hak ekspor/ubah (`D-15`) masih `TBD`; Manajer tetap *read-only* secara default.
+    - Definisi KPI/zona waktu/periode agregasi tetap TD-23. Manager tidak memutasi data operasional. Ekspor CSV sebagai salinan read-only dapat dipertimbangkan hanya sesuai kebijakan Phase 6F-A dan setelah permission, sumber, data, serta gate relevan terpenuhi.
 
 ---
 
@@ -1101,7 +1103,7 @@ Pemetaan kode enum `Proposed` (`TECHNICAL_PLAN.md` §13.1) terhadap status konse
 ## L. Keamanan dan Integritas
 
 1. **Penyimpanan Kredensial & OTP (`LP:NFR-04`, `PRD_S:NFR-04`):**
-   - Kata sandi pengguna (`users.password_hash`) wajib memakai algoritma hashing adaptif (**Argon2id** atau **bcrypt** dengan cost factor memadai) dan tidak pernah disimpan atau dicatat di log dalam bentuk plaintext.
+   - Policy Owner memilih Argon2id secara konseptual; password tidak pernah disimpan atau dicatat dalam bentuk plaintext. Parameter Argon2id dan implementasi produksi masih OPEN/TBD dan tidak ada persetujuan DDL.
    - Kode OTP pada `otp_challenges.otp_hash` dan refresh token pada `user_sessions.refresh_token_hash` disimpan dalam bentuk hash; kode OTP asli tidak pernah disimpan di tabel maupun log teks (`TECHNICAL_PLAN.md` §14, §19).
 2. **Perlindungan Data Pribadi (`LP:NFR-04`, `NFR-06`, UU No. 27 Tahun 2022 PDP):**
    - `driver_documents.nomor_dokumen_encrypted` dan `vehicles.no_stnk_encrypted` dienkripsi di lapisan aplikasi sebelum disimpan menggunakan **AES-256-GCM** dengan manajemen kunci terpisah dari database (`TECHNICAL_PLAN.md` §15).
@@ -1129,7 +1131,7 @@ Seed data hanya digunakan pada lingkungan **`development` dan `staging/testing`*
    - Baris 1: `kode_layanan = 'OJEK'`, `nama_layanan = 'Ojek'`, `status_aktif = TRUE`.
    - Baris 2: `kode_layanan = 'MOBIL'`, `nama_layanan = 'Mobil'`, `status_aktif = TRUE`.
    - **Catatan Gate `TD-11` (`PRD_S:D-25`):** Kolom tarif (`tarif_dasar`, `tarif_per_km`, `tarif_per_menit`, `tarif_minimum`) pada seed pengembangan diisi `0.00` atau angka *placeholder sandbox* yang ditandai jelas hanya untuk pengujian struktur, **bukan** tarif produksi resmi sebelum `TD-11` disetujui.
-   - Layanan Fase 2 (makanan, pengiriman barang) **tidak** dimasukkan ke seed aktif MVP.
+   - Seed mengenali empat kode resmi OJEK, MOBIL, FOOD, DELIVERY; status aktif mengikuti keputusan fase rilis/operasional TBD dan tidak boleh diasumsikan.
 
 ### M.2 Data Konfigurasi & Akun Uji (Khusus Dev/Testing — Non-Produksi)
 2. **Tabel `support_configs`:**
@@ -1147,18 +1149,18 @@ Seed data hanya digunakan pada lingkungan **`development` dan `staging/testing`*
 
 ## N. Migration Strategy
 
-Strategi migrasi database disusun bertahap mengikuti roadmap `Fase 0, 1A–1D, 2` pada `PRD_S §14` dan `TECHNICAL_PLAN.md` §20:
+Strategi migrasi database disusun bertahap mengikuti roadmap `Fase 0, 1A–1E, 2` pada `PRD_S §14` dan `TECHNICAL_PLAN.md` §20:
 
 1. **Konvensi & Pengelolaan Versi (`TD-17`):**
    - Seluruh perubahan skema disimpan sebagai berkas migrasi SQL/tool migrasi bernomor urut di `BackEnd/src/db/migrations/` (mis. `0001_init_users_auth.sql`, `0002_drivers_vehicles_docs.sql`, dst.).
    - File migrasi yang sudah diterapkan pada `staging` atau `production` bersifat *immutable* (tidak boleh diedit ulang; perubahan lanjutan wajib dibuat sebagai file migrasi baru).
    - Setiap migrasi di lingkungan pengembangan menyediakan skrip *down*/rollback atau kompensasi yang teruji.
 2. **Urutan Migrasi Bertahap per Fase:**
-   - **Tahap Migrasi 1 (Fondasi & Fase 1A — Pelanggan):** `users`, `otp_challenges`, `user_sessions`, `services`, `promos` (nonaktif), `orders`, `payments`, `order_status_history`, `notifications`, `support_configs`, `audit_logs`. *(Catatan: kolom FK ke `drivers`/`vehicles` pada `orders` dapat disiapkan bersama Tahap 2 bila migrasi Fase 1A & 1B dijalankan berurutan di Fase 0).*
+   - **Tahap Migrasi 1 (Fondasi & Fase 1A — Pelanggan):** `users`, `otp_challenges`, `user_sessions`, `services`, promos (resmi; aturan TBD), `orders`, `payments`, `order_status_history`, `notifications`, `support_configs`, `audit_logs`. *(Catatan: kolom FK ke `drivers`/`vehicles` pada `orders` dapat disiapkan bersama Tahap 2 bila migrasi Fase 1A & 1B dijalankan berurutan di Fase 0).*
    - **Tahap Migrasi 2 (Fase 1B — Driver & Tracking):** `drivers`, `vehicles`, `driver_documents`, `order_offers`, `driver_locations`, `driver_earnings` (dalam status `PENDING_RULE` sampai `TD-15` disahkan).
    - **Tahap Migrasi 3 (Fase 1C — Admin & Keluhan):** `complaints` dan penyesuaian indeks antrean verifikasi/keluhan serta hak akses DB *append-only* untuk `audit_logs`.
    - **Tahap Migrasi 4 (Fase 1D — Pelaporan Manajer):** View/query terotorisasi atau tabel materialisasi opsional `manager_reports` jika uji beban membuktikan kebutuhan (`TD-23`).
-   - **Tahap Migrasi 5 (Fase 2 — Pengembangan Lanjutan):** Aktivasi/penambahan skema untuk `ratings`, `promos`, `payment_attempts`/Payment Gateway (`TD-34`), `activity_flags` (`TD-32`), serta partisi/arsip `driver_locations` (`TD-28`).
+   - **Tahap Migrasi 5 (catatan rencana historis; belum disetujui):** Setiap kemungkinan skema lanjutan memerlukan scope decision dan gate tersendiri. Rating tetap deferred / INACTIVE_MVP menurut Q-ODR-009; tidak ada aktivasi atau penambahan schema ratings yang disetujui. Payment Gateway/provider dan `activity_flags`/location archiving juga tetap gated.
 3. **Prosedur Rilis Aman & Gate Pra-Migrasi:**
    - **Backup Wajib (`LP:NFR-10`, `PRD_S:NFR-10`):** Wajib mengambil backup terverifikasi sebelum menjalankan migrasi berisiko (`ALTER TABLE`) di `staging`/`production`.
    - **Larangan Mengubah Kolom `TBD` Tanpa Pengesahan:** Migrasi untuk mengaktifkan constraint konfirmasi `payments.status_pembayaran = 'PAID'`, pengisian `driver_earnings`, atau pembaruan tarif final hanya boleh dirilis setelah keputusan `TD-14`, `TD-15`, dan `TD-11` disahkan.
@@ -1169,7 +1171,7 @@ Strategi migrasi database disusun bertahap mengikuti roadmap `Fase 0, 1A–1D, 2
 
 Matriks berikut menghubungkan tabel database terhadap kebutuhan baseline **`PRD_SistemTransportasiOnline.md` (`PRD_S:`)**, Acceptance Criteria **`PRD_S`**, padanan literal **`Laporan Project.docx` (`LP:`)**, dan bagian terkait di **`TECHNICAL_PLAN.md`**.
 
-> **Catatan Audit Penomoran:** Nomor `FR` pada `Laporan Project.docx` (`LP:`) dan `PRD_SistemTransportasiOnline.md` (`PRD_S:`) **tidak identik** untuk beberapa ID (mis. `LP:FR-02` = OTP, sedangkan `PRD_S:FR-02` = Registrasi Driver; `LP:FR-05` = Login/RBAC/Reset tidak memiliki nomor FR tersendiri di `PRD_S`; `LP:FR-17` = cek status/retry/bukti bayar, sedangkan `PRD_S:FR-17` = Pembayaran non-tunai Fase 2). Keduanya dicantumkan terpisah agar tidak terjadi salah rujuk.
+> **Catatan Audit Penomoran:** Nomor `FR` pada `Laporan Project.docx` (`LP:`) dan `PRD_SistemTransportasiOnline.md` (`PRD_S:`) **tidak identik** untuk beberapa ID (mis. `LP:FR-02` = OTP, sedangkan `PRD_S:FR-02` = Registrasi Driver; `LP:FR-05` = Login/RBAC/Reset tidak memiliki nomor FR tersendiri di `PRD_S`; `LP:FR-17` = cek status/retry/bukti bayar, sedangkan `PRD_S:FR-17` versi historis = Pembayaran non-tunai Fase 2 (superseded oleh Final Lock)). Keduanya dicantumkan terpisah agar tidak terjadi salah rujuk.
 
 | Tabel Database | Kebutuhan `PRD_S` | Acceptance Criteria (`PRD_S`) | Padanan Literal `LP:` | Referensi `TECHNICAL_PLAN.md` |
 |---|---|---|---|---|
@@ -1180,14 +1182,14 @@ Matriks berikut menghubungkan tabel database terhadap kebutuhan baseline **`PRD_
 | `vehicles` | `PRD_S:FR-02`, `FR-04`, `FR-10`, `§6.2.B` | `AC-D01`, `AC-D04`, `AC-P09` | `LP:FR-03`, `LP:FR-10` | §7.1, §8.2 (`drivers`), §11, `TD-36` |
 | `driver_documents` | `PRD_S:FR-04`, `FR-05` | `AC-D02`, `AC-D03`, `AC-A03`, `AC-A04` | `LP:FR-03`, `LP:FR-04`, `LP:NFR-04`, `LP:NFR-06` | §7.1, §8.2 (`drivers`, `admin`), §15, `TD-27` |
 | `services` | `PRD_S:FR-06`, `FR-08`, `FR-21` | `AC-P04`, `AC-P05`, `AC-A08`, `AC-A10` | `LP:FR-06`, `LP:FR-08`, `LP:FR-21` | §7.1, §8.2 (`services-pricing`, `admin`), `TD-11` |
-| `promos` *(Nonaktif MVP)* | `PRD_S:§4.2`, `FR-21` *(Fase 2)* | *(Tidak aktif di MVP)* | `LP:FR-08`, `LP:FR-21` | §7.1, §17.1 (`TD-21`) |
+| promos (resmi CR-001) | PRD_S:FR-21, CR-001 FR-28 | Pengelolaan dan periode/ketentuan resmi; aturan TBD |
 | `orders` | `PRD_S:FR-07`, `FR-08`, `FR-09`, `FR-10`, `FR-14`, `FR-15`, `FR-23` | `AC-P03`…`AC-P10`, `AC-P12`, `AC-P14`, `AC-D05`…`AC-D08`, `AC-A05`, `AC-I01`, `AC-I02` | `LP:FR-07`, `LP:FR-08`, `LP:FR-09`, `LP:FR-10`, `LP:FR-14`, `LP:FR-15`, `LP:FR-23` | §7.1, §8.2 (`orders`), §10, §13.1, `TD-11`, `TD-12`, `TD-13` |
 | `order_offers` *(Proposed)* | `PRD_S:FR-10`, `FR-11`, `FR-12`, `D-13`, `D-23` | `AC-D05`, `AC-D06`, `AC-P08`, `AC-P09`, `AC-I07` | `LP:FR-10`, `LP:FR-11`, `LP:FR-12` | §7.2, §8.2 (`matching`), §11, `TD-12`, `TD-16` |
 | `order_status_history` *(Proposed)* | `PRD_S:FR-14`, `FR-15`, `§10`, `§12` | `AC-P10`, `AC-D07`, `AC-A05`, `AC-I02` | `LP:FR-14`, `LP:FR-15`, `LP:NFR-12` | §7.2, §13.1, `TD-13`, `TD-16` |
 | `driver_locations` | `PRD_S:FR-13`, `D-20` | `AC-P15`, `AC-I02` | `LP:FR-13`, `LP:NFR-02`, `LP:NFR-06` | §7.1, §8.2 (`tracking`), §12, `TD-28`, `TD-37` |
 | `payments` | `PRD_S:FR-16`, `FR-17` *(Fase 2)*, `FR-23`, `§7.6` | `AC-P13`, `AC-D10` *(TBD D-18)*, `AC-A06`, `AC-I03` | `LP:FR-16`, `LP:FR-17`, `LP:FR-23`, `LP:NFR-06`, `LP:NFR-11` | §7.1, §8.2 (`payments`), §13.2, `TD-03`, `TD-14`, `TD-34` |
 | `driver_earnings` | `PRD_S:FR-18`, `FR-21` *(komisi TBD)*, `FR-23` | `AC-D09`, `AC-M03`, `AC-M05`, `AC-M06` | `LP:FR-18`, `LP:FR-21`, `LP:FR-23`, `LP:NFR-11` | §7.1, §8.2 (`earnings`, `manager`), §13.2, `TD-15`, `TD-23` |
-| `ratings` *(Nonaktif MVP)* | `PRD_S:FR-19`, `§4.2` *(Fase 2)* | *(Tidak aktif di MVP)* | `LP:FR-19` | §7.1, §17.1 (`TD-21`) |
+| `ratings` (deferred / INACTIVE_MVP; schema belum disahkan) | Q-ODR-009; TD-16/21 | Tidak aktif; bukan acceptance requirement MVP | PRD historical requirement only | No activation/schema without new Owner decision and gate review |
 | `complaints` | `PRD_S:FR-20`, `D-24` | `AC-A07` *(Catatan: `AC-P11` menguji Bantuan, bukan keluhan)* | `LP:FR-20` | §7.1, §8.2 (`complaints`), §17.1, `TD-21` |
 | `support_configs` *(Proposed)* | `PRD_S:§6.1.E`, `D-06`, `D-10`, `§10` | `AC-P11` | *(Tambahan di `PRD1:FR-010` & `DP §24.5`)* | §7.2, §8.2 (`support-config`), §17.1, `TD-22`, `TD-16` |
 | `notifications` *(Proposed)* | `PRD_S:FR-11`, `FR-24`, `D-19` | `AC-I07`, `AC-I02` | `LP:FR-11`, `LP:FR-24` | §7.2, §8.2 (`notifications`), §14, `TD-18`, `TD-16` |
@@ -1203,13 +1205,13 @@ Seluruh keputusan di bawah ini **belum final**, tidak boleh dikarang sebagai kep
 |---|---|---|---|---|
 | **`TD-16`** *(Tabel `Proposed`)* | Pengesahan 7 tabel pendukung di luar 12 entitas `Laporan Project.docx` (`order_offers`, `order_status_history`, `audit_logs`, `otp_challenges`, `user_sessions`, `notifications`, `support_configs`). | Menentukan jumlah dan struktur final tabel yang akan dibuat pada migrasi Fase 0/1. | Setujui ketujuh tabel tersebut karena masing-masing memiliki dasar kebutuhan langsung dari `PRD_S` dan `TECHNICAL_PLAN.md` (matching atomik, OTP, sesi, audit, in-app notif, Bantuan). | Pemilik Proyek, Tim Teknis/Backend |
 | **`TD-17`** | Pemilihan versi MySQL (8.0 vs 8.4), jenis PK (`BIGINT` vs `UUID`), pendekatan status (`VARCHAR + CHECK` vs `ENUM`), ORM/query builder, dan tool migrasi. | Mengunci sintaks DDL final, kompatibilitas `CHECK` constraint, dan struktur skrip migrasi. | Kunci **MySQL 8.0/8.4 LTS**, `InnoDB`, `utf8mb4`, `BIGINT UNSIGNED` PK internal, dan `VARCHAR(32) + CHECK` untuk kolom status. | Tim Teknis/Backend, Infrastruktur |
-| **`TD-08` & `TD-09`** (`PRD_S:D-07`, `D-08`) | Jenis identitas login (No HP vs Email), kewajiban password vs OTP-only, kanal/masa berlaku OTP, serta strategi & durasi sesi/refresh token. | Menentukan nullability `users.no_hp`, `users.email`, `users.password_hash`, konfigurasi `otp_challenges` (MySQL vs Redis), dan `expires_at` pada `user_sessions`. | Tetapkan identitas utama, batas percobaan & expiry OTP, serta pertahankan `otp_challenges` + `user_sessions` dengan hash token. | Produk, Backend, Keamanan |
+| **`TD-08` & `TD-09`** (`PRD_S:D-07`, `D-08`) | Policy konseptual identitas, password+OTP, limit OTP, sesi/perangkat, pemulihan dan penghapusan akun disetujui Revision 9. | Menentukan desain fisik dan implementasi `users`, `otp_challenges`, dan sesi setelah gate, bukan persetujuan policy. | Detail nullability/constraint, OTP/session storage, provider, token, rate limit, password history dan security production tetap terbuka; jangan membuat DDL berdasarkan policy konseptual. | Produk, Backend, Keamanan |
 | **`TD-36`** *(Pemilihan & Verifikasi Kendaraan)* | Bagaimana Driver multi-kendaraan memilih kendaraan aktif, apakah verifikasi dilakukan per kendaraan, dan bagaimana kecocokan layanan dijaga. | Menentukan apakah memakai `drivers.active_vehicle_id` (FK ke `vehicles`) atau kolom `is_active` di `vehicles`, serta wajib tidaknya `vehicles.service_id` & `verification_status`. | Gunakan `vehicles.service_id`, `vehicles.verification_status`, dan `drivers.active_vehicle_id` dengan validasi transaksi backend bahwa kendaraan aktif milik Driver dan berstatus `APPROVED`. | Produk, Operasional Driver, Backend |
 | **`TD-11`** (`PRD_S:D-25`) | Formula tarif Ojek dan Mobil, komponen rincian biaya, pembulatan, tarif minimum, dan masa berlaku `estimate_ref`. | Menentukan kolom parameter tarif yang dibutuhkan pada `services` dan struktur `pricing_snapshot_json` serta pengisian `orders.tarif`. | Pisahkan parameter tarif di `services`, simpan snapshot pada `orders`, dan blokir penetapan `orders.tarif` final operasional sebelum formula disahkan. | Manajemen, Bisnis, Keuangan, Backend |
 | **`TD-12` & `TD-13`** (`PRD_S:D-09`, `D-13`, `D-23`) | Parameter matching (radius, timeout offer), enum status final (`DRIVER_ARRIVED` status tersendiri vs event), aturan aktor/biaya pembatalan, dan pembatalan darurat `IN_TRIP`. | Mengubah daftar nilai `CHECK` pada `orders.status_pesanan`, aturan TTL `order_offers.expires_at`, dan penggunaan `orders.cancellation_fee`. | Pertahankan `VARCHAR(32)` pada `status_pesanan` sampai daftar status dan matriks pembatalan disahkan; biarkan `cancellation_fee` `NULL`/nonaktif sementara. | Produk, Operasional, Bisnis, Backend |
 | **`TD-14` — Release Gate** (`PRD_S:D-18`) | Mekanisme pembayaran Tunai: aktor pengonfirmasi, waktu pencatatan `PAID`, bukti konfirmasi, dan penanganan sengketa. | Menentukan perubahan `payments.status_pembayaran` ke `'PAID'`, pengisian `payments.confirmed_by` & `waktu_bayar`, serta kebutuhan kolom/tabel sengketa bila ada. | Pertahankan pemisahan mutlak `orders.status_pesanan` (`COMPLETED`) dan `payments.status_pembayaran`; jangan aktifkan mutasi `PAID` sebelum keputusan `TD-14` sah. | Operasional, Keuangan, Backend |
 | **`TD-15` — Release Gate** (`PRD_S:D-17`) | Formula komisi perusahaan, pendapatan bersih Driver, pembulatan, waktu pengakuan, dan dampak pembatalan. | Menentukan kapan baris `driver_earnings` dibuat serta aturan pengisian `tarif_bruto`, `komisi_perusahaan`, dan `pendapatan_driver`. | Pertahankan `status_pendapatan = 'PENDING_RULE'` dan jangan mengisi angka final sebelum formula `TD-15` disetujui. | Manajemen, Keuangan, Backend |
-| **`TD-26`, `TD-10`, `TD-29`** (`PRD_S:D-15`, `D-16`) | Model `1 role` vs `multi-role`, matriks permission granular Admin, serta hak ekspor & edit kebijakan Manajer. | Menentukan apakah `users.role` cukup 1 kolom atau butuh tabel relasi `user_roles` & `permissions`, serta pembuatan view/grant read-only Manajer. | Pertahankan `users.role` 1 role jika setiap aplikasi memang memisahkan akun (`customer`/`driver`/`admin`/`manager`), dan pisahkan akun koneksi/query Manajer sebagai *read-only*. | Operasional, Manajemen, Keamanan |
+| **`TD-26`, `TD-10`, `TD-29`** (`PRD_S:D-15`, `D-16`) | Model `1 role` vs `multi-role`, matriks permission granular Admin/Manager, serta permission ekspor dan edit kebijakan Manajer. | Menentukan apakah `users.role` cukup 1 kolom atau butuh tabel relasi `user_roles` & `permissions`, serta grant baca dan ekspor yang sesuai kebijakan. | Pertahankan `users.role` 1 role jika setiap aplikasi memang memisahkan akun (`customer`/`driver`/`admin`/`manager`); query ekspor tetap read-only, default-deny, dan hanya mencakup data berizin. | Operasional, Manajemen, Keamanan |
 | **`TD-21`** (`PRD_S:D-24`) | Cakupan keluhan in-app Pelanggan/Driver di MVP (mengatasi konflik `PRD_S:FR-20` vs `AC-P11` Bantuan vs `DP`). | Menentukan apakah `complaints.pelapor_id` menerima `driver` di MVP dan alur pengisian dari aplikasi vs input Admin. | Pertahankan tabel `complaints` dengan FK ke `users`, namun tunda aktivasi form pengajuan in-app sampai cakupan disepakati. | Produk, Operasional, Dukungan |
 | **`TD-22`** (`PRD_S:D-06`, `D-10`, `D-11`) | Isi saluran Bantuan, nomor darurat, dan kelengkapan field profil menu Akun Pelanggan. | Menentukan pengisian baris awal `support_configs` serta apakah `users` membutuhkan kolom profil tambahan. | Gunakan `support_configs` terpisah dan kembalikan `NULL` jika nomor belum ditetapkan tanpa mengisi nomor fiktif. | Produk, Dukungan, Hukum |
 | **`TD-27`, `TD-28`, `TD-19`** (`PRD_S:D-20`) | Penyedia private storage dokumen, kebijakan retensi & penghapusan data pribadi/lokasi (`driver_locations`), serta jadwal backup & RPO/RTO. | Menentukan strategi partisi/arsip/purge tabel `driver_locations`, masa simpan `audit_logs`/`driver_documents`, dan anonimisasi `users` status `DELETED`. | Terapkan indeks `(driver_id, waktu_catat)` & `(order_id, waktu_catat)`, siapkan partisi bulanan/arsip pada `driver_locations` setelah retensi disahkan, dan lakukan backup harian + restore drill. | Hukum/Privasi, Keamanan, Infrastruktur, Backend |
@@ -1224,10 +1226,126 @@ Seluruh keputusan di bawah ini **belum final**, tidak boleh dikarang sebagai kep
 
 | No | Kriteria Validasi | Hasil Pemeriksaan | Keterangan |
 |---|---|---|---|
-| 1 | Seluruh kebutuhan MVP (`Ojek`, `Mobil`, 4 aplikasi, autentikasi/OTP, verifikasi Driver, pemesanan, matching, tracking, Tunai, riwayat, keluhan, notifikasi, audit, pelaporan) memiliki dukungan struktur database | **Lulus** *(dengan catatan gate TBD)* | Seluruh fitur MVP tercakup oleh 12 tabel inti (10 aktif MVP, 2 nonaktif Fase 2) + 7 tabel `Proposed`. |
+| 1 | Struktur data memetakan kontrak lama dan kebutuhan CR-001 empat layanan/Promo | **Perlu validasi skema** | Entitas existing dipertahankan; entitas Makanan/Kirim/Promo-redemption berstatus Proposed. Pemetaan tidak menyatakan semua fungsi tersedia atau seluruh tabel telah disetujui. |
 | 2 | Tidak ada foreign key yang tidak valid atau merujuk ke tabel/kolom yang tidak ada | **Lulus** | Seluruh FK merujuk pada `PK` bertipe `BIGINT UNSIGNED` yang terdefinisi pada Bagian G; validasi kepemilikan `active_vehicle_id` (`TD-36`) dicatat eksplisit. |
-| 3 | Tidak ada tabel duplikat tanpa alasan yang jelas | **Lulus** | Tidak ada tabel redundan; `promos` dan `ratings` dipertahankan secara eksplisit sebagai struktur nonaktif MVP agar selaras dengan 12 entitas Laporan Project. |
+| 3 | Tidak ada tabel duplikat tanpa alasan yang jelas | **Lulus** | Tidak ada tabel redundan; promos digunakan sebagai entitas resmi CR-001; ratings tetap deferred / INACTIVE_MVP sesuai Q-ODR-009 dan tidak diaktifkan tanpa keputusan baru. |
 | 4 | Relasi pada ERD (Bagian E) konsisten 100% dengan struktur tabel (Bagian G) dan penjelasan relasi (Bagian H) | **Lulus** | Seluruh 19 entitas pada Mermaid `erDiagram` identik dengan daftar tabel pada Bagian F, kolom pada Bagian G, dan relasi pada Bagian H. |
 | 5 | Status transaksi konsisten (`orders.status_pesanan` terpisah mutlak dari `payments.status_pembayaran`) | **Lulus** | `COMPLETED` pada `orders` tidak mengubah `payments.status_pembayaran` menjadi `PAID` sebelum aturan `TD-14` disetujui (`AC-I03`). |
-| 6 | Database sesuai `TECHNICAL_PLAN.md` v0.8 dan `PRD_SistemTransportasiOnline.md` v1.1.4 serta mengevaluasi 12 tabel `Laporan Project.docx` | **Lulus** | Mengadopsi koreksi teknis `TECHNICAL_PLAN.md` (`file_storage_key`, enkripsi AES-256-GCM, `idempotency_key`, `dropoff_lat`, `heading_deg`, `version`, `active_vehicle_id` sebagai `TBD`), mengevaluasi tabrakan ID `LP:` vs `PRD_S:`, dan mengecualikan layanan makanan/barang serta non-tunai dari MVP. |
+| 6 | Database dipetakan terhadap `TECHNICAL_PLAN.md` v0.9, PRD v1.2.0 dan 12 entitas konseptual `Laporan Project.docx` | **Perlu validasi** | Tabel/kolom usulan tetap Proposed/TBD; CR-001 menempatkan empat layanan dan Promo dalam scope produk. Tidak ada DDL/migrasi atau persetujuan implementasi yang disimpulkan. |
 | 7 | Seluruh keputusan `TBD` dan Release Gate (`TD-11`, `TD-14`, `TD-15`, `TD-16`, `TD-17`, `TD-36`, dll.) tetap terjaga dan tidak diubah menjadi keputusan final | **Lulus** | Seluruh item `TBD` dan `Proposed` ditandai eksplisit pada Bagian C, G, I, J, dan Bagian P; dokumen berstatus **Draft untuk ditinjau**. |
+
+## CR-001 ? Model Data Makanan, Kirim, dan Promo
+
+Versi 0.2 ? 6 Desember 2026. Bagian ini melengkapi rancangan yang ada; bukan DDL dan bukan izin menjalankan migrasi. Tabel inti users, services, orders, payments, promos, audit_logs tetap digunakan. Tidak dibuat tabel order umum duplikat. Nama tabel berikut adalah usulan untuk validasi sebelum migrasi.
+
+### Katalog layanan
+
+Pertahankan satu tabel services. Pastikan kolom code unik dengan nilai kanonis OJEK, MOBIL, FOOD, DELIVERY. Kolom status ketersediaan tidak menetapkan fase rilis. Relasi services 1:N orders; orders.service_id tetap menjadi sumber jenis layanan. Constraint membatasi code pada empat layanan resmi sambil mempertahankan konfigurasi aktif/nonaktif.
+
+### Merchant dan menu (Proposed, TBD)
+
+**merchants:** id PK BIGINT UNSIGNED; name NOT NULL; status operasional dengan lifecycle TBD; address/location dengan aturan privasi TBD; created_at dan updated_at UTC.
+
+**menu_items:** id PK; merchant_id FK ke merchants.id dan berindeks; name; description; price DECIMAL dari sumber backend; availability dengan lifecycle/stok TBD; created_at dan updated_at UTC.
+
+Kardinalitas merchants 1:N menu_items. Penghapusan merchant/menu tidak boleh cascade menghapus order historis; gunakan nonaktif/soft delete setelah kebijakan ditetapkan. Kepemilikan menu dan operasi merchant TBD.
+
+### Pesanan Makanan (Proposed, reuse orders)
+
+**food_orders** menjadi detail khusus dengan FK unik ke orders.id. Atribut rancangan: id, order_id UNIQUE/FK, merchant_id FK (nullable sampai model merchant/split order disahkan), merchant_status (nilai TBD), created_at, updated_at. Kardinalitas order 0..1 food_orders; relasi merchant 1:N hanya jika satu merchant per order disahkan. Jika multi-merchant/split order dipilih, revisi cardinality sebelum DDL.
+
+**food_order_items:** food_order_id FK; line_no; menu_item_id FK; item_name_snapshot; quantity; unit_price_snapshot; line_total_snapshot. PK komposit (food_order_id, line_no). CHECK quantity > 0 dan harga snapshot tidak negatif; total divalidasi server dengan DECIMAL. Snapshot menjaga histori saat menu berubah. Tax, modifier, substitusi, stok dan split merchant TBD.
+
+### Detail Kirim (Proposed, reuse orders)
+
+**shipment_details:** id PK; order_id UNIQUE/FK ke orders.id; package_description; package_attributes_json nullable; pickup/dropoff reference/contact hanya sesuai data minimum yang disahkan; created_at, updated_at. Kardinalitas orders 0..1 shipment_details. Tipe barang, dimensi, berat, nilai barang, foto, tanda tangan, bukti serah terima, kontak wajib, retensi dan enkripsi TBD. Jangan menetapkan enum/batas angka sebelum CR001-TBD-04 disetujui.
+
+### Promo dan redemption
+
+Tabel promos yang sudah ada digunakan, bukan digandakan. Pertahankan id, kode, jenis/nilai potongan, periode mulai/akhir dan kuota konseptual. Tambahkan ketentuan_penggunaan wajib untuk publikasi. Status publikasi dan enum state ditentukan setelah review. Eligibility, stacking, limit per pengguna, nilai minimum/maksimum, target layanan, timezone dan expiry tetap TBD.
+
+**promo_redemptions** (Proposed): id PK; promo_id FK; customer_id FK users; order_id FK orders; status redemption (nilai TBD); discount_amount_snapshot nullable sampai formula disetujui; reserved_at, redeemed_at, reversed_at, created_at. Tujuannya ledger idempoten dan agregasi penggunaan, bukan menggandakan transaksi. Index promo_id/status/created_at dan customer_id/promo_id. UNIQUE(promo_id, order_id) mencegah promo yang sama tercatat dua kali pada order yang sama; jangan pasang UNIQUE(order_id) karena stacking TBD. Perlindungan kuota memakai transaksi/locking backend; reservasi dan reversal TBD.
+
+orders.promo_id yang telah ada dipertahankan. promo_redemptions menjadi ledger; validasi order/promo harus atomik. Tambahkan composite constraint hanya setelah dukungan engine dan skema final diverifikasi; jangan menghapus kolom lama diam-diam.
+
+### ERD tambahan dan kardinalitas
+
+    erDiagram
+      SERVICES ||--o{ ORDERS : classifies
+      ORDERS ||--o| FOOD_ORDERS : has_food_detail
+      MERCHANTS ||--o{ MENU_ITEMS : publishes
+      MERCHANTS ||--o{ FOOD_ORDERS : associated_if_approved
+      FOOD_ORDERS ||--|{ FOOD_ORDER_ITEMS : contains
+      MENU_ITEMS ||--o{ FOOD_ORDER_ITEMS : snapshot_source
+      ORDERS ||--o| SHIPMENT_DETAILS : has_shipment_detail
+      PROMOS ||--o{ PROMO_REDEMPTIONS : records
+      USERS ||--o{ PROMO_REDEMPTIONS : customer
+      ORDERS ||--o{ PROMO_REDEMPTIONS : redemption_ledger
+
+Relasi merchant/order dan jumlah promo per transaksi kondisional karena split order dan stacking belum diputuskan. ERD ini melengkapi ERD entitas lama.
+
+### Constraint, indeks, dan integritas
+
+- FK service, merchant, menu, order, customer dan promo memakai ON DELETE RESTRICT; histori tidak dihapus cascade.
+- UNIQUE services.code; UNIQUE food_orders.order_id dan shipment_details.order_id.
+- Index orders(service_id, status_pesanan, waktu_pesan), food_orders(merchant_id, merchant_status), menu_items(merchant_id, availability), shipment_details(order_id), promo_redemptions(promo_id, status, created_at), dan promo_redemptions(customer_id, promo_id).
+- CHECK harga snapshot >= 0, quantity > 0, periode mulai < periode akhir. Kuota/limit ditegakkan atomik di backend sampai constraint final disahkan.
+- Kontak/lokasi kiriman diminimalkan, dibatasi, dan memiliki retensi sesuai kebijakan privasi yang disetujui.
+
+### Migrasi dan status implementasi
+
+Tidak ada migrasi dijalankan. DDL baru menunggu CR001-TBD-01..11, review cardinality merchant/split order dan stacking, validasi MySQL/engine/check constraint, retensi, permission dan persetujuan pemilik. Tabel Proposed belum aktif di database.
+
+## Riwayat Revisi
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.2 | 6 Desember 2026 | Menambahkan rancangan merchant/menu, food_orders/items, shipment_details dan promo_redemptions; reuse services/orders/promos serta gate TBD. |
+
+
+
+## CR-001 - Batas modul SPK SAW
+
+SPK SAW untuk pemilihan Driver dan Pelanggan terbaik tetap modul tersendiri dan tidak digabungkan dengan Promo atau transaksi layanan. Audit dokumen tidak menemukan skema SAW yang cukup untuk menetapkan tabel/kolom baru tanpa mengarang. Pertahankan entitas yang telah ditentukan di sumber historis; bila tidak ada, skema input, bobot, periode, hasil, retensi, dan role akses berstatus TBD sampai spesifikasi SAW disahkan. Tidak ada migrasi aktif dalam revisi dokumentasi ini.
+
+### Traceability data CR-001
+
+| Requirement | Entitas/keputusan data | Status |
+|---|---|---|
+| FR-25 / AC-P16 | `services` yang sudah ada; empat kode resmi dan status kesiapan tidak disamakan | Existing; perubahan enum/kolom tidak disahkan |
+| FR-26 / AC-P17, AC-D12 | `merchants`, `menu_items`, `food_orders`, `food_order_items` dengan `orders` bersama | Proposed; lifecycle/ownership/split TBD |
+| FR-27 / AC-P18, AC-D13 | `shipment_details` dan `orders` bersama | Proposed; field barang/kendaraan/status TBD |
+| FR-28 / AC-P19, AC-A12, AC-I08 | `promos` existing; `promo_redemptions` ledger | Promo resmi; skema redemption Proposed, aturan kuota/stacking TBD |
+| FR-29 / AC-M09 | `orders`, `services`, `payments` sebagai sumber agregasi | Reuse data yang tersedia; definisi KPI/permission Manajer tetap mengikuti keputusan lama |
+| FR-30 / AC-M10 | `promo_redemptions`, `orders`, `payments` bila ada | Proposed dan hanya dapat dilaporkan bila sumber/definisi tersedia |
+| FR-31 / AC-A14 | Tidak ada skema SAW yang ditambahkan | Skema historis disahkan tetap didahulukan; selain itu TBD |
+
+## Addendum Pemetaan Konseptual Final Requirement Lock (9 Desember 2026)
+
+**Pemisahan status:** CONFIRMED pada kolom status berarti kebutuhan produk telah disetujui; itu tidak mengesahkan schema. `PROPOSED` berarti model/entitas kandidat. `TBD` berarti detail belum diputuskan. `GATED` berarti jangan mengaktifkan persistence/akses sebelum dependency ditutup. Semua field di bawah adalah kategori konseptual, bukan daftar DDL. Tidak ada perubahan ERD inti, manifest atau batch migrasi melalui addendum ini.
+
+| Kandidat entitas/model | Tujuan dan relasi konseptual | Field/kategori penting (bukan schema) | Kepemilikan dan akses | Retensi/penghapusan | Status keputusan |
+|---|---|---|---|---|---|
+| `payments` | Catatan status dan metode pembayaran per `orders`; jangan menyatukan status payment dengan order | order reference, metode (CASH/QRIS/external E-Wallet), status, amount snapshot, waktu selesai/settled, provider reference yang aman | Milik transaksi/order; Customer/Driver terkait baca terbatas, Admin sesuai permission; Manager hanya agregat | Aturan ledger finansial dan masa simpan belum ditetapkan | Requirement CONFIRMED; entitas konseptual, schema PROPOSED/GATED TD-14/16/34 |
+| `payment_attempts` | Tiap upaya pembayaran digital untuk `payments`/`orders`; mendukung timeout/retry/dedupe | method/provider key, attempt reference, status, created/expires/settled time, safe response metadata, idempotency reference | Customer hanya order sendiri; backend/provider callback terotorisasi; Admin terbatas; Manager tidak membaca data mentah | Masa simpan attempt dan callback log TBD | Flow 5 menit/retry/fallback CONFIRMED; entity TBD/GATED, provider/protocol/retry max TBD (TD-16/17/34; CR001-TBD-08/09) |
+| `promos` | Definisi Promo; terkait service scope yang diizinkan dan Admin editor | kode, periode, terms, service applicability, jenis/nilai diskon dan status publikasi sebagai konsep | Admin berizin kelola; Customer baca yang eligible; Manager hanya agregat | Periode/expiry rule dan retensi history TBD | Scope Promo CONFIRMED; rule TBD-07/10, schema GATED TD-16/29 |
+| `promo_redemptions` | Ledger penggunaan Promo terkait `promos`, `orders`, Customer dan payment bila relevan | promo/order/customer refs, redemption state, discount snapshot, reserve/redeem/reverse timestamps | Backend menulis atomik; Customer melihat redemption miliknya; Admin sesuai izin; Manager agregat | Retensi ledger/reversal TBD; tidak cascade-delete transaksi | Requirement CONFIRMED; model PROPOSED/GATED TBD-07/08 dan TD-16 |
+| `ratings` | Deferred / INACTIVE_MVP (Q-ODR-009); no active rating scope | No active fields/actions defined | No active role access approved | Retensi/penghapusan/anonimisasi TBD | Historical concept only; entity/schema PROPOSED/GATED TD-16/21. No activation or schema without new Owner decision. |
+| `shipment_details` | Detail Kirim terkait satu `orders` | pickup/dropoff reference, deskripsi/atribut barang, status dan data penerima hanya sesuai kebutuhan; foto berupa private storage key, nama penerima, waktu bukti | Customer pemilik order dan Driver yang ditugaskan; Admin sesuai izin; link file tidak publik | Foto dan data penerima memerlukan retention/delete policy TD-27/28; belum diketahui | Kebutuhan foto+nama CONFIRMED; entity PROPOSED/GATED TD-16/27/28 dan CR001-TBD-04/06/11 |
+| Private shipment media object/reference | Menyimpan binary bukti secara privat, referensi dari `shipment_details` | object key, content type/size/checksum, created time sebagai kategori; hindari PII di key | Backend authorized upload/read; Customer/Driver sesuai order; Admin hanya jika diizinkan; akses diaudit | Lifecycle dan deletion TBD; storage provider/access model TD-27 | PROPOSED; private storage dan retensi TBD/GATED, bukan URL publik atau blob DB yang disahkan |
+| `order_messages` | Pesan teks antara Customer dan Driver pada order | order, sender/recipient role+id, text, sent/delivery/read timestamps jika kelak diputus | Hanya pihak order; Admin hanya berdasarkan kebijakan; Manager tidak dapat baca pesan mentah | Retensi/moderasi TBD (TD-28) | Chat teks CONFIRMED; entity PROPOSED/GATED TD-06/16/18/28/37 |
+| `message_location_shares` | Lokasi yang dibagikan pada chat/order; dibedakan dari GPS tracking Driver | order/message reference, sharer, coordinates or protected location reference, shared/expiry time, consent indicator | Pihak order yang berwenang; dibatasi waktu dan akses; Manager agregat tanpa koordinat | Expiry dan purge TBD (TD-28/37) | Sharing CONFIRMED; entity PROPOSED/GATED TD-06/16/28/37 |
+| `complaints` | Pengaduan terkait order dari Customer/Driver; tindak lanjut oleh Admin | order, submitter, category/description/evidence ref, status, assigned reviewer, resolution note, timestamps | Customer/Driver hanya miliknya; Admin dengan permission; Manager tidak mengakses body/PII | Masa simpan evidence dan kasus TBD (TD-19/28) | Scope aktor dan fungsi CONFIRMED; entity konseptual, schema PROPOSED/GATED TD-16/21/22/29 |
+| `support_configs` | Kontak/kanal dan konfigurasi bantuan yang disajikan kepada Customer/Driver | channel type/contact, emergency routing, locale/hours as categories | Admin/support owner mengelola via permission; Customer/Driver membaca; Manager tidak mengubah | Revisi konfigurasi perlu audit; masa simpan history TBD | Kebutuhan Bantuan CONFIRMED; entity PROPOSED/GATED TD-16/18/22/29. Jangan isi kontak fiktif. |
+| `sos_events` | Event SOS dasar terkait order dan aktor pemicu | order, initiator, time/location reference, routing state, acknowledgement/handled timestamps, audit reference | Customer/Driver pemilik event; penerima yang ditetapkan; Admin terbatas; Manager tidak menangani | Retensi lokasi/event TBD TD-19/22/28 | SOS dasar CONFIRMED; entity PROPOSED/GATED TD-16/18/22/29/37 |
+| `saved_addresses` | Alamat tersimpan Customer untuk pemilihan titik jemput/tujuan | owner, label, address text, coordinates, optional place reference, favorite marker/order | Hanya Customer pemilik; API backend enforce ownership; Admin/Manager tidak mengakses kecuali keputusan khusus | Delete/retention dan batas jumlah TBD; penghapusan akun mengikuti TD-26/28 | Feature CONFIRMED; entity PROPOSED/GATED TD-08/16/26/29 |
+| Favorites (candidate relation/flag) | Menandai satu atau lebih alamat favorit; dapat menjadi atribut/alamat relation, pilihan schema TBD | address reference/owner, favorite state, ordering if approved | Customer pemilik | Mengikuti `saved_addresses`; retention TBD | Feature CONFIRMED; bentuk data TBD TD-16/26 |
+| `audit_logs` | Append-only record untuk aksi/event audit, termasuk mutasi Admin, status penting dan akses data/file sesuai rule | actor, role, action, target type/id, timestamp, request/correlation ID, outcome, reason metadata, redacted before/after where approved | Backend menulis; pembaca hanya role/permission eksplisit; Manager tidak diberi akses mentah | Retensi, redaksi dan delete/legal hold TBD TD-19/27/29 | Requirement Audit Log CONFIRMED; entity PROPOSED/GATED TD-16/19/27/29 |
+
+**Relasi dan batas:** kandidat tidak menetapkan cardinality, key, FK, enum, constraint, crypto, index, transaction boundary atau DDL final. `orders` tetap parent konseptual untuk payment, complaint, shipment, messages, rating dan SOS. Promo redemption terhubung ke order/promo/customer. Lokasi sharing tidak memakai tabel `driver_locations` secara otomatis. Ownership/authorization server-side; tidak ada klien yang mendapat koneksi DB langsung.
+
+**Keputusan yang tetap terbuka:** provider gateway/webhook, max retry dan idempotensi; Promo rules; merchant/service lifecycle; private storage dan retensi foto; kanal/penerima/SLA bantuan/SOS; retention chat/location/complaint/audit; permission granular; schema final, tooling, backup dan deployment. Refund/void/sengketa payment digital terverifikasi tetap **NEEDS OWNER APPROVAL**.
+
+**Klarifikasi terhadap materi lama:** Q-ODR-009 adalah otoritas terkini untuk Rating dan menetapkannya deferred / INACTIVE_MVP, terlepas dari pernyataan lama atau addendum PRD yang menyebut Rating opsional/aktif. Ini tidak mengubah `migrationPlan.js`, `schemaManifest.js`, status TD, maupun status konfigurasi. `ratings` yang muncul pada batch 0005 tanpa gate TD-21 tetap merupakan temuan readiness yang harus diperbaiki sebelum migrasi pada tahap yang diotorisasi.
+
+**Catatan Phase 7B:** temuan `ratings` di atas sudah diperbaiki pada manifest runtime. `ratings` tidak lagi berada di `CORE_TABLES`, tetap deferred / INACTIVE_MVP berdasarkan Q-ODR-009 dan gated oleh TD-21, serta tidak berada di batch eksekusi mana pun. Perbaikan ini hanya metadata kontrol; schema rating tetap belum disetujui. Rincian ada di `documentation/PHASE_7B_DECISION_ALIGNMENT_NOTES.md`.

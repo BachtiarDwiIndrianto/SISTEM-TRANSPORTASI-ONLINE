@@ -1,0 +1,55 @@
+:root {
+  /* Brand & Accent: Urban Prestige (Burnished Amber) */
+  --color-primary: #162b4d;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #e8edf5;
+  --color-accent: #b45309;
+  --color-accent-bright: #d97706;
+  --color-accent-tint: #fef3c7;
+  --color-accent-on-tint: #78350f;
+
+  /* Surfaces & Borders */
+  --color-background: #faf8f5;
+  --color-surface: #ffffff;
+  --color-surface-well: #f3f0ea;
+  --color-border: #e5e1d8;
+  --color-outline: #7a828e;
+
+  /* Typography Colors */
+  --color-text-primary: #1e242b;
+  --color-text-secondary: #4e5661;
+
+  /* Semantic Status */
+  --color-success: #166534;
+  --color-success-bg: #dcfce7;
+  --color-info: #075985;
+  --color-info-bg: #e0f2fe;
+  --color-warning: #8a5a00;
+  --color-warning-bg: #fff4d6;
+  --color-error: #b91c1c;
+  --color-error-bg: #fee2e2;
+  --color-on-error-bg: #991b1b;
+
+  /* Typography */
+  --font-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Radius */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-page: 24px;
+  --space-xl: 32px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 64px;
+}

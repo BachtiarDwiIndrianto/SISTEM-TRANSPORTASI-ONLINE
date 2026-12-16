@@ -1,7 +1,9 @@
 # DESIGN_PELANGGAN.md — Design System Sistem Transportasi Online (Identitas Visual & Aplikasi Pelanggan)
 
-**Versi:** 3.3.0 (revisi dari 3.2.0) · **Cakupan:** identitas visual bersama + Aplikasi Pelanggan (Flutter, Android)
-**Dokumen terkait:** `DesainDriver.md` (aplikasi Driver), `DESIGN_ADMIN.md` (website Admin React), dan `DESIGN_MANAGER.md` (website Manajer React) — dokumen turunan yang disusun terpisah, lihat §0.5 dan Lampiran E.
+> **Addendum Design Freeze Final (9 Desember 2026):** baseline resmi adalah 27 screen Customer dari proyek Stitch yang ada, Design System Urban Prestige — Burnished Amber. Ikuti [Design Freeze Final](DESIGN_FREEZE_FINAL.md), [Master Feature List Final](MASTER_FEATURE_LIST_FINAL.md), dan [Feature-to-Screen Matrix Final](FEATURE_TO_SCREEN_MATRIX_FINAL.md). Addendum ini menggantikan hitungan layar/tema lama dan keputusan MVP yang bertentangan. Keputusan fitur tidak mengubah Technical Decision atau kontrak teknis.
+
+**Versi:** 3.5.1 (rekonsiliasi prompt Google Stitch dan token warna) · **Tanggal revisi:** 6 Desember 2026 · **Cakupan:** identitas visual bersama + Aplikasi Pelanggan (Flutter, Android)
+**Dokumen terkait:** `DESIGN_DRIVER.md` (aplikasi Driver), `DESIGN_ADMIN.md` (website Admin React), dan `DESIGN_MANAGER.md` (website Manajer React) — dokumen turunan tersedia terpisah sebagai draft, lihat §0.5 dan Lampiran E.
 **Referensi karakter visual:** cover "Gojek UI Design". Dokumen ini adalah inspirasi karakter visual, bukan salinan aset merek.
 
 ---
@@ -21,8 +23,8 @@
 
 | Label | Arti |
 |---|---|
-| **[F1]** | Fase 1 — dibangun dan dirender sekarang (Ojek dan Mobil). |
-| **[F2]** | Fase berikutnya — **didokumentasikan agar desain siap berkembang, tetapi tidak dirender di Fase 1**. |
+| **[F1]** | Label fase pada rancangan UI historis, terutama alur Ojek/Mobil; bukan keputusan fase rilis CR-001 atau batas scope desain. |
+| **[F2]** | Label prioritas/fase desain historis. Tidak mengecualikan layanan atau Promo dari scope UI CR-001; transaksi dan tampilan ketersediaan mengikuti keputusan rilis/backend. Komponen F2 boleh ditampilkan sebagai desain konseptual/gated bila relevan. |
 | 🔒 **Ditetapkan** | Bersumber dari ketentuan proyek (brief) atau identitas visual yang dipertahankan. |
 | 🟡 **Perlu konfirmasi** `D-xx` | Rekomendasi yang belum diputuskan. Lihat register §0.7. Sebelum dikonfirmasi, gunakan **nilai default** yang tertulis. |
 
@@ -37,29 +39,29 @@
 🔒 **Struktur proyek:** Aplikasi Pelanggan (Flutter, Android) · Aplikasi Driver (Flutter, Android) · Website Admin (React) · Website Manajer (React).
 🔒 **Dokumen ini mencakup:** identitas visual bersama + Aplikasi Pelanggan.
 
-| Area | Fase 1 [F1] 🔒 | Fase berikutnya [F2] |
+| Area | Rancangan lama [F1] / scope UI CR-001 | Catatan lama [F2] / hal TBD |
 |---|---|---|
-| Layanan | **Ojek** (motor), **Mobil** (roda empat) | Makanan, Kirim, Belanja, Pulsa, Tiket (nama dan urutan 🟡 D-06) |
-| Autentikasi | **Login wajib sebelum masuk aplikasi** (Splash → Masuk → Verifikasi kode); metode final 🟡 D-16 | Metode login tambahan |
-| Pemesanan | Tentukan tujuan → pilih layanan → konfirmasi → cari driver → lacak → selesai; pembatalan dengan dialog (§24.7) | Pesan terjadwal, mode hemat |
+| Layanan | Ojek, Mobil, Makanan, Kirim memiliki representasi UI; availability dan transaksi mengikuti konfigurasi/fase rilis TBD | Belanja, Pulsa, Tiket tidak ditetapkan |
+| Autentikasi | **Login wajib sebelum masuk aplikasi** (Splash → Masuk → Verifikasi kode); policy konseptual mengikuti Owner Decision Record Revision 9: nomor HP/email dan OTP SMS/WhatsApp/email | Provider dan integrasi aktual belum dipilih/diaktifkan; metode login tambahan |
+| Pemesanan | Ojek/Mobil mengikuti alur lama §24; Makanan/Kirim mengikuti rancangan UI §29. Status transaksi/availability mengikuti backend dan gate | Pesan terjadwal, mode hemat |
 | Keselamatan | **Tingkat 1:** info driver dan kendaraan, rute, ETA, entri **Bantuan** (dukungan dan nomor darurat) 🟡 D-14 | Tingkat 2: bagikan perjalanan; Tingkat 3: SOS |
 | Peta | Peta dengan marker, rute, dan **atribusi penyedia yang selalu terlihat**; penyedia 🟡 D-05 | — |
-| Pembayaran | **Tunai**; ringkasan biaya; status pembayaran; riwayat transaksi. **Non-tunai: hanya slot kondisional** 🟡 D-01 | Dompet digital/saldo, kartu saldo, metode tambahan |
-| Beranda | App bar + 2 `ServiceCard` + `ActiveOrderBanner` | `ServiceGrid` 4 kolom, banner promo, kartu fitur, kategori |
-| Navigasi | Bottom Navigation 3 tab 🟡 D-02 | Tambah tab Promo/Chat 🟡 D-03/D-04; tab bar modul layanan |
+| Pembayaran | Tunai dipertahankan untuk Ojek/Mobil; ringkasan, status dan riwayat. Metode Makanan/Kirim TBD; jangan menyamakan placeholder dengan metode yang tersedia | Dompet digital/saldo, kartu saldo, metode tambahan |
+| Beranda | App bar + empat layanan adaptif, status ketersediaan, `ActiveOrderBanner`, serta Promo resmi sesuai data |
+| Navigasi | Bottom Navigation Beranda · Aktivitas · Akun; Promo ditampilkan pada Beranda dan konteks transaksi, pola tab tambahan tetap TBD |
 | Tema | Terang | Gelap (§26) |
 | Bahasa | Bahasa Indonesia 🔒 | Lokalisasi tambahan 🟡 D-12 |
 
-> Komponen berlabel [F2] tetap dipertahankan di dokumen (jangan dihapus) tetapi **tidak boleh muncul di layar Fase 1**, termasuk sebagai tombol "segera hadir" kecuali dikonfirmasi 🟡 D-06.
+> **Scope desain berbeda dari availability transaksi.** Seluruh layanan resmi dan Promo boleh memiliki representasi UI/UX, termasuk state belum tersedia. Transaksi hanya ditawarkan sebagai tersedia bila fase/aturan yang disahkan dan konfigurasi backend mengonfirmasinya. Makanan, Kirim, dan Promo adalah scope resmi CR-001.
 
 ### 0.5 Keluarga dokumen desain
 
 | Dokumen | Cakupan | Status |
 |---|---|---|
-| `DESIGN.md` (ini) | Identitas visual, token, komponen dasar, Aplikasi Pelanggan | Aktif |
-| `DESIGN_DRIVER.md` | Aplikasi Driver (Flutter): status online/offline, pesanan masuk, navigasi, pendapatan | Belum dibuat |
-| `DESIGN_ADMIN.md` | Website Admin (React): operasional sistem, verifikasi driver, pemantauan pesanan/transaksi, penanganan keluhan, dan laporan operasional | Belum dibuat |
-| `DESIGN_MANAGER.md` | Website Manajer (React): ringkasan dan analisis laporan transaksi, pendapatan, komisi, serta kinerja layanan untuk evaluasi dan pengambilan keputusan | Belum dibuat |
+| `DESIGN_PELANGGAN.md` (ini) | Identitas visual, token, komponen dasar, Aplikasi Pelanggan | Draft tersedia |
+| `DESIGN_DRIVER.md` | Aplikasi Driver (Flutter): status online/offline, pekerjaan, navigasi, pendapatan | Draft v0.3; belum disetujui/final |
+| `DESIGN_ADMIN.md` | Website Admin (React): operasi sesuai permission, verifikasi Driver dan pemantauan | Draft v0.2; belum disetujui/final |
+| `DESIGN_MANAGER.md` | Website Manajer (React): laporan read-only dan agregat | Draft v0.2; belum disetujui/final |
 
 Aturan pembagian:
 1. **Token identitas** (warna, tipografi, spacing, radius, elevasi, ikon) berasal dari dokumen ini. Dokumen turunan boleh **menambah** token khusus, tidak boleh **mengubah** nilai token yang ada tanpa memperbarui dokumen ini.
@@ -74,7 +76,7 @@ Aturan pembagian:
 | **Driver** | Pengemudi mitra (ojek/mobil); selalu ditulis "Driver" |
 | **Admin** | Pengelola operasional sistem melalui website |
 | **Manajer** | Pihak manajemen perusahaan yang menerima dan menganalisis laporan transaksi serta kinerja layanan untuk evaluasi, strategi, dan pengembangan bisnis |
-| **Layanan** | Jenis pengangkutan: Ojek atau Mobil (F1) |
+| **Layanan** | Katalog resmi: Ojek, Mobil, Makanan, dan Kirim; ketersediaan mengikuti konfigurasi backend dan fase rilis TBD |
 | **Pesanan** | Entitas dari dibuat hingga selesai/dibatalkan |
 | **Perjalanan** | Hanya fase saat pelanggan diantar; bukan sinonim "pesanan" |
 | **Titik jemput** / **Tujuan** | Lokasi awal / akhir |
@@ -94,10 +96,10 @@ Aturan pembagian:
 |---|---|---|
 | D-01 | Metode non-tunai dan payment gateway (ada/tidak, jenis) | **Hanya Tunai.** UI non-tunai dirender dari data bila tersedia (§25.1); tanpa penyedia tertentu |
 | D-02 | Tab Bottom Navigation Fase 1 | **Beranda · Aktivitas · Akun** |
-| D-03 | Promo/voucher di Fase 1 | Tidak ada |
+| D-03 | Promo resmi; rincian aturan dan fase rilis | Ditampilkan dengan periode/ketentuan backend; mekanisme penggunaan TBD (CR-001) |
 | D-04 | Chat dalam aplikasi antara pelanggan–driver | Hanya tombol telepon (konfigurasi tombol kontak di `DriverCard`) |
 | D-05 | Penyedia peta (Google Maps / MapLibre-OSM) — memengaruhi peta, geocoding, rute, ETA, biaya, atribusi | Penyedia belum ditetapkan. Desain **tidak bergantung penyedia**: peta dibungkus `AppMapView` dan wajib menyediakan ruang atribusi (§24.8) |
-| D-06 | Nama, urutan, dan tampilan layanan Fase 2 | Tidak ditampilkan di F1 |
+| D-06 | Layanan produk | Ojek, Mobil, Makanan, Kirim resmi CR-001; Belanja/Pulsa/Tiket tidak ditetapkan; fase rilis TBD |
 | D-07 | Nama aplikasi, logo, ikon final | Placeholder `[AppName]`; logo referensi tidak dipakai |
 | D-08 | Konfirmasi font Rubik (dukungan tabular figures) | Rubik; jika tidak mendukung `tnum`, gunakan rata kanan kolom tetap atau Inter |
 | D-09 | Hijau tombol `primary #008A10` (lebih gelap dari `brand`) | `primary #008A10` agar lulus AA |
@@ -107,14 +109,14 @@ Aturan pembagian:
 | D-13 | Komponen baris biaya (tarif dasar, jarak, dll.) | Baris dirender dari data backend (§25.3) |
 | D-14 | Fitur keselamatan | **Tingkat 1 [F1]:** info driver/kendaraan/rute/ETA + entri Bantuan (§24.5). Tingkat 2 (bagikan perjalanan) dan 3 (SOS) [F2] |
 | D-15 | Rating dan ulasan setelah perjalanan | Tidak ditampilkan (komponen `RatingBar` didokumentasikan) |
-| D-16 | Autentikasi: wajib login sebelum memesan? dan metode login | **Login wajib sebelum masuk aplikasi (Opsi A)**; tata letak: input identitas → verifikasi kode (§24.6). Jenis identitas dan kanal kode menunggu keputusan |
+| D-16 | Autentikasi: wajib login sebelum memesan? dan metode login | **Login wajib sebelum masuk aplikasi (Opsi A)**; policy konseptual Owner Revision 9: registrasi meminta nomor HP dan email, salah satu verifikasi menyelesaikan registrasi, login memakai identitas terverifikasi, kanal konseptual SMS/WhatsApp/email. Provider/integrasi aktual belum dipilih atau diaktifkan (§24.6) |
 | D-17 | Aturan dan biaya pembatalan (bisnis + backend) | Dialog konfirmasi; **biaya ditampilkan sebelum konfirmasi hanya bila backend menyediakannya**; tanpa data = tanpa nominal (§24.7) |
 | D-18 | `minSdk` (rekomendasi API 24) dan `targetSdk` | API 24 / target terbaru yang didukung Flutter terkunci |
 | D-19 | Saluran Bantuan (telepon/WhatsApp/in-app) dan nomor darurat | Konfigurasi dari backend; entri dukungan membuka saluran terkonfigurasi, nomor darurat membuka dialer |
 | D-20 | Isi menu Akun | Profil, Bantuan, Keluar (dengan dialog konfirmasi) |
 | D-21 | Perubahan titik jemput/tujuan setelah pesanan dibuat, serta batas area layanan | Tidak ada UI untuk mengubah setelah pesanan dibuat; area layanan hanya divalidasi bila backend menyediakannya (§24.9) |
 
-D-05, D-14, D-16, D-17 diperbarui di v3.1.0 dan **tetap 🟡**: keputusan finalnya dibahas bersama dokumen teknis (pertanyaan di Lampiran F). Pemisahan Website Admin dan Website Manajer ditegaskan pada v3.3.0; detail layar Manajer tetap harus dirancang di `DESIGN_MANAGER.md` berdasarkan kebutuhan laporan, bukan ditebak dari desain Pelanggan.
+D-05, D-14, D-17 tetap mengikuti keputusan dan ketergantungan masing-masing. Policy konseptual autentikasi D-16 lokal telah dicatat Owner Decision Record Revision 9; detail provider/integrasi dan implementasi tetap gated. Pemisahan Website Admin dan Website Manajer ditegaskan pada v3.3.0; detail layar Manajer tetap harus dirancang di DESIGN_MANAGER.md berdasarkan kebutuhan laporan, bukan ditebak dari desain Pelanggan.
 
 ---
 
@@ -124,13 +126,15 @@ D-05, D-14, D-16, D-17 diperbarui di v3.1.0 dan **tetap 🟡**: keputusan finaln
 |---|---|
 | Nama proyek | Sistem Transportasi Online 🔒 (nama merek `[AppName]` 🟡 D-07) |
 | Dokumen ini untuk | **Aplikasi Pelanggan** (Flutter, Android) 🔒 |
-| Jenis | Aplikasi pemesanan transportasi online (ojek dan mobil) 🔒 |
+| Jenis | Aplikasi layanan Ojek, Mobil, Makanan, dan Kirim dengan identitas Playful & Expressive (CR-001) 🔒 |
 | Platform | Android (min. API 24 💡 D-18), Flutter stable, Material 3 🔒 |
 | Orientasi | Portrait terkunci di Fase 1 💡 |
 | Layar acuan desain | **360 × 800 dp** 💡 |
 | Tool desain | Google Stitch → implementasi Flutter |
 
 **Layar Fase 1 [F1]:** Splash · Masuk · Verifikasi kode · Izin lokasi · Beranda · Tentukan tujuan · Pilih layanan & konfirmasi · Mencari driver · Driver menuju titik jemput · Perjalanan berlangsung · Bantuan (sheet) · Dialog pembatalan · Selesai (ringkasan biaya & status pembayaran) · Aktivitas (pesanan dan transaksi) · Detail pesanan/transaksi · Akun.
+
+Daftar tersebut adalah layar alur Pelanggan yang telah dirinci sebelum CR-001. Layar Makanan, Kirim, dan Promo di §29.6 melengkapi scope desain dan tidak boleh dihilangkan dari eksplorasi UI; availability transaksi tetap mengikuti keputusan rilis dan backend.
 
 ---
 
@@ -154,8 +158,7 @@ D-05, D-14, D-16, D-17 diperbarui di v3.1.0 dan **tetap 🟡**: keputusan finaln
 |---|---|
 | Logo referensi | Lingkaran hijau dengan celah putih ✅. **Buat logo sendiri** 🟡 D-07. |
 | Wordmark | Sans-serif geometris tebal, warna `text-primary` ≈ |
-| Ikon layanan Ojek & Mobil [F1] | Ikon hijau (`brand`) dua-tone di atas tile berlatar `primary-container` ✅ (dua layanan referensi memakai tile hijau pucat) |
-| Ikon layanan lain [F2] | Dua-tone berwarna aksen (`accent-*`) di atas tile tint-nya ✅ |
+| Ikon layanan resmi | Ojek, Mobil, Makanan, dan Kirim memakai keluarga ilustrasi konsisten; aksen kanonis mengikuti §4.2 dan §29.1 |
 | Ilustrasi | Ilustrasi ringan semi-3D untuk empty state dan kartu fitur ✅ |
 | Peta | Gaya muted/abu terang agar marker dan rute berwarna menonjol ✅ |
 | Mood | Energik, ramah, tepercaya ✅ |
@@ -185,19 +188,21 @@ Hijau referensi (`#00AA13`) dipertahankan sebagai identitas. Putih di atas `#00A
 
 ### 4.2 Aksen layanan dan varian "strong"
 
-Dipakai untuk layanan F2, status, dan dekorasi. Ikon F1 memakai `brand` (§3).
+Token di bawah tetap tersedia sebagai aksen pendukung. Untuk identitas CR-001, gunakan pemetaan kanonis pada §29.1: Makanan memakai coral, Promo memakai yellow, dan Kirim memakai sky blue. Perbedaan F1/F2 historis tidak menentukan availability atau menghapus representasi layanan resmi.
 
 | Token | HEX | Penggunaan | Kontras | Label |
 |---|---|---|---|---|
-| `accent-red` | `#EE2737` | Ikon layanan F2 (Makanan, Belanja), ilustrasi | grafis saja | ≈ |
-| `accent-red-tint` | `#FDE3E6` | Tile ikon merah [F2] | — | ≈ |
-| `accent-blue` | `#0E96BF` | Ikon layanan F2 (Pulsa), ilustrasi | grafis saja | ≈ |
-| `accent-blue-strong` | `#0A7EA4` | Info strip, kartu saldo [F2], banner biru [F2] (teks putih) | putih 4,63:1 | 💡 |
-| `accent-blue-tint` | `#DDF2F8` | Tile ikon biru [F2] | — | ≈ |
-| `accent-purple` | `#8E1B8E` | Ikon loyalti [F2] | putih 7,78:1 | ≈ |
-| `accent-purple-tint` | `#F5E1F5` | Tile ikon ungu [F2] | — | ≈ |
-| `accent-yellow` | `#F8C92F` | Banner promo [F2] (teks **gelap**), aksi di snackbar gelap | `text-primary` 10,51:1 | ≈ |
-| `accent-orange` | `#F26B1D` | Marker titik jemput di peta | grafis 3,05:1 (beri outline putih 2 dp) | ≈ |
+| `accent-red` | `#EE2737` | Aksen ilustrasi lama; bukan warna kanonis layanan Makanan CR-001 | grafis saja; bukan teks kecil | ≈ |
+| `accent-red-tint` | `#FDE3E6` | Tile aksen merah pendukung | — | ≈ |
+| `accent-blue` | `#0E96BF` | Aksen ilustrasi pendukung; bukan warna kanonis layanan Kirim | grafis saja; bukan teks | ≈ |
+| `accent-blue-strong` | `#0A7EA4` | Info strip/teks informasi di atas putih | putih 4,63:1 | 💡 |
+| `accent-blue-tint` | `#DDF2F8` | Surface informasi biru muda; teks memakai `text-primary` | — | ≈ |
+| `accent-purple` | `#8E1B8E` | Aksen ilustrasi yang sudah ada; tidak mengaktifkan fitur loyalti | grafis saja | ≈ |
+| `accent-purple-tint` | `#F5E1F5` | Tile aksen ungu pendukung | — | ≈ |
+| `accent-lime` | `#C7F36B` | Highlight pendukung dan aksen kartu layanan; bukan teks kecil | teks gelap sampai pasangan kontras divalidasi | 🔒 CR-001 |
+| `accent-yellow` | `#FFD166` | Promo dan highlight; teks `text-on-yellow` `#1F1F1F` | pasangan kontras lihat §18.1 | 🔒 CR-001 |
+| `accent-coral` | `#FF786B` | Aksen ilustrasi/layanan Makanan; bukan satu-satunya penanda status | teks gelap sampai pasangan kontras divalidasi | 🔒 CR-001 |
+| `accent-sky` | `#69C9F0` | Aksen ilustrasi/peta dan layanan Kirim; bukan teks kecil | teks gelap sampai pasangan kontras divalidasi | 🔒 CR-001 |
 
 ### 4.3 Background dan Surface
 
@@ -205,6 +210,7 @@ Dipakai untuk layanan F2, status, dan dekorasi. Ikon F1 memakai `brand` (§3).
 |---|---|---|---|
 | `background` | `#FFFFFF` | Latar layar | ✅ 🔒 |
 | `surface` | `#FFFFFF` | Kartu, sheet, Bottom Navigation | ✅ |
+| `surface-warm` | `#FFF8E9` | Surface sekunder hangat dari CR-001; teks memakai `text-primary`/`text-secondary` | 🔒 CR-001 |
 | `surface-variant` | `#F3F4F6` | Search bar pada latar putih, toggle, chip netral | ≈ |
 | `outline-subtle` | `#E5E7EB` | Border kartu, pemisah **dekoratif**, latar kontrol disabled | ≈ |
 | `outline` | `#8A9099` | **Border kontrol input** (≥ 3:1 → 3,22:1 🧮) | 💡 |
@@ -322,8 +328,8 @@ Slot M3 yang tidak dipakai (`displayLarge`, `displaySmall`, `headlineLarge`, `he
 
 | Aspek | Nilai |
 |---|---|
-| `ServiceCard` [F1] | **2 kolom** pada Beranda: lebar tiap kartu = (360 − 2×16 − 8) / 2 = **160 dp** |
-| `ServiceGrid` [F2] | **4 kolom** ✅: sel = (360 − 2×16 − 3×8) / 4 = **76 dp**; tile 56 dp di tengah sel. Dipakai bila layanan ≥ 5 |
+| `ServiceCard` | **2 kolom** pada Beranda: lebar tiap kartu = (360 − 2×16 − 8) / 2 = **160 dp**; tampilkan empat layanan resmi dalam susunan adaptif, bukan dua pilihan saja |
+| `ServiceGrid` [F2] | **4 kolom** ✅: sel = (360 − 2×16 − 3×8) / 4 = **76 dp**; tile 56 dp di tengah sel. Dipakai bila jumlah item/kebutuhan grid memang memerlukannya |
 | Grid kategori [F2] | **3 kolom** ✅: sel ≈ **104 dp** |
 | Margin / gutter | 16 dp / 8 dp |
 | Lebar konten | Fluid: lebar layar − 32 dp |
@@ -338,8 +344,8 @@ Slot M3 yang tidak dipakai (`displayLarge`, `displaySmall`, `headlineLarge`, `he
 
 | Tipe | Susunan atas → bawah |
 |---|---|
-| **Beranda [F1]** | App bar `brand` (search "Mau ke mana?") → `ActiveOrderBanner` (hanya jika ada pesanan aktif) → judul seksi "Pilih layanan" → 2 `ServiceCard` → Bottom Navigation |
-| **Beranda [F2]** | App bar → kartu saldo → `ServiceGrid` 4 kolom → banner promo → feed → Bottom Navigation ✅ |
+| **Beranda** | App bar `brand` (search "Mau ke mana?") → `ActiveOrderBanner` (hanya jika ada pesanan aktif) → judul seksi "Pilih layanan" → empat `ServiceCard` dengan availability backend → Promo sesuai data → Bottom Navigation |
+| **Ekstensi Beranda [F2]** | Kartu saldo/dompet, feed, dan susunan grid hanya bila keputusan/fitur terkait disetujui; bukan pengganti katalog empat layanan ✅ |
 | **Pemesanan** ✅ | Peta ±50% atas → bottom sheet (opsi layanan, rincian biaya, metode pembayaran) → sticky CTA |
 | **Pelacakan** | Peta penuh (chip Bantuan kanan atas, atribusi peta kiri bawah di atas sheet) → bottom sheet status (judul status, `DriverCard`, rute/ETA) |
 | **Aktivitas [F1]** | App bar standar + Tabs (Pesanan · Transaksi) → daftar |
@@ -476,7 +482,7 @@ Dua baris bertumpuk dalam satu kartu `radius-lg`: titik `accent-orange` (jemput)
 | Toggle segmen (grid/list) [F2] ✅ | Pill 2 segmen, latar `surface-variant`, aktif putih + ikon `primary`, 64×32 dp visual / 48 dp sentuh |
 | Switch | Track on `primary`, off `outline`; thumb putih |
 | Checkbox / Radio | 24 dp, aktif `primary`, sentuh 48 dp |
-| OTP input [F1] 🟡 D-16 | 4–6 kotak min. 48×56 dp, `radius-md`, border `outline` → `primary` saat fokus, gap `space-sm` |
+| OTP input [F1] | Kotak min. 48x56 dp; jumlah digit OPEN/TBD dan tidak ditetapkan oleh Revision 9 |
 
 ---
 
@@ -486,8 +492,8 @@ Kartu: latar `surface`, `radius-lg`, padding `space-lg`, border 1 dp `outline-su
 
 ### Komponen Fase 1 [F1]
 
-### 13.1 ServiceCard [F1]
-Dua kartu sejajar pada Beranda (Ojek, Mobil). Susunan vertikal: tile **56 dp** (`radius-lg`, latar `primary-container`, ikon `brand` 32 dp) → judul `titleSmall` ("Ojek"/"Mobil") → sub `bodySmall` `text-secondary` ("Kendaraan roda dua"/"Kendaraan roda empat"). Tinggi minimum 112 dp (tumbuh sesuai teks), lebar 160 dp pada 360 dp. Seluruh kartu tappable; pressed = ripple `primary` 8%.
+### 13.1 ServiceCard
+Beranda menampilkan empat layanan resmi Ojek, Mobil, Makanan, dan Kirim dalam susunan adaptif dua kolom menurut §7.1. Susunan vertikal: tile **56 dp** (`radius-lg`, latar `primary-container`, ikon/ilustrasi layanan sesuai §4.2/§29.1) → judul `titleSmall` → deskripsi hanya bila ditetapkan. Tinggi minimum 112 dp (tumbuh sesuai teks), lebar 160 dp pada baseline 360 dp. Status ketersediaan berasal dari backend; kartu tidak menyiratkan layanan dapat dipesan. Seluruh kartu memiliki semantics/aksi yang sesuai dan pressed ripple `primary` 8%.
 
 ### 13.2 ActiveOrderBanner [F1]
 Tampil di Beranda dan atas Aktivitas **hanya jika ada pesanan aktif**. Latar `primary-container`, border 1,5 dp `primary`, `radius-lg`, tinggi minimum 64 dp. Isi: ikon kendaraan 40 dp · judul status `titleSmall` · sub `bodySmall` (layanan · ETA) · chevron 20 dp. Tap → layar pelacakan.
@@ -501,7 +507,7 @@ Tampil di Beranda dan atas Aktivitas **hanya jika ada pesanan aktif**. Latar `pr
 | Default | Latar putih |
 | **Terpilih** | Latar `primary-container` **+ border 1,5 dp `primary` + ikon centang 20 dp** |
 | Sentuh | Seluruh baris |
-Fase 1 menampilkan opsi **Ojek** dan **Mobil**; layanan yang dipilih dari Beranda terpilih lebih dulu.
+Alur perjalanan legacy menampilkan opsi **Ojek** dan **Mobil**; layanan yang dipilih dari Beranda terpilih lebih dulu. Jangan gunakan tile perjalanan ini untuk menyimpulkan detail order Makanan/Kirim; lihat §29.
 
 ### 13.4 DriverCard [F1] 💡
 Avatar 48 dp · nama `titleSmall` · jenis kendaraan `bodySmall` · plat nomor (chip `radius-sm`, teks `titleSmall` agar mudah dicocokkan dengan kendaraan) · tombol kontak ikon 48 dp di kanan. **Nama, jenis kendaraan, dan plat nomor selalu tampil** selama pesanan aktif (§24.5). Tombol kontak dikonfigurasi: **Telepon** (default), **Chat** hanya jika 🟡 D-04 disetujui. Rating bintang tampil hanya jika data tersedia.
@@ -519,9 +525,9 @@ Spesifikasi lengkap di §25.5.
 Tile 48 dp (`radius-md`) · judul `titleSmall` + deskripsi `bodySmall` `text-secondary`. Divider 1 dp `divider`, **inset** mulai dari awal teks ✅. Header grup: `labelMedium` `text-secondary`, padding atas `space-xl`. Dipakai di Akun dan daftar umum.
 
 ### 13.9 InfoStrip [F1] ✅
-Pill penuh-lebar, tinggi min. 32 dp, latar `accent-blue-strong`, teks putih `labelMedium`; aksi opsional sebagai segmen putih 20%. Dipakai untuk informasi netral (mis. "Pembayaran tunai ke driver"), **bukan** promo di F1.
+Pill penuh-lebar, tinggi min. 32 dp, latar `accent-blue-strong`, teks putih `labelMedium`; aksi opsional sebagai segmen putih 20%. Dipakai untuk informasi netral (mis. status pembayaran). Jangan gunakan sebagai pengganti detail/ketentuan Promo.
 
-### Komponen Fase berikutnya [F2] (dipertahankan, tidak dirender di F1)
+### Komponen pendukung/gated [F2] (dipertahankan; bukan batas scope UI CR-001)
 
 ### 13.10 ServiceGridItem dan ServiceGrid [F2] ✅
 Tile 56 dp (`radius-lg`, tint warna layanan) + ikon 32 dp + label `labelMedium` `text-secondary` maksimal 1 baris (boleh wrap saat teks diperbesar). Grid 4 kolom; slot terakhir "Lainnya" dengan ikon grid abu-abu. Tile tanpa border/shadow.
@@ -529,8 +535,8 @@ Tile 56 dp (`radius-lg`, tint warna layanan) + ikon 32 dp + label `labelMedium` 
 ### 13.11 CategoryTile [F2] ✅
 Tile putih ±80 dp berisi ikon ilustratif 40 dp; label `labelMedium` `text-secondary` 8 dp di bawah tile. Grid 3 kolom. Radius `radius-lg`, border + `elevation-1`.
 
-### 13.12 PromoBanner [F2] ✅
-Teks + angka `displayMedium` + foto/ilustrasi kanan. Latar: `accent-yellow` (teks `text-on-yellow`), `accent-blue-strong` atau `error` (teks putih). Tinggi 140–180 dp ≈. CTA chip putih di kanan bawah. Tanpa border/shadow.
+### 13.12 PromoBanner [CR-001; konten/availability gated] ✅
+Komponen visual Promo dapat dirancang sebagai bagian scope UI. Teks, periode, ketentuan, nilai diskon, eligibility dan CTA hanya memakai data/rule backend yang disahkan; jangan mengarang angka atau menyatakan Promo tersedia. Gunakan `accent-yellow` dengan `text-on-yellow` untuk penekanan Promo; aksen lain mengikuti warna/pasangan teks terverifikasi. Tinggi 140–180 dp ≈ bila banner dipakai. Tanpa border/shadow.
 
 ### 13.13 WalletCard [F2] ✅
 Hanya jika dompet digital ditetapkan 🟡 D-01. Latar `accent-blue-strong`, `radius-lg`, `elevation-2`. Kiri: panel putih (nominal `titleMedium`, tautan "Lihat riwayat" `labelMedium` `primary`). Kanan: 3 aksi ikon 24 dp putih + label `labelSmall`. Menyambung di bawah app bar `brand`, overlap 24 dp.
@@ -547,7 +553,7 @@ Judul `titleSmall` + ilustrasi 40–48 dp kanan; latar gradien tint → putih; t
 | Pola | Penggunaan |
 |---|---|
 | Bottom Navigation global [F1] | 3 tab utama (§16) |
-| Tab bar modul [F2] ✅ | Di dalam modul layanan penuh-layar (mis. Makanan); menggantikan Bottom Navigation global dan memiliki tombol tutup (X) |
+| Tab bar modul [F2] ✅ | Opsi navigasi di dalam modul layanan penuh-layar bila diperlukan; bukan tab global dan tidak mengganti Bottom Navigation Beranda/Aktivitas/Akun tanpa keputusan. |
 | Bottom sheet | Pilihan sekunder, rincian, konfirmasi |
 | Top App Bar | §15 |
 | Tabs (underline) [F1] | Sub-konten pada Aktivitas (Pesanan · Transaksi) |
@@ -780,7 +786,7 @@ Jika 🟡 D-11 disetujui, `core/theme` dan `core/widgets` diekstrak menjadi pake
 1. `brand` untuk identitas; `primary` untuk aksi bertulisan. Teks kecil tidak pernah di atas `brand`.
 2. Satu CTA primary per layar, pill, sticky di bawah.
 3. Ikon layanan selalu di tile berlatar tint; tile 56 dp (kartu/grid) atau 48 dp (list).
-4. Beranda F1 memakai `ServiceCard` 2 kolom; `ServiceGrid` 4 kolom hanya bila layanan ≥ 5 [F2].
+4. Beranda menampilkan empat layanan resmi memakai `ServiceCard` adaptif 2 kolom; `ServiceGrid` tersedia untuk kebutuhan grid tambahan sesuai aturan §7.1.
 5. Judul seksi = `titleMedium`; jarak antar seksi 24 dp; margin layar 16 dp.
 6. Hanya token spacing/radius/elevasi/tipografi dari dokumen ini.
 7. Interaktif utama = pill; kartu = 16 dp; sheet/dialog = 24 dp.
@@ -793,7 +799,7 @@ Jika 🟡 D-11 disetujui, `core/theme` dan `core/widgets` diekstrak menjadi pake
 14. Setiap data async memiliki 4 state: loading, kosong, error, berisi (§21.4).
 15. Aksi destruktif selalu dikonfirmasi; back tidak pernah membatalkan pesanan.
 16. Komponen baru harus didokumentasikan di file ini (label keandalan, fase, status keputusan) sebelum dipakai.
-17. Komponen [F2] tidak dirender di layar F1.
+17. Label [F2] tidak menghapus scope UI CR-001. Komponen/layanan gated dapat dirancang dengan state availability, tetapi tidak boleh ditampilkan siap transaksi tanpa konfirmasi backend dan release.
 18. Tinggi komponen = minimum, tidak tetap, agar mendukung text scaling 200%.
 19. Bantuan terjangkau di setiap status pesanan aktif; tidak memakai warna `error` untuk aksi rutin.
 20. Biaya pembatalan (bila ada) selalu ditampilkan **sebelum** konfirmasi pembatalan; tidak ada nominal yang di-hardcode.
@@ -955,17 +961,17 @@ Setiap item memakai ikon 24 dp dan sub-teks singkat. Sheet ditutup dengan gestur
 - **Bagikan perjalanan (tingkat 2):** ikon bagikan di `HelpSheet`; setelah dibagikan, chip status "Perjalanan dibagikan" dengan aksi "Hentikan".
 - Bahasa tenang dan faktual (§23); jangan membuat pelanggan khawatir tanpa alasan.
 
-### 24.6 Autentikasi [F1] 🟡 D-16
+### 24.6 Autentikasi [F1] D-16 lokal — policy konseptual Owner-approved, runtime belum aktif
 
 **Keputusan default (Opsi A): login wajib sebelum masuk aplikasi.** Alasan: pesanan, pembatalan, pembayaran tunai, dan penanganan sengketa membutuhkan identitas pelanggan yang pasti. Opsi B (jelajah dulu, login saat "Pesan") ditunda hingga dibahas; jika dipilih, pesanan yang sedang disusun harus bertahan selama proses login.
 
-> Jenis identitas (nomor HP, email, atau lainnya), kanal kode, durasi sesi, dan pemulihan akun **belum ditentukan**. Tata letak di bawah tidak bergantung pada jenis identitas.
+> **Policy konseptual Owner Decision Record Revision 9:** registrasi meminta nomor HP dan email; salah satu identitas yang berhasil diverifikasi menyelesaikan registrasi, sedangkan identitas lainnya tetap belum terverifikasi. Login memakai nomor HP atau email yang sudah terverifikasi. Kanal konseptual OTP adalah SMS, WhatsApp, dan email; OTP hanya dikirim ke identitas terverifikasi yang tersedia. Provider aktual, biaya/kontrak, konfigurasi dan integrasi belum dipilih atau diaktifkan. Rancangan layar ini bukan klaim OTP runtime berjalan.
 
 | Layar | Isi dan aturan |
 |---|---|
 | **Splash** | Android 12+ SplashScreen API; latar putih + logo `[AppName]` 🟡 D-07; tanpa animasi panjang |
 | **Masuk** | Logo/ilustrasi → judul `headlineSmall` "Masuk" → deskripsi `bodyMedium` `text-secondary` → `AppTextField` identitas → teks legal `bodySmall` dengan tautan "Syarat dan Ketentuan" dan "Kebijakan Privasi" (`primary`) → **sticky CTA "Lanjut"** (naik bersama keyboard). Validasi inline; error = ikon + teks |
-| **Verifikasi kode** | Judul "Masukkan kode" + sub-teks yang menyebut tujuan pengiriman kode · `OtpField` (jumlah kotak mengikuti backend; kotak min. 48×56 dp, `radius-md`) · hitung mundur kirim ulang `bodySmall` `text-secondary` ("Kirim ulang kode dalam 00:30"), lalu menjadi text button "Kirim ulang kode" · text button "Ubah" untuk identitas · CTA "Lanjut" aktif saat kode lengkap |
+| **Verifikasi kode** | Judul "Masukkan kode" + sub-teks yang menyebut tujuan terverifikasi · `OtpField` (jumlah kotak mengikuti keputusan terpisah; digit count masih OPEN/TBD; kotak min. 48×56 dp, `radius-md`) · hitung mundur kirim ulang `bodySmall` `text-secondary` ("Kirim ulang kode dalam 00:30"), lalu menjadi text button "Kirim ulang kode" · text button "Ubah" untuk identitas · CTA "Lanjut" aktif saat kode lengkap |
 | **Error verifikasi** | "Kode salah. Coba lagi." (ikon + teks `error`); kode kedaluwarsa dan batas percobaan memakai pesan terpisah dari backend; tidak ada pesan yang membocorkan apakah akun ada |
 | **Izin lokasi** | Muncul **kontekstual** sebelum dialog sistem: ilustrasi + judul + penjelasan manfaat + CTA "Izinkan lokasi" + text button "Nanti saja". Jika ditolak, pelanggan dapat mengisi titik jemput secara manual 💡. Izin notifikasi (Android 13+) diminta pada momen relevan, bukan di awal |
 | **Sesi berakhir** | Kembali ke Masuk dengan pesan "Sesi berakhir. Masuk lagi."; pesanan aktif tetap tersimpan di server dan muncul lagi sebagai `ActiveOrderBanner` setelah login |
@@ -1119,57 +1125,104 @@ Kartu memakai surface bertingkat, bukan bayangan. Ilustrasi dan peta butuh varia
 
 ### 27.1 Blok "Design System" untuk ditempel di prompt
 ```
-Design a mobile Android customer app (360x800dp, Material 3) for an online
-ride-hailing service. Phase 1 services: Ojek (motorbike) and Mobil (car) ONLY.
-Language: Bahasa Indonesia. Friendly, clean, modern. Do not add features that
-are not listed below.
+Design the documented Customer app for Android, Flutter, Material 3. Reference
+viewport 360x800dp; use the responsive and accessibility rules in this document.
+Primary visual identity: PLAYFUL URBAN MOBILITY, led by Playful & Expressive
+across every documented screen. Use 3D Soft Playful only as a supporting style
+for product-connected illustrations, Contemporary Indonesian as a subtle local
+touch, and Neo-Brutalism only as a limited accent. Do not copy another brand's
+logo or assets. Language: Bahasa Indonesia, sentence case.
 
-COLORS: brand green #00AA13 (app bar, logo, active-tab indicator, route line);
-interactive green #008A10 (filled buttons with white text, links); selected tint
-#E3F7E5; background/surface #FFFFFF; surface-variant #F3F4F6; text #1F1F1F;
-secondary text #5F6672; card border #E5E7EB; input border #8A9099;
-error #D32F2F; info blue (white text) #0A7EA4; pickup marker orange #F26B1D.
-FONT: Rubik. Titles 18/16/14 semibold; body 14/12 regular; labels 12/11 medium.
-SHAPE: pill search bars/buttons/chips; cards 16dp radius; bottom sheets 24dp top
-radius; service icon tiles 56dp with 16dp radius on pale green tint #E3F7E5.
-SPACING: 4dp base; screen margin 16dp; grid gap 8dp; section gap 24dp.
-ELEVATION: very soft shadows (6-10% black) plus 1dp light-gray border on cards.
+PRODUCT SCOPE AND AVAILABILITY:
+The official services are Ojek (OJEK), Mobil (MOBIL), Makanan (FOOD), and Kirim
+(DELIVERY). Promo is an official feature managed by Admin and shown to Customers.
+Design scope includes UI/UX representations for all four services and Promo.
+This does not mean transactions are available: service/Promo availability follows
+approved release-phase decisions, approved business rules and backend configuration.
+Any undecided phase, rule or data remains TBD. Render the documented
+unavailable/empty/loading/error/disabled states when data or rules are missing.
+Never invent or imply a price, merchant, menu, tariff, payment method, Promo rule,
+eligibility, discount, service availability, Driver, vehicle, or order status that
+is still TBD. Use an honest unavailable state, not plausible sample business data.
 
-SCREENS (Phase 1):
-- Home: green app bar with a pill search "Mau ke mana?"; section "Pilih layanan"
-  with two side-by-side service cards (Ojek, Mobil); optional active-order banner;
-  bottom navigation with 3 tabs (Beranda, Aktivitas, Akun) and a green top-line
-  indicator on the active tab.
-- Order: map in the top half; bottom sheet with two selectable vehicle options
-  (selected row = light green tint + green border + check icon), payment method row
-  ("Tunai"), price summary; sticky green pill CTA 56dp that reads "Pesan Ojek" or
-  "Pesan Mobil" depending on the selected option, with estimated price on the right.
-  Pickup field is prefilled with "Lokasi saat ini" and can be changed.
-- Payments: cash only; show price summary, payment status chip (Bayar tunai / Lunas)
-  and a transaction history list.
-- Sign in: splash with logo; identity entry with sticky green CTA "Lanjut";
-  code verification (OTP boxes, resend countdown).
-- Tracking: full map; floating white pill chip "Bantuan" top-right; bottom sheet with
-  driver card (name, vehicle type, plate number, call button), ETA, status stepper,
-  text button "Batalkan pesanan". Keep the map provider logo visible above the sheet.
-- No driver found: bottom sheet over the map with an illustration, title "Belum ada driver yang tersedia",
-  primary button "Cari driver lagi", secondary button "Ganti layanan", text button "Kembali ke beranda".
-- Trip finished: price summary and payment status chip; primary button "Kembali ke beranda",
-  text button "Lihat aktivitas".
-- Help sheet: list with "Hubungi dukungan" and "Hubungi nomor darurat".
-- Cancel dialog: shows the cancellation fee (only if provided) before confirming;
-  actions "Kembali" and "Ya, batalkan" (red text).
-RULES: one primary button per screen; min touch target 48dp; no text smaller than
-11sp; white text only on #008A10, #0A7EA4, #D32F2F; dark text on tinted surfaces.
-NOT in scope: wallet/balance card, promo banners, food/shopping/parcel/pulsa/ticket
-services, chat tab, share-trip link, SOS button.
+COLOR TOKEN MAPPING (use §4 as source of truth; do not substitute values):
+- brand #00AA13: identity, app-bar brand, route/large icon graphics; not small text.
+  primary #008A10 and primary-pressed #007D0E: text-bearing actions, links and
+  focus. primary-container #E3F7E5: selected surfaces and service icon tiles.
+- accent-lime #C7F36B: supporting highlight; accent-yellow #FFD166: Promo
+  emphasis with text-on-yellow #1F1F1F; accent-coral #FF786B: Makanan;
+  accent-sky #69C9F0: Kirim, map and illustration accents. surface-warm #FFF8E9
+  is a secondary warm surface.
+- background/surface #FFFFFF, surface-variant #F3F4F6, text-primary #1F1F1F,
+  text-secondary #5F6672, outline-subtle #E5E7EB, input outline #8A9099.
+- info text on white uses accent-blue-strong #0A7EA4; pickup marker uses
+  accent-orange #F26B1D; error text uses #D32F2F. Existing accent-red #EE2737
+  and accent-blue #0E96BF remain supporting legacy illustration tokens, not the
+  canonical Makanan/Kirim colors. Follow §4.6 and §18 for accent limits and
+  contrast. Do not use color alone to convey state.
+- Follow §4 and §18 for all text/contrast pairs. Do not put small white text on
+  brand, coral, sky, lime, or any unverified accent. Limit a non-grid screen to
+  at most three accent colors; brand should not dominate more than §4.6 permits.
+
+TYPE AND COMPONENTS:
+Use bundled Rubik (400/500/600/700); fallback Roboto. Use the documented Material
+3 type scale, 4dp spacing base, 16dp screen margin, 8dp grid gap, 24dp section gap,
+documented radii/elevation, and 48dp minimum touch target (CTA 56dp). Preserve the
+full component catalog in §19.7 and service components in §29; do not replace the
+3-tab global navigation. Do not add features beyond this document.
+
+REQUIRED CUSTOMER SCREENS (design every page in this inventory and §1, §24 and
+§29.6; do not omit, ignore, merge, or delete any documented page):
+1. App shell/auth: Splash, Masuk, Verifikasi kode/OTP, contextual Izin lokasi,
+   legal links, Sesi berakhir, and confirmation before Keluar.
+2. Shared: Beranda with all four official service cards, backend availability,
+   optional ActiveOrderBanner, and Promo placement based on published backend
+   data; Tentukan tujuan/location search and map; Aktivitas with Pesanan/Transaksi
+   tabs; order/transaction details; Akun/profile; HelpSheet; cancellation dialog.
+3. Ojek/Mobil legacy ride flow: choose/confirm service, quote summary, matching,
+   no-Driver result, Driver en route, trip in progress, completion, payment status,
+   order history. Tunai applies to the documented Ojek/Mobil flow only. Do not
+   assume it is a payment method for FOOD/DELIVERY.
+4. Makanan (conceptual UI; transaction readiness TBD): merchant list, menu,
+   quantity/cart, delivery address, confirmation, order status, detail/history.
+   Show merchant/menu/price only from backend data; otherwise show honest states.
+5. Kirim (conceptual UI; transaction readiness TBD): pickup/dropoff, approved
+   package details, confirmation, search/assignment, tracking, completion,
+   detail/history. Do not invent package policy, price, vehicle or status.
+6. Promo: list/detail and terms, select/validate at checkout, discount summary,
+   redemption state. Only display backend-published Promo and backend-calculated
+   eligibility/discount. Extra Promo tab remains TBD; use the documented Home and
+   transaction context without changing the 3-tab navigation.
+
+VISUAL AND INTERACTION RULES:
+Playful & Expressive is the main identity across every screen. Use soft 3D only
+for product-connected illustrations (for example, an empty state), not generic
+decoration. Use Contemporary Indonesian cues subtly and without fictional shops,
+places, people, or claims. Limit Neo-Brutalism to a small accent; retain the
+documented hierarchy, radii, controls and accessibility. Preserve loading, empty,
+error, offline, disabled, selected, success and backend-unavailable states where
+relevant. Keep one primary action per screen, touch targets >=48dp, text >=11sp,
+text scaling through 200%, focus/semantics, safe areas and map attribution.
+
+RESPONSIVE RULES:
+Follow §7.1 and §17: compact <360dp, baseline 360-411dp, medium 412-599dp,
+expanded >=600dp; fluid content, adaptive service cards, safe insets and keyboard
+handling. Keep portrait for the documented baseline; do not infer a new tablet or
+landscape product flow. Preserve the three global tabs: Beranda, Aktivitas, Akun.
+
+CONDITIONAL DOCUMENTED FEATURES:
+Wallet, Chat, rating, Share Trip, SOS, extra tabs and dark mode remain conditional
+on their existing decision/fase gates. Keep their documented components and
+requirements in scope for traceability; do not show them as active without approval.
+This prompt does not authorize removing or ignoring any established Customer page,
+component, accessibility requirement, responsive rule, or conditional feature.
 ```
 
 ### 27.2 Template prompt per layar
-`[Nama layar]` + tujuan pengguna + komponen dari §19.7 yang dipakai + state yang diminta (default/loading/kosong/error) + "ikuti Design System di atas dan jangan menambah fitur".
+`[Nama layar]` + tujuan pengguna + layanan/konteks + komponen dari §19.7/§29 yang dipakai + availability yang bersumber dari backend + state relevan (default/loading/kosong/error/offline/disabled/success) + "ikuti Design System dan jangan menambah, menghapus, atau menggabungkan halaman dari inventaris §1, §24, dan §29.6".
 
 ### 27.3 Urutan generate yang disarankan
-1. Masuk dan Verifikasi kode → 2. Beranda → 3. Tentukan tujuan → 4. Pilih layanan dan konfirmasi (peta + sheet) → 5. Mencari driver → 6. Driver menuju titik jemput + sheet Bantuan → 7. Dialog pembatalan dan kondisi "Tidak ada driver" → 8. Selesai (biaya & status pembayaran) → 9. Aktivitas (Pesanan, Transaksi) → 10. Detail transaksi → 11. Akun. Tinjau konsistensi tiap layar terhadap §20 sebelum lanjut.
+Urutan generate adalah pilihan kerja, bukan batas scope halaman: (1) auth dan izin lokasi; (2) Beranda; (3) Aktivitas/detail dan Akun; (4) alur Ojek/Mobil; (5) alur Makanan; (6) alur Kirim; (7) Promo; (8) Bantuan, pembatalan, sesi berakhir dan state kosong/error yang terdokumentasi. Pastikan seluruh halaman dalam §1, §24, dan §29.6 tercakup; jangan menganggap layanan tersedia hanya karena layarnya dirancang. Tinjau konsistensi tiap layar terhadap §20 sebelum lanjut.
 
 ---
 
@@ -1242,10 +1295,14 @@ color:
   accent-blue-tint: "#DDF2F8"
   accent-purple: "#8E1B8E"
   accent-purple-tint: "#F5E1F5"
-  accent-yellow: "#F8C92F"
+  accent-lime: "#C7F36B"
+  accent-yellow: "#FFD166"
+  accent-coral: "#FF786B"
+  accent-sky: "#69C9F0"
   accent-orange: "#F26B1D"
   background: "#FFFFFF"
   surface: "#FFFFFF"
+  surface-warm: "#FFF8E9"
   surface-variant: "#F3F4F6"
   outline-subtle: "#E5E7EB"
   outline: "#8A9099"
@@ -1331,11 +1388,11 @@ Font resmi dan weight asli · HEX persis · ukuran dp asli · animasi dan intera
 
 | # | Masalah di v2 | Perbaikan di v3 | Bagian |
 |---|---|---|---|
-| 1 | Cakupan tidak mengikuti brief: `Makanan, Kirim, Belanja, Pulsa, Tiket` tampil di Beranda dan grid 4 kolom, kartu saldo dan Promo/Chat dianggap bagian utama | Fase F1/F2; F1 hanya Ojek dan Mobil; komponen F2 dipertahankan tetapi tidak dirender | §0.2, §0.4, §7, §13 |
+| 1 | Batasan historis v3.3.0 | Superseded by CR-001; empat layanan dan Promo resmi, dengan fase rilis TBD | §0.2, §0.4, §29 |
 | 2 | Tidak ada pemisahan dokumen per peran | Keluarga dokumen terpisah untuk Pelanggan, Driver, Admin, dan Manajer dengan token identitas bersama | §0.5, Lampiran E |
 | 3 | Pembayaran mengasumsikan saldo/dompet ("Isi saldo", kartu saldo) | Bagian Pembayaran: Tunai 🔒, non-tunai kondisional, ringkasan biaya, status pembayaran, riwayat transaksi, tanpa gateway | §25, §13.5–13.7 |
 | 4 | Fitur yang tidak ada di brief: Bagikan perjalanan, bantuan, rating, tombol Chat, tab Promo/Chat, avatar duplikat | Dihapus dari default F1 atau ditandai 🟡 | §0.7, §14–16, §24 |
-| 5 | Bottom Navigation 4 tab (Beranda, Promo, Aktivitas, Chat) mencakup fitur yang belum ada | 3 tab F1 (Beranda, Aktivitas, Akun); Promo/Chat F2 | §16 |
+| 5 | Navigasi 3 tab tetap menjadi navigasi utama; Promo kini resmi | Promo ditempatkan di Beranda dan konteks transaksi; Chat tetap mengikuti keputusan D-04 | §16, §29 |
 | 6 | Penomoran duplikat/janggal (`19.4.1`) dan token berawalan angka `space-2xl`/`space-3xl` (tidak valid sebagai identifier Dart; YAML ikut) | Penomoran dirapikan; token `space-xxl`, `space-xxxl` | §6, §19.6, Lampiran A |
 | 7 | Aturan "clamp 1,3× pada nav/chip" bertentangan dengan dukungan 200% dan tinggi tombol tetap | Tidak ada clamp (kecuali badge); tinggi = minimum; uji 200% pada 320 dp | §5.3, §11, §16, §19.4 |
 | 8 | Back pada pelacakan "tidak boleh menutup tanpa konfirmasi" — UX buruk dan menghalangi predictive back | Back kembali ke Beranda, pesanan tetap aktif; pembatalan eksplisit; teknis predictive back (manifest, `PopScope`) | §14.2, §19.5 |
@@ -1380,9 +1437,9 @@ Font resmi dan weight asli · HEX persis · ukuran dp asli · animasi dan intera
 - **Keputusan yang perlu ditentukan:** metrik KPI final, periode/filter, ekspor laporan, tingkat rincian data, hak akses unduh, dan apakah Manajer hanya melihat laporan atau juga mengelola keputusan tertentu. Tandai semuanya TBD sampai dikonfirmasi.
 
 ### Urutan pembuatan yang disarankan
-1. Selesaikan keputusan 🟡 D-01, D-02, D-05, D-09 pada `DESIGN.md`.
+1. Selesaikan keputusan 🟡 D-01, D-02, D-05, D-09 pada `DESIGN_PELANGGAN.md`.
 2. Ekstrak token Lampiran A menjadi paket (`design_system` Flutter dan token web).
-3. Buat `DESIGN_DRIVER.md`, `DESIGN_ADMIN.md`, dan `DESIGN_MANAGER.md` secara terpisah.
+3. Review dan validasi draft `DESIGN_DRIVER.md`, `DESIGN_ADMIN.md`, dan `DESIGN_MANAGER.md` secara terpisah; dokumen tersebut telah tersedia dan belum dianggap disetujui.
 4. Pastikan Website Admin dan Website Manajer memiliki navigasi, halaman, dan hak akses berbeda.
 5. Perbarui dokumen dasar ini jika dokumen turunan menemukan kebutuhan token baru, dan catat di Lampiran D.
 
@@ -1425,14 +1482,76 @@ Font resmi dan weight asli · HEX persis · ukuran dp asli · animasi dan intera
 | 3 | Peran Admin (operasional) dan Manajer (analisis laporan dan keputusan manajerial) dibedakan | §0.5, §0.6, Lampiran E |
 | 4 | Hak akses Manajer yang belum dijelaskan tidak diasumsikan; harus ditandai TBD | Lampiran E |
 
-### F.4 Pertanyaan untuk dokumen teknis
+### F.4 Perubahan v3.5.0 → v3.5.1
+
+| # | Perubahan | Bagian |
+|---|---|---|
+| 1 | Prompt Stitch menegaskan identitas PLAYFUL URBAN MOBILITY di semua halaman, melarang penghilangan halaman/requirement, dan mempertahankan empat layanan serta Promo tanpa menyamakan scope desain dengan availability transaksi | §27.1 |
+| 2 | Pemetaan `brand`, `primary`, aksen layanan, Promo, dan surface disatukan; koreksi label nilai `brand`/`primary` dan samakan token Promo di Lampiran A | §4.2, §27.1, §29.1, Lampiran A |
+| 3 | Aturan prompt melarang konten bisnis rekaan dan menyatakan keputusan yang belum ditetapkan tetap TBD | §27.1 |
+
+### F.5 Pertanyaan untuk dokumen teknis
 
 | ID | Pertanyaan | Pemilik | Dokumen terdampak |
 |---|---|---|---|
 | D-14 | Saluran dukungan dan nomor darurat apa yang dipakai? Siapa yang menerima dan menindaklanjuti laporan? Kapan tingkat 2 dan 3 dibangun, dan apa dasar hukum/privasinya? | Produk, hukum/privasi, dukungan | `DESIGN_PELANGGAN.md`, `DESIGN_DRIVER.md`, `DESIGN_ADMIN.md`, `DESIGN_MANAGER.md` |
-| D-16 | Jenis identitas dan kanal kode? Durasi sesi? Pemulihan akun? Apakah Opsi B dibutuhkan? | Produk, backend, keamanan | `DESIGN.md`, spesifikasi API |
+| D-16 | Policy konseptual identitas dan kanal OTP tercatat pada Owner Decision Record Revision 9; provider/integrasi dan detail implementasi apa yang masih terbuka? | Produk, backend, keamanan | DESIGN_PELANGGAN.md, spesifikasi API |
 | D-17 | Kapan pembatalan gratis dan kapan berbiaya? Nominal? Penagihan pada pembayaran tunai? Pembatalan oleh driver atau "tidak ada driver"? Penanganan sengketa? | Bisnis, backend | `DESIGN_PELANGGAN.md`, `DESIGN_DRIVER.md`, `DESIGN_ADMIN.md`, `DESIGN_MANAGER.md` |
 | D-05 | Penyedia peta dan layanan terkait (geocoding, rute, ETA)? Biaya/kuota? Cakupan data Indonesia? Syarat atribusi? Satu penyedia untuk semua aplikasi? | Teknis/backend, biaya | Semua dokumen, spesifikasi pelacakan |
 | D-19 | Apa saluran dukungan dan nomor darurat yang dikonfigurasi? | Produk, dukungan | `DESIGN_PELANGGAN.md`, `DESIGN_ADMIN.md`, `DESIGN_MANAGER.md` |
-| D-21 | Bolehkah titik jemput/tujuan diubah setelah pesanan dibuat? Adakah batas area layanan? Berapa batas waktu pencarian driver dan jumlah percobaan ulang? Apakah pembuatan pesanan idempoten? | Produk, backend | `DESIGN.md`, spesifikasi API |
+| D-21 | Bolehkah titik jemput/tujuan diubah setelah pesanan dibuat? Adakah batas area layanan? Berapa batas waktu pencarian driver dan jumlah percobaan ulang? Apakah pembuatan pesanan idempoten? | Produk, backend | `DESIGN_PELANGGAN.md`, spesifikasi API |
+
+## 29. CR-001 ? Layanan Makanan, Kirim, dan Promo
+
+### 29.1 Identitas visual global
+
+Identitas utama **PLAYFUL URBAN MOBILITY** memakai **Playful & Expressive** di seluruh layar: autentikasi, Beranda, pemesanan Ojek/Mobil, katalog dan pesanan Makanan, formulir/pelacakan Kirim, Promo, Aktivitas, Akun, Bantuan, dan Legal. **3D Soft Playful** menjadi elemen ilustrasi pendukung, **Contemporary Indonesian** menjadi sentuhan lokal yang halus, dan **Neo-Brutalism** hanya aksen terbatas. Tidak ada layar yang memakai gaya ekspresif hanya pada Beranda.
+
+| Token | Nilai | Penggunaan kanonis |
+|---|---|---|
+| `brand` | `#00AA13` | Identitas hijau, app bar, grafis/ikon besar; bukan teks kecil |
+| `primary` / `primary-pressed` | `#008A10` / `#007D0E` | Aksi bertulisan, link, fokus; putih memenuhi AA |
+| `primary-container` | `#E3F7E5` | Surface pilihan dan tile layanan |
+| `accent-lime` | `#C7F36B` | Highlight pendukung; bukan teks kecil tanpa pasangan kontras teruji |
+| `accent-yellow` | `#FFD166` | Promo; gunakan `text-on-yellow` `#1F1F1F` |
+| `accent-coral` | `#FF786B` | Makanan dan ilustrasi; bukan satu-satunya penanda status |
+| `accent-sky` | `#69C9F0` | Kirim, peta dan ilustrasi; bukan teks kecil |
+| `surface-warm` | `#FFF8E9` | Surface sekunder hangat |
+| `background` / `surface` | `#FFFFFF` | Latar dan surface utama |
+| `text-primary` | `#1F1F1F` | Teks utama dan teks pada bidang terang |
+
+Rubik tetap font utama. Ilustrasi Ojek, Mobil, Makanan, dan Kirim memakai keluarga visual konsisten. Warna status selalu disertai label/ikon; teks kecil tidak memakai putih pada latar yang belum memenuhi WCAG AA. Target sentuh minimum, safe area, text scaling, keyboard, dan aturan aksesibilitas §18 serta responsive rules §7.1 dan §17 tetap berlaku.
+
+### 29.2 Beranda dan navigasi
+
+Beranda menampilkan empat layanan resmi Ojek, Mobil, Makanan, dan Kirim. Susunan adaptif; tiap entri memakai ilustrasi konsisten, label, dan status ketersediaan backend. Promo dapat ditemukan di Beranda dan tahap pemesanan yang relevan. Jangan tampilkan Belanja, Pulsa, atau Tiket tanpa keputusan baru. Bottom Navigation Beranda/Aktivitas/Akun dipertahankan sesuai D-02.
+
+### 29.3 Alur Makanan
+
+Pelanggan membuka Makanan, melihat merchant tersedia, membuka menu, memilih item/jumlah, meninjau alamat antar, biaya/Promo backend, lalu mengonfirmasi. Merchant/menu, penerimaan/penolakan merchant, waktu persiapan, biaya, pembayaran, matching Driver, pembatalan/refund dan fase rilis TBD. Gunakan empty/loading/error state dan label ?Belum tersedia?; jangan membuat merchant, item, harga, waktu, atau status palsu.
+
+Komponen: MerchantTile, MenuItemRow, QuantityControl, CartSummary, DeliveryAddressField, PromoSelector, PriceSummary, OrderStatusTimeline. Harga memakai nilai backend. Setelah pesanan dibuat, UI mengikuti snapshot server.
+
+### 29.4 Alur Kirim
+
+Pelanggan mengisi titik jemput/tujuan dan detail barang yang disahkan, meninjau estimasi backend, lalu mengonfirmasi. Driver/kendaraan hanya ditampilkan setelah assignment tersedia. Jenis kendaraan, batas barang, kontak, biaya, penanganan, pembatalan/refund, matching dan fase rilis TBD. Jangan menetapkan kategori/dimensi/berat sebelum aturan disetujui.
+
+Komponen: PickupDropoffFields, PackageDetailsForm, RouteMap, QuoteSummary, PromoSelector, DeliveryStatusTimeline, DriverAssignmentCard. Lokasi stale/offline tidak boleh disebut tracking live.
+
+### 29.5 Promo
+
+Pelanggan melihat Promo yang dipublikasikan beserta periode dan ketentuan backend. Pada ringkasan pesanan, Promo hanya diterapkan bila backend memvalidasi layanan/transaksi. Diskon dan total bayar bersumber dari backend. Eligibility, stacking, kuota, batas, periode spesifik, reservasi, expiry, refund/reversal dan fase rilis TBD.
+
+State: tersedia, tidak memenuhi ketentuan, kedaluwarsa, kuota tidak tersedia (hanya jika backend menyatakan), sedang divalidasi, gagal jaringan, tanpa Promo. Jangan menyimpulkan alasan atau nominal sendiri.
+
+### 29.6 Katalog halaman dan state
+
+- Makanan: daftar merchant, menu, keranjang, alamat antar, konfirmasi, status order, detail/riwayat.
+- Kirim: titik jemput/tujuan, detail barang, konfirmasi, pencarian Driver, status antar, selesai, detail/riwayat.
+- Promo: daftar dan detail ketentuan, pemilihan/validasi saat checkout, ringkasan diskon, redemption.
+- Seluruh halaman memiliki loading, empty, error, offline, disabled dan success state relevan; fase dan ketersediaan mengikuti backend.
+
+### 29.7 Kriteria release
+
+Empat layanan dan Promo masuk ruang lingkup resmi, tetapi fase aktivasi tidak diasumsikan. UI tidak boleh mempresentasikan transaksi siap digunakan jika API, harga, operasi, permission, kebijakan atau integrasi belum disetujui.
 

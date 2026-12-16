@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
+
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.backgroundColor = AppColors.warmSurface,
+    this.borderColor = AppColors.warmBorder,
+    this.onTap,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color backgroundColor;
+  final Color borderColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: borderColor),
+      ),
+      child: child,
+    );
+
+    if (onTap == null) return content;
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: AppRadius.cardBorder,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.cardBorder,
+        child: content,
+      ),
+    );
+  }
+}
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(child: Text(title, style: AppTypography.headlineSm)),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.accent,
+              minimumSize: const Size(48, 48),
+            ),
+            child: Text(
+              actionLabel!,
+              style: AppTypography.titleSm.copyWith(color: AppColors.accent),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class AppAvatar extends StatelessWidget {
+  const AppAvatar({super.key, required this.initials, this.size = 44});
+
+  final String initials;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final display = initials.trim().isEmpty
+        ? '?'
+        : initials
+              .trim()
+              .substring(0, initials.trim().length >= 2 ? 2 : 1)
+              .toUpperCase();
+
+    return Semantics(
+      label: 'Avatar $display',
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: AppColors.navySoft,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          display,
+          style: AppTypography.titleMd.copyWith(color: AppColors.navyPrimary),
+        ),
+      ),
+    );
+  }
+}
+
+enum StatusTone { neutral, info, success, warning, error }
+
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({
+    super.key,
+    required this.label,
+    required this.icon,
+    this.tone = StatusTone.neutral,
+  });
+
+  final String label;
+  final IconData icon;
+  final StatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (tone) {
+      StatusTone.neutral => (AppColors.warmWell, AppColors.charcoal),
+      StatusTone.info => (AppColors.infoBg, AppColors.info),
+      StatusTone.success => (AppColors.successBg, AppColors.success),
+      StatusTone.warning => (AppColors.warningBg, AppColors.warning),
+      StatusTone.error => (AppColors.errorBg, AppColors.onErrorBg),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.sm)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.labelMd.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AppBottomSheet {
+  const AppBottomSheet._();
+
+  static Future<T?> show<T>({
+    required BuildContext context,
+    required Widget child,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      backgroundColor: AppColors.warmSurface,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetBorder),
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageMargin,
+              AppSpacing.md,
+              AppSpacing.pageMargin,
+              AppSpacing.section,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: const BoxDecoration(
+                    color: AppColors.warmBorder,
+                    borderRadius: AppRadius.pillBorder,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                child,
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

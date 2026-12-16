@@ -1,6 +1,8 @@
 # DESIGN_DRIVER.md : Panduan Desain UI/UX Aplikasi Driver (Sistem Transportasi Online)
 
-**Pembacaan Desain (Design Read):** Aplikasi utilitas operasional mobile (Flutter Android) untuk mitra Driver aktif di jalan raya, mewarisi bahasa visual Material 3 berkejelasan tinggi dari `DesainPelanggan.md`, dengan setelan dial **ENERGY 2 / RHYTHM 2 / MOTION 1**.
+> **Addendum Design Freeze Final (9 Desember 2026):** baseline resmi adalah 18 screen Driver dari proyek Stitch yang ada, Design System Urban Prestige — Burnished Amber. Ikuti [Design Freeze Final](DESIGN_FREEZE_FINAL.md), [Master Feature List Final](MASTER_FEATURE_LIST_FINAL.md), dan [Feature-to-Screen Matrix Final](FEATURE_TO_SCREEN_MATRIX_FINAL.md). Addendum ini menggantikan hitungan layar/tema lama dan keputusan MVP yang bertentangan. Screen Driver untuk Makanan/Kirim dan pembayaran tidak dengan sendirinya membuktikan integrasi. Keputusan fitur tidak mengubah Technical Decision atau kontrak teknis.
+
+**Pembacaan Desain (Design Read):** Aplikasi utilitas operasional mobile (Flutter Android) untuk mitra Driver aktif di jalan raya, mewarisi bahasa visual Material 3 berkejelasan tinggi dari `DESIGN_PELANGGAN.md`, dengan setelan dial **ENERGY 2 / RHYTHM 2 / MOTION 1**.
 
 ---
 
@@ -10,20 +12,20 @@
 |---|---|
 | **Nama Proyek** | Sistem Transportasi Online |
 | **Nama Dokumen** | `DESIGN_DRIVER.md` |
-| **Versi** | `0.2` (Draft Lengkap Hasil Audit Silang) |
-| **Tanggal Revisi** | 4 Desember 2026 |
+| **Versi** | 0.3 (CR-001) |
+| **Tanggal Revisi** | 6 Desember 2026 |
 | **Status Dokumen** | **Draft untuk Ditinjau** *(belum final, belum diuji prototipe/kode, dan belum siap implementasi produksi sebelum keputusan `TBD` dan Release Gate disetujui)* |
 | **Platform Target** | Flutter (Android Fase 1, portrait terkunci) |
 
 ### Dokumen Referensi dan Prioritas Sumber
 
-1. **`documentation/TECHNICAL_PLAN.md` (v0.8, 4 Desember 2026)** : acuan utama arsitektur sistem, pembagian modul backend, *state machine* pesanan, siklus lokasi Driver (`TD-37`), pemilihan kendaraan aktif (`TD-36`), dan daftar keputusan teknis (`TD-01`..`TD-37`).
-2. **`documentation/PRD_SistemTransportasiOnline.md` (v1.1.4, 3 Desember 2026, namespace `PRD_S:`)** : baseline acceptance produk (`TD-31`), ruang lingkup Aplikasi Driver (§6.2), Acceptance Criteria (`AC-D01`..`AC-D11`, `AC-I01`..`AC-I07`), dan register keputusan (`PRD_S:D-01`..`D-25`).
-3. **`documentation/DATABASE.md` (v0.1, 4 Desember 2026)** : acuan entitas, kolom, dan batasan data (`users`, `drivers`, `vehicles`, `driver_documents`, `services`, `orders`, `order_offers`, `order_status_history`, `driver_locations`, `payments`, `driver_earnings`, `complaints`, `notifications`, `support_configs`, `otp_challenges`, `user_sessions`).
-4. **`documentation/API_SPECIFICATION.md` (v0.1, 4 Desember 2026)** : acuan kontrak 54 endpoint REST/JSON (`/api/v1/...`), envelope respons/error, validasi, dan gate endpoint.
-5. **`documentation/DesainPelanggan.md` (v3.3.0, `DP:`)** : acuan identitas visual bersama, token desain (warna, tipografi Rubik, spacing, radius, elevasi, ikon), aturan kontras WCAG AA (§18), aturan Flutter (§19), dan rekomendasi Lampiran E untuk Driver.
+1. **`documentation/TECHNICAL_PLAN.md` (v0.9, 6 Desember 2026)**: acuan utama arsitektur sistem, pembagian modul backend, state machine, siklus lokasi Driver, pemilihan kendaraan aktif, dan daftar keputusan teknis.
+2. **`documentation/PRD_SistemTransportasiOnline.md` (v1.2.0; baseline pra-CR-001 v1.1.4, namespace `PRD_S:`)**: acceptance aktif draft, ruang lingkup Aplikasi Driver (Â§6.2), AC lama dan baru, serta register keputusan. CR-001 menetapkan empat layanan dan Promo dalam scope; fase dan operasi layanan baru tetap TBD.
+3. **`documentation/DATABASE.md` (v0.2, 6 Desember 2026)**: acuan rancangan entitas, kolom, batasan dan status Proposed/TBD.
+4. **`documentation/API_SPECIFICATION.md` (v0.2, 6 Desember 2026)**: acuan kontrak API lama dan rancangan CR-001, envelope respons/error, validasi dan gate endpoint.
+5. **`documentation/DESIGN_PELANGGAN.md` (v3.4.0, `DP:`)**: acuan identitas visual bersama, token desain, aturan kontras WCAG AA dan Flutter.
 6. **`documentation/Laporan Project.docx` (12 November 2026, `LP:`)** : sumber utama kebutuhan sistem awal (`LP:FR-01`..`FR-24`, `LP:NFR-01`..`NFR-13`) dan skenario alternatif.
-7. **`PRD.md` (v1.0, `PRD1:`)** : referensi sekunder crosswalk (termasuk `PRD1:FR-010` untuk entri Bantuan dan `PRD1:NFR-014`..`NFR-016` untuk aksesibilitas, resiliensi, dan atribusi peta).
+7. `PRD.md` v1.0 (`PRD1:`), bila artefaknya tersedia, merupakan referensi sekunder crosswalk.
 
 ### Riwayat Revisi
 
@@ -40,20 +42,20 @@
 Aplikasi Driver merupakan aplikasi Flutter Android tersendiri yang membantu mitra pengemudi mengelola kesiapan kerja, mengunggah dokumen verifikasi, mengatur status ketersediaan Online/Offline beserta kendaraan aktif, merespons tawaran pesanan masuk, menavigasi penjemputan hingga penyelesaian perjalanan, mengirim posisi GPS berkala, serta meninjau riwayat pekerjaan, informasi pembayaran Tunai, dan ringkasan pendapatan.
 
 ### B.2 Pengguna Utama
-Mitra Pengemudi (**Driver**) yang mengoperasikan kendaraan **Ojek** (sepeda motor) atau **Mobil** (roda empat). Aplikasi ini terpisah penuh dari Aplikasi Pelanggan (Flutter Android), Website Admin (React Web), dan Website Manajer (React Web).
+Mitra Pengemudi (Driver) yang menerima penugasan empat layanan resmi Ojek, Mobil, Makanan, dan Kirim sesuai kemampuan/assignment yang dikonfigurasi. Pemetaan kendaraan untuk Kirim dan operasi layanan Makanan tetap TBD. Aplikasi ini terpisah penuh dari Aplikasi Pelanggan (Flutter Android), Website Admin (React Web), dan Website Manajer (React Web).
 
-### B.3 Ruang Lingkup Fitur MVP (Fase 1)
+### B.3 Ruang Lingkup Produk CR-001
 - **Autentikasi dan Pengelolaan Sesi:** Registrasi akun ber-role `driver` (`EP-AUTH-001`), verifikasi OTP (`EP-AUTH-002`, `EP-AUTH-003`), masuk akun (`EP-AUTH-004`), pembaruan access token (`EP-AUTH-005`), pemulihan kata sandi (`EP-AUTH-006`, `EP-AUTH-007`), dan keluar akun (`EP-AUTH-008`).
 - **Onboarding dan Verifikasi Mitra:** Inisialisasi profil operasional Driver (`EP-DRV-001`), pendaftaran serta daftar kendaraan Ojek/Mobil (`EP-VEH-001`, `EP-VEH-002`, `EP-PRC-001`), unggah dan unggah ulang dokumen `KTP`, `SIM`, `STNK` (`EP-DRV-004`), serta pemantauan status verifikasi dan alasan penolakan Admin (`EP-DRV-005`).
 - **Beranda Operasional dan Ketersediaan:** Perubahan status `ONLINE`/`OFFLINE` bersama pemilihan kendaraan aktif (`EP-DRV-003`, khusus Driver `APPROVED`), pengiriman lokasi GPS berkala (`EP-LOC-001`), pemulihan order aktif (`EP-HST-001`), dan kotak masuk notifikasi in-app (`EP-NTF-001`, `EP-NTF-002`).
 - **Penerimaan dan Pelaksanaan Perjalanan:** Pemantauan tawaran pesanan masuk (`EP-MTC-001`), klaim atomik atau penolakan (`EP-MTC-002`, `EP-MTC-003`), transisi status perjalanan (`EP-TRP-001`: `START_PICKUP`, opsional `DRIVER_ARRIVED` [TBD `PRD_S:D-23`], `START_TRIP`, `COMPLETE_TRIP`), pembatalan kondisional (`EP-CNC-001` gated `TD-13`), dan akses Bantuan (`EP-SUP-001`).
 - **Penyelesaian, Pembayaran Tunai, Riwayat, dan Pendapatan:** Ringkasan selesai & status pembayaran Tunai terpisah (`EP-HST-002`, `EP-PAY-001`; konfirmasi lunas `EP-PAY-002` diblokir hingga `TD-14`), daftar & detail riwayat (`EP-HST-001`, `EP-HST-002`), dan tampilan pendapatan (`EP-ERN-001`; komisi & pendapatan bersih final diblokir hingga `TD-15`).
 
-### B.4 Fitur di Luar Ruang Lingkup MVP (Fase 2 / Nonaktif)
-- Layanan pengantaran makanan, pengiriman barang, belanja, pulsa, dan tiket (`PRD_S:§4.2`).
+### B.4 Fitur dan keputusan yang belum ditetapkan
+- Layanan pengantaran makanan, pengiriman barang, belanja, pulsa, dan tiket (`PRD_S:Â§4.2`).
 - Pembayaran non-tunai, dompet digital/saldo Driver, top-up, kartu, dan Payment Gateway / Midtrans (`TD-34`).
 - Promo, voucher, insentif/bonus, area permintaan tinggi (*heatmap*), serta rating dan ulasan (`PRD_S:FR-19`, `DP:D-15`).
-- Chat internal Pelanggan dan Driver (`DP:D-04`), tombol SOS lanjutan, dan bagikan perjalanan (`PRD_S:§4.2`).
+- Chat internal Pelanggan dan Driver (`DP:D-04`), tombol SOS lanjutan, dan bagikan perjalanan (`PRD_S:Â§4.2`).
 - Pengajuan keluhan in-app oleh Driver (`EP-SUP-002` ditandai `TBD PRD_S:D-24` / `TD-21`).
 - Penggantian Driver di tengah perjalanan (`LP` Alt #7) dan perubahan tujuan aktif (`LP` Alt #10, `TD-30`).
 - Dukungan platform iOS (`TD-20`) dan tema gelap sebelum diverifikasi kontrasnya (`DP:D-10`).
@@ -81,7 +83,7 @@ Driver mengoperasikan smartphone Android dalam kondisi kerja bergerak: di bawah 
 
 ## D. Design System
 
-Aplikasi Driver **mewarisi seluruh token identitas visual** dari `DesainPelanggan.md` (Lampiran A) agar paket Flutter `design_system` (`DP:D-11`) dapat dipakai bersama tanpa mengubah nilai token yang sudah ada. Kebutuhan khusus Driver yang belum ada pada dokumen Pelanggan ditandai **`[Proposed Driver]`**.
+Aplikasi Driver **mewarisi seluruh token identitas visual** dari `DESIGN_PELANGGAN.md` (Lampiran A) agar paket Flutter `design_system` (`DP:D-11`) dapat dipakai bersama tanpa mengubah nilai token yang sudah ada. Kebutuhan khusus Driver yang belum ada pada dokumen Pelanggan ditandai **`[Proposed Driver]`**.
 
 ### D.1 Deklarasi Dials dan Alasan Desain (`R-31` dan Part 3)
 - **ENERGY 2 (Balanced):** Warna identitas `brand` `#00AA13` dipakai terbatas pada app bar Beranda dan garis rute tujuan, sementara `primary` `#008A10` dipakai untuk CTA agar memenuhi kontras AA di bawah cahaya terang.
@@ -90,7 +92,7 @@ Aplikasi Driver **mewarisi seluruh token identitas visual** dari `DesainPelangga
 
 ### D.2 Palet Warna (Utama, Sekunder, Netral, dan Status)
 
-Sesuai `R-29` dan `DP §4.6`, setiap layar non-grid membatasi penggunaan aktif pada 2 warna inti (`brand`/`primary` + netral) dan maksimal 1 warna aksen fungsional. Tema gelap belum diaktifkan di Fase 1 (ditandai `TBD` pada Bagian O).
+Sesuai `R-29` dan `DP Â§4.6`, setiap layar non-grid membatasi penggunaan aktif pada 2 warna inti (`brand`/`primary` + netral) dan maksimal 1 warna aksen fungsional. Tema gelap belum diaktifkan di Fase 1 (ditandai `TBD` pada Bagian O).
 
 | Kategori | Token | HEX | Peran pada Aplikasi Driver | Kontras WCAG AA | Alasan Penggunaan (`R-31`) |
 |---|---|---|---|---|---|
@@ -112,7 +114,7 @@ Sesuai `R-29` dan `DP §4.6`, setiap layar non-grid membatasi penggunaan aktif p
 | Status (Error/Bahaya) | `error` / `error-container` / `on-error-container` | `#D32F2F` / `#FDE3E6` / `#B3261E` | Tombol Tolak/Batalkan pesanan, error validasi input, status `REJECTED`, badge notifikasi | **4,98:1** (putih di atas `#D32F2F`); **5,39:1** (`#B3261E` di atas container) | Memisahkan aksi destruktif dan penolakan verifikasi secara tegas. |
 | Feedback | `inverse-surface` / `inverse-on-surface` | `#1F1F1F` / `#FFFFFF` | Snackbar konfirmasi aksi dan pesan error singkat | **16,48:1** | Memastikan notifikasi sementara tetap terbaca di atas peta maupun daftar. |
 
-### D.3 Typography dan Ukuran Teks (`DesainPelanggan.md` §5)
+### D.3 Typography dan Ukuran Teks (`DESIGN_PELANGGAN.md` Â§5)
 - **Font Utama:** **Rubik** (Regular 400, Medium 500, SemiBold 600, Bold 700), dibundel langsung di `assets/fonts/` tanpa unduhan jaringan. Alternatif fallback sesuai `DP:D-08`: Inter / Roboto. Alasan (`R-06`): huruf humanis-geometris terbuka menjaga kejelasan angka nominal, plat nomor, dan nama jalan pada ukuran ponsel sempit.
 - **Skala Teks (`TextTheme` Material 3):**
 
@@ -132,7 +134,7 @@ Sesuai `R-29` dan `DP §4.6`, setiap layar non-grid membatasi penggunaan aktif p
 
 - **Aturan Keterbacaan:** Seluruh teks mendukung scaling sistem hingga **200%** (`MediaQuery.textScalerOf`). Angka tarif, jarak, ETA, dan detik hitung mundur memakai `FontFeature.tabularFigures` (dengan fallback rata kanan kolom tetap jika file font tidak mendukung `tnum`, sesuai `DP:D-08`).
 
-### D.4 Spacing, Border Radius, Elevation, dan Shadow (`DesainPelanggan.md` §6, §8, §9)
+### D.4 Spacing, Border Radius, Elevation, dan Shadow (`DESIGN_PELANGGAN.md` Â§6, Â§8, Â§9)
 - **Spacing (Basis 4 dp):** `space-xs` (4 dp: jarak ikon ke label kecil), `space-sm` (8 dp: jarak antar target/elemen dalam kartu), `space-md` (12 dp: gap antar item daftar/kartu), `space-lg` (16 dp: margin horizontal layar & padding standar kartu), `space-xl` (24 dp: jarak antar seksi), `space-xxl` (32 dp: jarak antar blok besar), `space-xxxl` (48 dp: ruang kosong/hero). Alasan (`R-31`): skala 4 dp mencegah kepadatan berlebih pada kartu info perjalanan dan formulir dokumen.
 - **Border Radius:** `radius-xs` (4 dp: tag ringkas), `radius-sm` (8 dp: chip plat nomor), `radius-md` (12 dp: tile ikon 48 dp, input form, kotak OTP, snackbar), `radius-lg` (16 dp: tile 56 dp, kartu kendaraan/dokumen/riwayat, banner), `radius-xl` (24 dp: sudut atas bottom sheet dan dialog), `radius-pill` (999 dp: seluruh tombol utama/sekunder, chip status, toggle Online/Offline, `InfoStrip`), `radius-full` (50%: avatar inisial, tombol ikon bulat). Alasan (`R-11`): pembedaan radius memisahkan wadah input (`12 dp`), kartu data (`16 dp`), dan kontrol aksi (`pill`).
 - **Elevation dan Shadow (`BoxShadow` warna `#000000`):**
@@ -142,26 +144,26 @@ Sesuai `R-29` dan `DP §4.6`, setiap layar non-grid membatasi penggunaan aktif p
   - `elevation-3`: Alpha 10%, blur 24, offset `(0, -4)` untuk persistent bottom sheet di atas peta dan `AppBottomNav`.
   - Alasan (`R-12`): bayangan dibatasi sebagai penanda lapisan mengambang di atas peta/navigasi, bukan dekorasi setiap komponen.
 
-### D.5 Iconography (`DesainPelanggan.md` §10)
+### D.5 Iconography (`DESIGN_PELANGGAN.md` Â§10)
 - **Set Ikon:** Material Symbols **Rounded** (weight 400), monokrom, stroke konsisten. Alasan (`R-04`): mempertahankan satu keluarga ikon lintas Pelanggan dan Driver serta tidak memakai emoji dekoratif pada judul, tombol, atau badge.
 - **Ukuran:** 16 dp (inline error, chevron, ikon chip), 20 dp (dalam input, chip Bantuan), 24 dp (ikon app bar, tab navigasi, list tile), 32 dp (ikon layanan Ojek/Mobil di dalam tile 56 dp, ikon empty state ringkas).
 - **Tab Aktif:** Ikon filled warna `primary`.
 - **Aksesibilitas:** Setiap ikon bermakna wajib memiliki `semanticLabel`; ikon murni pendamping teks di-exclude dari semantics.
 
 ### D.6 Button dan Input
-- **Button (`DesainPelanggan.md` §11 + Ekstensi Driver):**
+- **Button (`DESIGN_PELANGGAN.md` Â§11 + Ekstensi Driver):**
   - **`AppPrimaryButton`:** `radius-pill`, latar `primary` `#008A10`, teks `on-primary` `#FFFFFF`, tinggi minimum **48 dp** untuk form/konfirmasi standar.
   - **`AppPrimaryButton` Jalan Raya `[Proposed Driver]`:** Varian tinggi minimum **56 dp** (`minimumSize`, bukan `fixedSize`) khusus untuk tombol keputusan cepat saat berkendara/berhenti (`Aktifkan Online`, `Terima Pesanan`, `Menuju Titik Jemput`, `Sudah Tiba di Titik Jemput`, `Mulai Perjalanan`, `Selesaikan Perjalanan`).
   - **`AppSecondaryButton` (Outlined):** `radius-pill`, latar putih, border 1,5 dp `primary` (atau `error` `#D32F2F` untuk tombol `Tolak` dan `Batalkan pesanan`), tinggi minimum 48 dp (atau **56 dp** `[Proposed Driver]` untuk tombol `Tolak` pada modal tawaran masuk dan `Matikan Online`).
   - **`AppTextButton` & `AppIconButton`:** Area sentuh minimum **48 x 48 dp** dengan jarak antar target `>= 8 dp`.
   - **State Tombol:** Pressed (`primary-pressed` + ripple), Focused (ring 2 dp `primary` offset 2 dp), Disabled (latar `outline-subtle`, teks `text-disabled`), Loading (spinner putih 20 dp di dalam tombol, lebar tetap, terkunci dari klik ganda).
-- **Input (`DesainPelanggan.md` §12 + Ekstensi Driver):**
+- **Input (`DESIGN_PELANGGAN.md` Â§12 + Ekstensi Driver):**
   - **`AppTextField`:** Outlined `radius-md`, tinggi minimum **56 dp**, border 1 dp `outline` `#8A9099` (fokus 2 dp `primary`, error 2 dp `error` + ikon 16 dp + teks `error`), label selalu tampil (tidak hanya mengandalkan placeholder, `R-39`).
-  - **`OtpField`:** Deretan kotak terpisah min. **48 x 56 dp**, `radius-md`, gap `space-sm` (8 dp), jumlah kotak mengikuti keputusan `TD-08` (4 sampai 6 digit).
+  - **OtpField:** Deretan kotak terpisah minimum 48 x 56 dp, radius-md, gap space-sm (8 dp). Jumlah kotak/digit OTP masih OPEN/TBD; Owner Decision Record Revision 9 tidak menetapkan digit count.
   - **`DocumentUploadTile` `[Proposed Driver]`:** Komponen kartu unggah dokumen (`KTP`, `SIM`, `STNK`) berukuran penuh lebar konten, `radius-lg`, padding `space-lg`, berisi label jenis dokumen, `AppTextField` nomor dokumen, tombol/area pilih berkas (kamera/galeri/PDF) dengan target sentuh `>= 48 dp`, pratinjau nama berkas/thumbnail lokal, badge status verifikasi (`PENDING` `warning-container`, `APPROVED` `primary-container`, `REJECTED` `error-container`), dan pesan `adminNote` bila ditolak.
 
 ### D.7 Card dan Dialog
-- **Card (`DesainPelanggan.md` §13 + Ekstensi Driver):**
+- **Card (`DESIGN_PELANGGAN.md` Â§13 + Ekstensi Driver):**
   - Aturan dasar: latar `surface` `#FFFFFF`, `radius-lg` (16 dp), padding `space-lg` (16 dp), border 1 dp `outline-subtle` + `elevation-1`.
   - Komponen bersama yang dipakai ulang: `ActiveOrderBanner`, `PriceSummary`, `PaymentMethodTile`, `PaymentStatusChip`, `OrderStatusChip`, `InfoListTile`, `InfoStrip`, `SectionHeader`, `AppAvatar` (inisial netral tanpa foto fiktif, `R-23`).
   - Komponen kartu khusus Driver `[Proposed Driver]`:
@@ -169,26 +171,26 @@ Sesuai `R-29` dan `DP §4.6`, setiap layar non-grid membatasi penggunaan aktif p
     - `IncomingOfferSheet`: modal sheet tawaran pesanan dengan timer deterministik `expiresAt`, detail jarak ke jemput, alamat jemput/tujuan, perkiraan biaya Tunai, serta tombol `Tolak` & `Terima Pesanan` berdampingan (otomatis menumpuk vertikal pada lebar sempit/font scale 200%).
     - `VehicleSelectTile`: baris kartu kendaraan mirip `VehicleOptionTile` (ikon layanan `Ojek`/`Mobil` 48 dp, merek/model, chip plat nomor `radius-sm`, badge `verificationStatus`, border 1,5 dp `primary` + centang 20 dp saat dipilih aktif).
     - `TripCustomerCard`: varian minimal dari `DriverCard` yang menampilkan inisial avatar 48 dp, nama tampilan Pelanggan (`titleMedium`), dan slot kondisional tombol telepon (tersembunyi/nonaktif sampai `TD-22` & skema API `EP-HST-002` disetujui).
-- **Dialog (`DesainPelanggan.md` §21.3):**
+- **Dialog (`DESIGN_PELANGGAN.md` Â§21.3):**
   - Latar `surface` `#FFFFFF`, `radius-xl` (24 dp), padding `space-xl` (24 dp), `elevation: 0` di atas `scrim` 40% (`#000000`).
   - Judul `titleLarge` (maks. 2 baris), isi `bodyMedium`, dua tombol aksi rata kanan bawah (atau menumpuk penuh pada scale 200%): tombol netral **"Kembali"** di kiri (fokus awal, `R-32`) dan tombol konfirmasi di kanan (warna `error` untuk `Ya, batalkan` dan `Ya, keluar`; warna `primary` untuk `Ya, mulai` dan `Ya, selesaikan`). Dapat ditutup dengan tombol *back* / `Escape` tanpa mengeksekusi aksi destruktif.
 
 ### D.8 Bottom Navigation dan App Bar
-- **Bottom Navigation (`AppBottomNav`, `DesainPelanggan.md` §16):**
+- **Bottom Navigation (`AppBottomNav`, `DESIGN_PELANGGAN.md` Â§16):**
   - Tinggi minimum **64 dp** + inset gestur bawah (`MediaQuery.viewPaddingOf(context).bottom`), tumbuh otomatis saat text scaling 200%.
   - Latar `surface` `#FFFFFF`, `elevation-3`.
   - Tiap tab memiliki ikon 24 dp (outline saat nonaktif, filled saat aktif) + label `labelSmall` selalu tampil; warna aktif `primary` `#008A10` + indikator garis atas **3 dp x 40 dp** `brand` `#00AA13` `radius-pill`; warna nonaktif `text-secondary` `#5F6672`. Area sentuh per tab `>= 48 dp` tinggi x (lebar layar / 4).
-- **App Bar (`DesainPelanggan.md` §15):**
+- **App Bar (`DESIGN_PELANGGAN.md` Â§15):**
   - **App Bar Beranda Driver (`SCR-DRV-008`):** Tinggi minimum **64 dp** + inset status bar; latar `brand` `#00AA13`; berisi sapaan/identitas ringkas Driver (`titleLarge` putih >= 18,7 sp Bold / atau 24 sp agar memenuhi kontras teks besar di atas `#00AA13`, atau pill status putih `surface` dengan teks `text-primary`) dan ikon notifikasi kanan (`AppIconButton` putih/terang dengan `NotificationBadge`).
   - **App Bar Peta (`SCR-DRV-010`, `011`):** Tanpa bar penuh agar peta maksimal; tombol bulat kembali mengambang kiri atas (`elevation-2`, 48 dp sentuh) dan chip pill **"Bantuan"** mengambang kanan atas (`surface`, `text-primary`, ikon 20 dp + `labelMedium`, `elevation-2`, 48 dp sentuh).
   - **App Bar Standar (`SCR-DRV-003`..`007`, `013`..`018`):** Tinggi minimum 64 dp + status bar, latar `surface` `#FFFFFF`, judul `titleLarge` `text-primary` rata kiri, ikon kembali 24 dp (`48 dp` sentuh), `elevation-0` (beralih ke `elevation-1` saat konten digulir).
 
-### D.9 Loading, Empty, Error, dan Offline State (`R-27`, `DP §21.4`)
+### D.9 Loading, Empty, Error, dan Offline State (`R-27`, `DP Â§21.4`)
 - **Loading State:**
   - Daftar (`Riwayat`, `Pendapatan`, `Notifikasi`, `Kendaraan`, `Dokumen`) dan kartu profil memakai **Skeleton Shimmer** (`skeleton-base` `#EEF0F2` -> `skeleton-highlight` `#F8F9FA`, siklus 1,2 detik; statis bila `MediaQuery.disableAnimations` aktif) yang meniru bentuk kartu data, disertai semantics *"Memuat [nama data]..."*.
   - Aksi tombol tunggal memakai spinner 20 dp di dalam tombol agar tata letak tidak melompat.
 - **Empty State:**
-  - Wajib menyebut **alasan kosong dan langkah berikutnya** (bukan sekadar "Tidak ada data", `antislop-ui` §Placeholder). Memakai ikon/ilustrasi terhubung produk 32–120 dp (bukan ilustrasi stok acak, `R-22`), judul `titleMedium`, deskripsi `bodyMedium` `text-secondary`, dan satu CTA aksi yang relevan (mis. *"Belum ada riwayat pesanan. Aktifkan status Online di Beranda untuk mulai menerima pesanan."* + tombol *"Ke Beranda"*).
+  - Wajib menyebut **alasan kosong dan langkah berikutnya** (bukan sekadar "Tidak ada data", `antislop-ui` Â§Placeholder). Memakai ikon/ilustrasi terhubung produk 32â€“120 dp (bukan ilustrasi stok acak, `R-22`), judul `titleMedium`, deskripsi `bodyMedium` `text-secondary`, dan satu CTA aksi yang relevan (mis. *"Belum ada riwayat pesanan. Aktifkan status Online di Beranda untuk mulai menerima pesanan."* + tombol *"Ke Beranda"*).
 - **Error State:**
   - Menampilkan ikon kesalahan `error`, penjelasan penyebab dalam Bahasa Indonesia yang jelas tanpa menyalahkan pengguna (mis. *"Gagal memuat riwayat pesanan. Periksa koneksi internet Anda."*), dan tombol *"Coba lagi"* (`48 dp`).
 - **Offline State:**
@@ -211,15 +213,15 @@ Aplikasi Driver menerapkan pola **navigasi hibrid dua lapis**:
    - **Tab 3: Pendapatan** (`SCR-DRV-015`) : Ringkasan bruto dan rincian per pesanan per periode (`EP-ERN-001`, gated `TD-15`).
    - **Tab 4: Akun** (`SCR-DRV-016`) : Identitas profil, status verifikasi dokumen (`SCR-DRV-007`), daftar kendaraan (`SCR-DRV-006`), status izin perangkat (lokasi & notifikasi), Bantuan (`SCR-DRV-017`), dan keluar akun.
    - **Alasan Pemilihan 4 Tab dan Penamaan "Riwayat":**
-     - Keempat bagian tersebut memetakan langsung empat kelompok fitur utama Driver di `PRD_S §6.2.C` dan `§6.2.F` serta saran `DesainPelanggan.md` Lampiran E.
+     - Keempat bagian tersebut memetakan langsung empat kelompok fitur utama Driver di `PRD_S Â§6.2.C` dan `Â§6.2.F` serta saran `DESIGN_PELANGGAN.md` Lampiran E.
      - Menggunakan label **"Riwayat"** (bukan "Aktivitas" seperti di Pelanggan) karena Driver memantau riwayat pekerjaan pesanan secara langsung, sedangkan data transaksi keuangannya sudah dipisah ke tab **"Pendapatan"**.
-     - Jumlah 4 tab berada dalam batas ergonomis 3 sampai 5 tab (`DP §14.2`) sehingga label `labelSmall` tetap muat pada layar lebar `320 dp`.
-     - Kepatuhan `R-24`: Tidak ada tab "Promo", "Chat", atau "Dompet" karena seluruhnya berada di luar MVP.
+     - Jumlah 4 tab berada dalam batas ergonomis 3 sampai 5 tab (`DP Â§14.2`) sehingga label `labelSmall` tetap muat pada layar lebar `320 dp`.
+     - Promo adalah fitur produk resmi yang dikelola Pelanggan/Admin sesuai permission, bukan fitur Driver. Chat dan Dompet tetap mengikuti keputusan dan gate lama; jangan menyimpulkan keduanya aktif.
 
 2. **Layar Tanpa Bottom Navigation untuk Onboarding dan Tugas Perjalanan Aktif:**
    - **Alur Autentikasi dan Onboarding (`SCR-DRV-001`..`007`):** Driver yang belum login atau yang memiliki `status_verifikasi != 'APPROVED'` (`PENDING`, `UNDER_REVIEW`, `REJECTED`) diarahkan khusus ke layar autentikasi dan verifikasi mitra (`SCR-DRV-005`..`007`), **tanpa menampilkan shell 4 tab operasional**, agar Driver fokus melengkapi dokumen/kendaraan dan tidak melihat tab Beranda/Pendapatan yang diblokir (`403`).
    - **Alur Tawaran dan Perjalanan Aktif (`SCR-DRV-009`..`012`):** Bottom Navigation **disembunyikan** selama modal tawaran masuk, penjemputan, perjalanan berlangsung, dan ringkasan selesai. Alasannya: (a) mencegah Driver berpindah tab tidak sengaja saat berkendara atau berhenti di lampu merah, dan (b) memberi ruang penuh 100% di area bawah untuk bottom sheet status dan tombol aksi `56 dp`.
-   - **Perilaku Tombol Back Android (`DP §14.2`, Predictive Back):** Menekan tombol *back* pada `SCR-DRV-010` atau `SCR-DRV-011` kembali ke `SCR-DRV-008` (di mana `ActiveOrderBanner` tetap tampil menonjol di atas panel Beranda), dan **tidak pernah** membatalkan pesanan atau mengubah status trip.
+   - **Perilaku Tombol Back Android (`DP Â§14.2`, Predictive Back):** Menekan tombol *back* pada `SCR-DRV-010` atau `SCR-DRV-011` kembali ke `SCR-DRV-008` (di mana `ActiveOrderBanner` tetap tampil menonjol di atas panel Beranda), dan **tidak pernah** membatalkan pesanan atau mengubah status trip.
 
 ---
 
@@ -227,14 +229,14 @@ Aplikasi Driver menerapkan pola **navigasi hibrid dua lapis**:
 
 ### F.1 Pemetaan 24 Kandidat Screen ke Desain Terstruktur (18 Screen)
 
-Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan terhadap dokumen `PRD_S` §6.2, `API_SPECIFICATION.md` v0.1, dan `DATABASE.md` v0.1, agar alur kerja Driver tetap ringkas (tidak memecah 1 keputusan di jalan menjadi beberapa layar) dan tidak ada layar tanpa dukungan endpoint.
+Evaluasi berikut memetakan kandidat screen terhadap `PRD_S` Â§6.2 dan kontrak aktif `API_SPECIFICATION.md` v0.2 / `DATABASE.md` v0.2. Kontrak CR-001 yang masih Proposed tidak dianggap endpoint tersedia. Untuk baris autentikasi, label Aktif MVP berarti cakupan/screen scope desain, bukan status autentikasi runtime. Policy konseptual Owner TD-08/TD-09 tercatat pada Revision 9; implementation gates tetap BLOCKED. Jumlah digit OTP belum diputuskan Owner dan tetap OPEN/TBD.
 
 | No | Kandidat Screen | Pemetaan ke Screen Desain | Status di MVP | Alasan Desain / Konsolidasi |
 |---|---|---|---|---|
 | 1 | Splash Screen | `SCR-DRV-001` | Aktif MVP | Inisialisasi sesi & routing otomatis berdasar `verificationStatus`. |
-| 2 | Login | `SCR-DRV-002` | Aktif MVP | Digabung dengan sub-alur "Lupa kata sandi?" (`EP-AUTH-004`, `006`, `007`). |
-| 3 | Registrasi Driver | `SCR-DRV-003` | Aktif MVP | Pendaftaran akun dasar `role = "driver"` (`EP-AUTH-001`). |
-| 4 | Verifikasi akun | `SCR-DRV-004` + `SCR-DRV-007` | Aktif MVP | Dipecah sesuai 2 fase verifikasi nyata: `SCR-DRV-004` (Verifikasi OTP akun `EP-AUTH-002`) dan `SCR-DRV-007` (Status Verifikasi Dokumen Admin `EP-DRV-005`). |
+| 2 | Login | `SCR-DRV-002` | Aktif MVP — screen scope, runtime gated | Desain login mengikuti policy konseptual Revision 9; autentikasi/session runtime belum aktif. |
+| 3 | Registrasi Driver | `SCR-DRV-003` | Aktif MVP — screen scope, runtime gated | Desain registrasi mengikuti policy konseptual Revision 9; akun/OTP runtime belum aktif. |
+| 4 | Verifikasi akun | `SCR-DRV-004` + `SCR-DRV-007` | Aktif MVP — screen scope, runtime gated | OTP merupakan policy konseptual; provider dan OTP runtime belum aktif. `SCR-DRV-007` menampilkan status verifikasi dokumen Admin (`EP-DRV-005`). |
 | 5 | Lengkapi profil | `SCR-DRV-005` | Aktif MVP | Menginisialisasi profil `drivers` (`EP-DRV-001`) sekaligus unggah/perbaikan dokumen `KTP`, `SIM`, `STNK` (`EP-DRV-004`). |
 | 6 | Data kendaraan | `SCR-DRV-006` | Aktif MVP | Pendaftaran kendaraan Ojek/Mobil (`EP-VEH-001`) dan pemilihan kendaraan aktif (`EP-VEH-002`, `TD-36`). |
 | 7 | Beranda Driver | `SCR-DRV-008` | Aktif MVP | Peta posisi Driver, status hari ini, `ActiveOrderBanner`, dan badge notifikasi. |
@@ -262,9 +264,9 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 | ID Screen | Nama Screen | Kelompok Navigasi | Status & Gate |
 |---|---|---|---|
 | `SCR-DRV-001` | Splash Screen | Auth / Startup | Aktif MVP |
-| `SCR-DRV-002` | Masuk dan Pemulihan Kata Sandi | Auth | Aktif MVP *(detail identitas/OTP `TD-08`)* |
-| `SCR-DRV-003` | Registrasi Akun Driver | Auth | Aktif MVP |
-| `SCR-DRV-004` | Verifikasi Kode OTP | Auth | Aktif MVP *(`TD-08`)* |
+| `SCR-DRV-002` | Masuk dan Pemulihan Kata Sandi | Auth | Aktif MVP — screen scope; runtime gated TD-08/09 |
+| `SCR-DRV-003` | Registrasi Akun Driver | Auth | Aktif MVP — screen scope; runtime gated TD-08/09 |
+| `SCR-DRV-004` | Verifikasi Kode OTP | Auth | Aktif MVP — screen scope; runtime gated TD-08/09; digit count OPEN/TBD |
 | `SCR-DRV-005` | Lengkapi Profil dan Unggah Dokumen | Onboarding | Aktif MVP *(`TD-27`)* |
 | `SCR-DRV-006` | Data dan Pilih Kendaraan Driver | Onboarding / Akun | Aktif MVP *(`TD-36`)* |
 | `SCR-DRV-007` | Status Verifikasi Mitra | Onboarding / Akun | Aktif MVP |
@@ -315,11 +317,11 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 | **Nama Screen** | Masuk dan Pemulihan Kata Sandi (`SCR-DRV-002`) |
 | **Tujuan** | Mengautentikasi Driver ke Aplikasi Driver (`clientType: "DRIVER_APP"`), menyediakan jalur lupa kata sandi, dan mengarahkan calon mitra baru ke registrasi. |
 | **Aktor** | Driver. |
-| **Komponen UI** | `[LOGO]`, judul `headlineSmall` *"Masuk Driver"*, `AppTextField` identitas (nomor HP/email sesuai `TD-08`), `AppTextField` kata sandi dengan tombol toggle visibilitas `48 dp` (tampil bila skema password aktif pada `TD-08`), `AppTextButton` *"Lupa kata sandi?"*, tautan legal Syarat & Ketentuan dan Kebijakan Privasi, sticky `AppPrimaryButton` *"Masuk"* (`48 dp`), `AppTextButton` *"Daftar sebagai Driver"*, serta modal bottom sheet alur pemulihan kata sandi. |
+| **Komponen UI** | Login Driver: nomor HP/email terverifikasi sesuai policy Owner Revision 9; password mengikuti policy konseptual Owner; runtime tetap gated. |
 | **Susunan Layout** | `SingleChildScrollView` ber-padding `space-lg`: logo + judul -> sub-teks `"Masuk menggunakan akun mitra terdaftar"` -> field identitas -> field kata sandi -> tautan `"Lupa kata sandi?"` rata kanan -> sticky CTA `"Masuk"` di atas keyboard (`MediaQuery.viewInsetsOf`) + tautan daftar di bawahnya. |
 | **Informasi yang Ditampilkan** | Label field permanen di atas/floating input (`R-39`), pesan kesalahan validasi inline, dan informasi singkat persetujuan kebijakan privasi. |
 | **Tombol dan Aksi** | *"Masuk"* (`EP-AUTH-004`), *"Lupa kata sandi?"* (buka sheet input identitas -> `EP-AUTH-006` -> `SCR-DRV-004` -> form sandi baru `EP-AUTH-007`), *"Daftar sebagai Driver"* (`SCR-DRV-003`). |
-| **Validasi** | Identitas tidak kosong (E.164 atau email per `TD-08`); kata sandi tidak kosong jika aktif; tampilkan pesan error generik backend tanpa membocorkan apakah nomor/email terdaftar. |
+| **Validasi** | Nomor HP/email mengikuti policy konseptual Owner Revision 9; login hanya memakai identitas terverifikasi. Detail request dan validasi runtime tetap gated. |
 | **Loading State** | Tombol *"Masuk"* menampilkan spinner 20 dp putih dan terkunci; input menjadi read-only selama request berlangsung. |
 | **Empty State** | Tidak berlaku (layar formulir input). |
 | **Error & Offline State** | Kesalahan field tampil inline (`error` + ikon 16 dp + teks); `403 ROLE_CLIENT_MISMATCH` menampilkan arahan memakai Aplikasi Pelanggan; `403 ACCOUNT_PENDING_OTP` mengarahkan ke `SCR-DRV-004`; `429 LOGIN_LOCKED_TEMPORARILY` menampilkan pesan tunggu; offline menampilkan snackbar `"Koneksi terputus. Coba lagi."`. |
@@ -337,16 +339,16 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 | **Nama Screen** | Registrasi Akun Driver (`SCR-DRV-003`) |
 | **Tujuan** | Mendaftarkan akun pengguna baru dengan `role = "driver"` dan memicu pembuatan challenge OTP (`EP-AUTH-001`). |
 | **Aktor** | Calon Driver. |
-| **Komponen UI** | Standard Top App Bar (*"Daftar Driver"*), banner ringkas 3 langkah pendaftaran, `AppTextField` (Nama lengkap, Nomor HP, Email opsional/wajib per `TD-08`, Kata sandi, Konfirmasi kata sandi), pilihan radio Jenis Kelamin opsional (`L` / `P`, sentuh 48 dp), checkbox persetujuan Syarat & Kebijakan Privasi (sentuh 48 dp), dan sticky `AppPrimaryButton` *"Daftar dan Kirim Kode"* (`48 dp`). |
+| **Komponen UI** | Registrasi Driver: nama lengkap, nomor HP dan email wajib sesuai policy Owner Revision 9, kata sandi, konfirmasi kata sandi, persetujuan; screen scope desain, runtime gated. |
 | **Susunan Layout** | App Bar standar -> daftar form vertikal dalam `SingleChildScrollView` berjarak `space-md` antar field -> sticky CTA di bawah di atas keyboard. |
 | **Informasi yang Ditampilkan** | Penjelasan tahapan kemitraan (Buat akun dasar -> Unggah dokumen & kendaraan -> Tunggu pemeriksaan Admin). |
 | **Tombol dan Aksi** | *"Daftar dan Kirim Kode"* mengirim `EP-AUTH-001` dengan `role: "driver"` tetap (tidak dapat dipilih `admin` atau `manager`). |
-| **Validasi** | Nama 2–120 karakter; nomor HP/email valid sesuai `TD-08`; kata sandi dan konfirmasi cocok; checkbox persetujuan dicentang sebelum CTA aktif. |
+| **Validasi** | Field identitas dan verifikasi mengikuti policy konseptual Owner Revision 9; detail implementasi tetap gated. |
 | **Loading State** | Spinner 20 dp pada tombol sticky *"Daftar dan Kirim Kode"* dan input dikunci sementara. |
 | **Empty State** | Tidak berlaku. |
 | **Error & Offline State** | Validasi `422` dipetakan ke masing-masing field; `409 IDENTITY_ALREADY_REGISTERED` atau `503 OTP_PROVIDER_UNAVAILABLE` tampil pada banner `error-container` dengan aksi *"Coba lagi"* atau *"Masuk"*; offline menampilkan pesan koneksi terputus tanpa mengosongkan input. |
 | **Navigasi Menuju Screen Lain** | Ke `SCR-DRV-004` (membawa `challengeId`, `purpose: "REGISTRATION"`, `maskedTarget`, `expiresAt`, `resendAvailableAt`) atau kembali ke `SCR-DRV-002`. |
-| **Interaksi dan Motion** | Tombol kembali menanyakan konfirmasi hanya jika formulir sudah terisi sebagian untuk mencegah hilang ketikan (`DP §14.2`). |
+| **Interaksi dan Motion** | Tombol kembali menanyakan konfirmasi hanya jika formulir sudah terisi sebagian untuk mencegah hilang ketikan (`DP Â§14.2`). |
 | **Endpoint API Terkait** | `EP-AUTH-001` (`POST /api/v1/auth/registrations`). |
 | **Data Database Terkait** | `users` (`nama`, `no_hp`, `email`, `password_hash`, `jenis_kelamin`, `role`, `status_akun`), `otp_challenges`. |
 
@@ -357,9 +359,9 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 | Aspek | Spesifikasi |
 |---|---|
 | **Nama Screen** | Verifikasi Kode OTP (`SCR-DRV-004`) |
-| **Tujuan** | Memverifikasi kode OTP dari challenge aktif untuk pendaftaran (`REGISTRATION`), masuk (`LOGIN` bila aktif di `TD-08`), atau reset kata sandi (`PASSWORD_RESET`). |
+| **Tujuan** | Layar desain verifikasi OTP untuk registrasi, login baru/perangkat baru, tindakan sensitif atau reset sesuai policy konseptual Owner Decision Record Revision 9; OTP runtime/provider belum aktif. |
 | **Aktor** | Driver. |
-| **Komponen UI** | Standard Top App Bar (*"Verifikasi Kode"*), judul `headlineSmall` *"Masukkan kode verifikasi"*, teks target `maskedTarget`, `OtpField` (4–6 kotak min. 48 x 56 dp per `TD-08`), timer hitung mundur `resendAvailableAt`, `AppTextButton` *"Kirim ulang kode"*, `AppTextButton` *"Ubah nomor/email"*, sticky `AppPrimaryButton` *"Verifikasi"*. |
+| **Komponen UI** | Verifikasi Kode OTP: target maskedTarget; jumlah digit pada OtpField OPEN/TBD karena Revision 9 tidak menetapkan digit count; ukuran kotak minimum 48 x 56 dp; timer resend dan tombol verifikasi sesuai desain. |
 | **Susunan Layout** | Judul + sub-teks target -> deretan kotak `OtpField` terpusat dengan gap `space-sm` -> baris timer / tombol kirim ulang -> sticky CTA *"Verifikasi"* di atas keyboard. |
 | **Informasi yang Ditampilkan** | Target tersamar (`maskedTarget`), sisa waktu hingga tombol kirim ulang aktif, pesan kesalahan kode. Kode OTP tidak pernah dicetak di log atau pratinjau tidak aman. |
 | **Tombol dan Aksi** | *"Verifikasi"* (`EP-AUTH-002`), *"Kirim ulang kode"* (`EP-AUTH-003` aktif hanya saat hitung mundur selesai), *"Ubah nomor/email"* (kembali ke layar sebelumnya). |
@@ -431,7 +433,7 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 | **Susunan Layout** | Daftar kendaraan terdaftar di bagian atas -> tombol tambah kendaraan -> jika dalam mode tambah kendaraan, form vertikal ber-padding `space-lg` -> sticky CTA di bawah. |
 | **Informasi yang Ditampilkan** | Layanan (`Ojek` / `Mobil`), jenis kendaraan (`MOTOR` / `MOBIL`), merek & model, plat nomor, status verifikasi (`PENDING`, `APPROVED`, `REJECTED`), dan status terpilih saat ini (`isActive`). Nomor STNK tidak ditampilkan ulang setelah tersimpan terenkripsi. |
 | **Tombol dan Aksi** | *"Tambah Kendaraan"* (`EP-VEH-001`), tap kartu kendaraan `APPROVED` untuk memilih kendaraan aktif (`vehicleId` disimpan lokal untuk dikirim saat `EP-DRV-003` mengubah status ke `ONLINE`, karena belum ada endpoint terpisah `PATCH /drivers/me/active-vehicle`), *"Selesai dan Tinjau Verifikasi"* (`SCR-DRV-007`). |
-| **Validasi** | Hanya menampilkan layanan `OJEK` (`MOTOR`) dan `MOBIL` (`MOBIL`) dari `EP-PRC-001` (tanpa makanan/barang); `plateNumber` dinormalisasi huruf kapital; kendaraan `PENDING` atau `REJECTED` diberi badge status jelas dan tidak dapat dipilih untuk `ONLINE` (`TD-36`). |
+| **Validasi** | Mapping yang telah ditentukan: OJEK ke MOTOR dan MOBIL ke MOBIL; assignment Makanan/Kirim mengikuti kapabilitas yang disahkan dan kendaraan Kirim TBD; plateNumber tetap dinormalisasi.
 | **Loading State** | Skeleton 2 baris `VehicleSelectTile` saat memuat `EP-VEH-002` & `EP-PRC-001`. |
 | **Empty State** | Ikon kendaraan 32 dp, judul `"Belum ada kendaraan terdaftar"`, deskripsi `"Daftarkan motor (Ojek) atau mobil yang akan digunakan untuk menerima pesanan."`, dan CTA *"Tambah Kendaraan"*. |
 | **Error & Offline State** | `409 PLATE_NUMBER_ALREADY_REGISTERED` tampil inline pada field `plateNumber`; `422 SERVICE_VEHICLE_MISMATCH` tampil di banner error; offline menampilkan cache daftar kendaraan terakhir dengan strip offline (penambahan kendaraan baru dinonaktifkan saat offline). |
@@ -815,7 +817,7 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 |---|---|
 | **Informasi yang Ditampilkan** | `name`, `phone`, `verificationStatus` (dari `EP-DRV-002`), status aktual izin OS Android (Lokasi foreground/background, Notifikasi). Tidak ada form ubah profil karena tidak tersedia endpoint `PATCH /drivers/me` pada `API_SPECIFICATION.md` (dicatat di Bagian O). |
 | **Tombol dan Aksi** | *"Status Verifikasi & Dokumen"* (`SCR-DRV-007`), *"Kendaraan Saya"* (`SCR-DRV-006`), *"Izin Lokasi"* / *"Izin Notifikasi"* (buka dialog penjelasan atau Pengaturan Aplikasi Android), *"Bantuan"* (`SCR-DRV-017`), *"Keluar dari Akun"* -> dialog konfirmasi -> `EP-AUTH-008`. |
-| **Validasi** | Jika Driver sedang menangani order aktif (`ON_TRIP`), dialog konfirmasi keluar mengingatkan bahwa keluar akun tidak membatalkan pesanan aktif di server (`DP §24.6`). |
+| **Validasi** | Jika Driver sedang menangani order aktif (`ON_TRIP`), dialog konfirmasi keluar mengingatkan bahwa keluar akun tidak membatalkan pesanan aktif di server (`DP Â§24.6`). |
 | **Loading State** | Skeleton kartu profil saat memuat `EP-DRV-002`; spinner pada tombol *"Ya, Keluar"* saat `EP-AUTH-008` berjalan. |
 | **Empty State** | Tidak berlaku. |
 | **Error & Offline State** | Error memuat `EP-DRV-002` menampilkan `ErrorState` + *"Coba lagi"*. Jika `EP-AUTH-008` gagal karena offline, beri pilihan *"Coba lagi"* atau tetap bersihkan token lokal agar pengguna tidak terjebak (`TD-09`). |
@@ -836,7 +838,7 @@ Evaluasi berikut memetakan seluruh 24 kandidat screen dari kerangka kebutuhan te
 | **Komponen UI** | Modal bottom sheet (`HelpSheet`, `radius-xl`, `elevation: 0` di atas `scrim` 40%), drag handle 32 x 4 dp, judul `titleLarge` *"Butuh bantuan?"*, `InfoListTile` *"Hubungi dukungan"* dan *"Hubungi nomor darurat"*, serta keterangan kondisi bila kontak belum dikonfigurasi (`TD-22`). |
 | **Susunan Layout** | Drag handle -> judul *"Butuh bantuan?"* -> 2 baris `InfoListTile` dengan tinggi sentuh `>= 48 dp` dan divider inset. |
 | **Informasi yang Ditampilkan** | `supportChannel.type` & `contactValue`, `emergencyNumber` dari `EP-SUP-001`. |
-| **Tombol dan Aksi** | Tap *"Hubungi dukungan"* -> buka saluran terkonfigurasi (`PHONE`/`WHATSAPP`/`EMAIL`/`WEB_URL`); tap *"Hubungi nomor darurat"* -> buka dialer perangkat dengan `tel:<emergencyNumber>` **tanpa memanggil otomatis** (`DP §24.5`). |
+| **Tombol dan Aksi** | Tap *"Hubungi dukungan"* -> buka saluran terkonfigurasi (`PHONE`/`WHATSAPP`/`EMAIL`/`WEB_URL`); tap *"Hubungi nomor darurat"* -> buka dialer perangkat dengan `tel:<emergencyNumber>` **tanpa memanggil otomatis** (`DP Â§24.5`). |
 | **Validasi** | **Tanpa Nomor Fiktif (`TD-22`, `R-38`):** Bila `contactValue` atau `emergencyNumber` bernilai `null` (`isConfigured == false`), item tampil nonaktif dengan teks *"Belum dikonfigurasi pengelola sistem"*. **Keluhan In-App (`EP-SUP-002`):** Formulir pengajuan keluhan Driver **tidak dirender** sebelum **`PRD_S:D-24` (`TD-21`)** menyetujui cakupannya. |
 | **Loading State** | Skeleton 2 baris `InfoListTile` saat memuat `EP-SUP-001`. |
 | **Empty State** | Jika `isConfigured == false`: tampilkan pesan jelas *"Saluran dukungan dan nomor darurat belum dikonfigurasi."* |
@@ -893,7 +895,7 @@ flowchart TD
   S["SCR-DRV-001 Splash Screen"] -->|"Belum punya sesi"| L["SCR-DRV-002 Masuk"]
   L -->|"Daftar mitra baru"| R["SCR-DRV-003 Registrasi Driver"]
   R --> O["SCR-DRV-004 Verifikasi OTP"]
-  L -->|"OTP login bila aktif TD-08"| O
+  L -->|OTP login sesuai policy Owner Revision 9| O
   O -->|"Registrasi sukses"| P["SCR-DRV-005 Profil & Unggah Dokumen"]
   P --> V["SCR-DRV-006 Data Kendaraan"]
   V --> ST["SCR-DRV-007 Status Verifikasi Mitra"]
@@ -938,7 +940,7 @@ Sepuluh kondisi UI berikut terikat ketat pada nilai status `DATABASE.md` dan `AP
 
 ### J.1 Matriks Komunikasi API per Screen
 
-Seluruh interaksi mengacu ketat ke kontrak `API_SPECIFICATION.md` v0.1 tanpa mengarang endpoint atau field baru.
+Seluruh interaksi mengacu ke kontrak `API_SPECIFICATION.md` v0.2. Endpoint/field baru tetap berstatus Proposed sampai disahkan.
 
 | Screen | Endpoint API | Data Diminta (`GET` / Params) | Data Dikirim (`Body` / `Header`) | Respons Ditampilkan | Kondisi Gagal & Penanganan Koneksi Terputus | Pembaruan Status |
 |---|---|---|---|---|---|---|
@@ -974,11 +976,11 @@ Sesuai ketentuan bahwa dokumen desain tidak boleh mengarang endpoint baru, celah
 
 ## K. Responsivitas dan Aksesibilitas
 
-### K.1 Responsivitas Layar Android (`R-03`, `DP §17`)
+### K.1 Responsivitas Layar Android (`R-03`, `DP Â§17`)
 - **Kelas Lebar (menggunakan `LayoutBuilder` / `MediaQuery.sizeOf`, bukan deteksi model ponsel):**
   - **Compact (`< 360 dp`, uji wajib `320 dp`):** Margin horizontal `16 dp`. Pada `SCR-DRV-009`, tombol `"Tolak"` dan `"Terima Pesanan"` otomatis membungkus vertikal (*wrap*) atau memperbolehkan teks 2 baris pada text scale `200%` tanpa overflow horizontal.
-  - **Baseline (`360–411 dp`):** Acuan desain `360 x 800 dp`, orientasi portrait terkunci di Fase 1 (`TD-20`).
-  - **Medium (`412–599 dp`):** Lebar kartu dan bottom sheet melebar proporsional dengan padding `16 dp`.
+  - **Baseline (`360â€“411 dp`):** Acuan desain `360 x 800 dp`, orientasi portrait terkunci di Fase 1 (`TD-20`).
+  - **Medium (`412â€“599 dp`):** Lebar kartu dan bottom sheet melebar proporsional dengan padding `16 dp`.
   - **Expanded (`>= 600 dp`):** Formulir dan daftar dibatasi lebar maksimum `560 dp` terpusat; bottom sheet di atas peta dapat tampil sebagai panel samping `400 dp` agar peta tetap terbaca.
 - **Safe Area dan Keyboard:** Memakai `MediaQuery.paddingOf` / `viewPaddingOf` untuk status bar dan gestur navigasi Android edge-to-edge, serta `MediaQuery.viewInsetsOf` pada layar form (`SCR-DRV-002`..`006`) agar input aktif dan sticky CTA tidak tertutup keyboard virtual.
 - **Text Scaling 200%:** Seluruh tombol, kartu, list tile, dan `AppBottomNav` memakai tinggi minimum (`ConstrainedBox(minHeight:)` / `minimumSize`), bukan tinggi tetap, dan tanpa `overflow: hidden` yang memotong teks.
@@ -993,7 +995,7 @@ Sesuai ketentuan bahwa dokumen desain tidak boleh mengarang endpoint baru, celah
 - **Izin Lokasi (Foreground dan Background):**
   - Sebelum memunculkan dialog izin sistem Android, tampilkan layar/dialog penjelasan kontekstual mengenai tujuan penggunaan lokasi (pencocokan pesanan terdekat dan pemantauan perjalanan Pelanggan).
   - Bila izin lokasi ditolak atau GPS mati saat di Beranda (`SCR-DRV-008`), Driver **dilarang** beralih ke `ONLINE`; tampilkan `InfoStrip` `warning-container` dengan tombol *"Atur izin"* / *"Nyalakan lokasi"*.
-  - Bila izin lokasi dicabut atau GPS mati saat sedang menjalankan order aktif (`SCR-DRV-010`/`011`), tampilkan peringatan menonjol + akses cepat *"Bantuan"* (`SCR-DRV-017`) dan **jangan** membatalkan perjalanan secara otomatis di klien (`TECHNICAL_PLAN.md` §12, `TD-37`).
+  - Bila izin lokasi dicabut atau GPS mati saat sedang menjalankan order aktif (`SCR-DRV-010`/`011`), tampilkan peringatan menonjol + akses cepat *"Bantuan"* (`SCR-DRV-017`) dan **jangan** membatalkan perjalanan secara otomatis di klien (`TECHNICAL_PLAN.md` Â§12, `TD-37`).
 - **Aplikasi di Background dan Foreground Service:** Saat Driver `ONLINE` atau `ON_TRIP` dan membuka aplikasi navigasi eksternal atau meminimalkan aplikasi, pembaruan lokasi berkala (`EP-LOC-001`) memerlukan *Android Foreground Service* dengan notifikasi persisten yang jelas sesuai aturan Android. Aplikasi tidak boleh menjanjikan pembaruan *real-time* bila OS menghentikan proses karena penghemat baterai; backend menandai lokasi sebagai *stale* sesuai ambang `TD-37`.
 - **Izin Notifikasi (Android 13+):** Diminta secara kontekstual sebelum Driver pertama kali mengaktifkan `ONLINE` agar tawaran pesanan masuk (`EP-MTC-001`, `TD-18`) tidak terlewat.
 
@@ -1021,13 +1023,13 @@ Sesuai ketentuan bahwa dokumen desain tidak boleh mengarang endpoint baru, celah
 ## M. Batasan MVP
 
 Desain Aplikasi Driver wajib mematuhi seluruh pembatasan Fase 1:
-- **Hanya Layanan Ojek dan Mobil:** `SCR-DRV-006`, `008`, `009`, `013` hanya melayani **Ojek** (`MOTOR`) dan **Mobil** (`MOBIL`). Pengantaran makanan, pengiriman barang, belanja, pulsa, dan tiket **tidak dirender**.
+- **Empat layanan resmi:** Driver mempertahankan alur Ojek (`MOTOR`) dan Mobil (`MOBIL`); alur menerima/menyelesaikan pesanan Makanan dan Kirim ditambahkan secara konseptual. Penugasan, kendaraan Kirim, operasi merchant, tarif, dan fase rilis tetap TBD; jangan menampilkan penugasan yang belum didukung backend.
 - **Pembayaran Tunai dan Release Gate `TD-14` (`PRD_S:D-18`):**
   - Hanya metode **Tunai (`CASH`)** yang tampil. Pembayaran non-tunai, dompet/saldo Driver, dan payment gateway (Midtrans) **tidak aktif**.
   - Pada `SCR-DRV-012`, status `COMPLETED` tidak pernah mengubah `PaymentStatusChip` menjadi `Lunas` (`PAID`). Tombol konfirmasi terima uang tunai (`EP-PAY-002`) tetap berbentuk **placeholder nonaktif `TBD`** sebelum `TD-14` disetujui.
 - **Komisi dan Pendapatan Bersih Release Gate `TD-15` (`PRD_S:D-17`):**
   - `SCR-DRV-008` dan `SCR-DRV-015` dilarang menghitung atau menampilkan angka potongan komisi maupun pendapatan bersih final sebelum formula, pembulatan, dan aturan pembatalan disahkan pada `TD-15`. Selama `calculationRuleStatus == "PENDING_APPROVAL_TD_15"`, UI hanya menampilkan nilai bruto yang tersedia dan keterangan jujur menunggu penetapan aturan.
-- **Fitur Fase 2 yang Dinonaktifkan:** Tidak ada chat internal (`DP:D-04`), rating/ulasan (`PRD_S:FR-19`), promo/insentif (`DP:D-03`), pengajuan keluhan in-app Driver sebelum `TD-21` (`PRD_S:D-24`), ganti Driver/tujuan di tengah perjalanan (`TD-30`), atau tema gelap aktif (`DP:D-10`).
+- **Fitur gated/TBD:** chat internal (`DP:D-04`), rating/ulasan (`PRD_S:FR-19`), insentif Driver, pengajuan keluhan in-app sebelum keputusan `TD-21`, penggantian Driver/tujuan (`TD-30`), dan tema gelap tetap mengikuti gate masing-masing. Promo resmi Pelanggan/Admin menurut CR-001; insentif Driver tidak disamakan dengan Promo.
 
 ---
 
@@ -1035,14 +1037,14 @@ Desain Aplikasi Driver wajib mematuhi seluruh pembatasan Fase 1:
 
 | Screen | Fitur | FR PRD (`PRD_S:` / Sumber) | Acceptance Criteria (`PRD_S`) | Endpoint API (`API_SPECIFICATION.md`) | Data Database (`DATABASE.md`) |
 |---|---|---|---|---|---|
-| `SCR-DRV-001` | Splash & cek sesi | `PRD_S:§6.2.A` (`LP:FR-05`) | `AC-D11` *(turunan)* | `EP-AUTH-005`, `EP-DRV-002` | `user_sessions`, `users`, `drivers` |
-| `SCR-DRV-002` | Login & reset kata sandi | `PRD_S:§6.2.A` (`LP:FR-05`) | `AC-D11` *(turunan)* | `EP-AUTH-004`, `EP-AUTH-006`, `EP-AUTH-007` | `users`, `user_sessions`, `otp_challenges` |
+| `SCR-DRV-001` | Splash & cek sesi | `PRD_S:Â§6.2.A` (`LP:FR-05`) | `AC-D11` *(turunan)* | `EP-AUTH-005`, `EP-DRV-002` | `user_sessions`, `users`, `drivers` |
+| `SCR-DRV-002` | Login & reset kata sandi | `PRD_S:Â§6.2.A` (`LP:FR-05`) | `AC-D11` *(turunan)* | `EP-AUTH-004`, `EP-AUTH-006`, `EP-AUTH-007` | `users`, `user_sessions`, `otp_challenges` |
 | `SCR-DRV-003` | Registrasi akun Driver | `PRD_S:FR-02`, `FR-03` (`LP:FR-01`) | `AC-D01` | `EP-AUTH-001` | `users`, `otp_challenges` |
 | `SCR-DRV-004` | Verifikasi kode OTP | `PRD_S:FR-03` (`LP:FR-02`) | `AC-P02` *(mencakup Driver)* | `EP-AUTH-002`, `EP-AUTH-003` | `otp_challenges`, `users`, `user_sessions` |
 | `SCR-DRV-005` | Profil & unggah dokumen | `PRD_S:FR-02`, `FR-04` (`LP:FR-03`) | `AC-D01`, `AC-D02` | `EP-DRV-001`, `EP-DRV-002`, `EP-DRV-004`, `EP-DRV-005` | `drivers`, `driver_documents` |
-| `SCR-DRV-006` | Data & pilih kendaraan | `PRD_S:FR-02`, `FR-06`, `§6.2.B` (`LP:FR-03`) | `AC-D01`, `AC-D04`, `AC-P09` | `EP-PRC-001`, `EP-VEH-001`, `EP-VEH-002` | `vehicles`, `services`, `drivers` |
-| `SCR-DRV-007` | Status verifikasi mitra | `PRD_S:FR-05`, `§6.2.B` (`LP:FR-04`) | `AC-D03` | `EP-DRV-005`, `EP-AUTH-008` | `drivers`, `driver_documents` |
-| `SCR-DRV-008` | Beranda & Online/Offline | `PRD_S:FR-10`, `FR-13`, `FR-18`, `FR-24`, `§6.2.C` | `AC-D04`, `AC-I02`, `AC-I07` | `EP-DRV-002`, `EP-DRV-003`, `EP-VEH-002`, `EP-LOC-001`, `EP-MTC-001`, `EP-HST-001`, `EP-ERN-001`, `EP-NTF-001` | `drivers`, `vehicles`, `orders`, `driver_locations`, `order_offers`, `driver_earnings`, `notifications` |
+| `SCR-DRV-006` | Data & pilih kendaraan | `PRD_S:FR-02`, `FR-06`, `Â§6.2.B` (`LP:FR-03`) | `AC-D01`, `AC-D04`, `AC-P09` | `EP-PRC-001`, `EP-VEH-001`, `EP-VEH-002` | `vehicles`, `services`, `drivers` |
+| `SCR-DRV-007` | Status verifikasi mitra | `PRD_S:FR-05`, `Â§6.2.B` (`LP:FR-04`) | `AC-D03` | `EP-DRV-005`, `EP-AUTH-008` | `drivers`, `driver_documents` |
+| `SCR-DRV-008` | Beranda & Online/Offline | `PRD_S:FR-10`, `FR-13`, `FR-18`, `FR-24`, `Â§6.2.C` | `AC-D04`, `AC-I02`, `AC-I07` | `EP-DRV-002`, `EP-DRV-003`, `EP-VEH-002`, `EP-LOC-001`, `EP-MTC-001`, `EP-HST-001`, `EP-ERN-001`, `EP-NTF-001` | `drivers`, `vehicles`, `orders`, `driver_locations`, `order_offers`, `driver_earnings`, `notifications` |
 | `SCR-DRV-009` | Permintaan pesanan masuk | `PRD_S:FR-11`, `FR-12` (`LP:FR-11`, `FR-12`) | `AC-D05`, `AC-D06`, `AC-I07` | `EP-MTC-001`, `EP-MTC-002`, `EP-MTC-003` | `order_offers`, `orders`, `services`, `drivers` |
 | `SCR-DRV-010` | Menuju jemput & mulai trip | `PRD_S:FR-09`, `FR-13`, `FR-14` (`LP:FR-13`, `FR-14`) | `AC-D07`, `AC-P09`, `AC-P10`, `AC-I02` | `EP-HST-002`, `EP-LOC-001`, `EP-TRP-001`, `EP-CNC-001` | `orders`, `order_status_history`, `driver_locations`, `drivers` |
 | `SCR-DRV-011` | Perjalanan berlangsung & selesai | `PRD_S:FR-13`, `FR-14` (`LP:FR-13`, `FR-14`) | `AC-D07`, `AC-P10`, `AC-I02` | `EP-HST-002`, `EP-LOC-001`, `EP-TRP-001` | `orders`, `order_status_history`, `driver_locations`, `drivers` |
@@ -1050,7 +1052,7 @@ Desain Aplikasi Driver wajib mematuhi seluruh pembatasan Fase 1:
 | `SCR-DRV-013` | Riwayat pesanan | `PRD_S:FR-15` (`LP:FR-15`) | `AC-D08` | `EP-HST-001` | `orders`, `services`, `payments` |
 | `SCR-DRV-014` | Detail riwayat | `PRD_S:FR-15`, `FR-16` (`LP:FR-15`) | `AC-D08`, `AC-I03` | `EP-HST-002`, `EP-PAY-001` | `orders`, `services`, `vehicles`, `payments`, `order_status_history` |
 | `SCR-DRV-015` | Pendapatan Driver | `PRD_S:FR-18` (`LP:FR-18`) | `AC-D09` *(gated `TD-15`)* | `EP-ERN-001` | `driver_earnings`, `orders` |
-| `SCR-DRV-016` | Akun, profil & izin OS | `PRD_S:§6.2.A`, `§6.2.B` (`LP:FR-05`) | `AC-D03`, `AC-D11` | `EP-DRV-002`, `EP-AUTH-008` | `users`, `drivers`, `user_sessions` |
+| `SCR-DRV-016` | Akun, profil & izin OS | `PRD_S:Â§6.2.A`, `Â§6.2.B` (`LP:FR-05`) | `AC-D03`, `AC-D11` | `EP-DRV-002`, `EP-AUTH-008` | `users`, `drivers`, `user_sessions` |
 | `SCR-DRV-017` | Bantuan & keluhan kondisional | `PRD1:FR-010`, `PRD_S:FR-20` *(konflik `AC-P11`)* | `AC-P11` *(Bantuan)*; Keluhan Driver `TBD D-24` | `EP-SUP-001`, *(Gated `EP-SUP-002`)* | `support_configs`, *(Gated `complaints`)* |
 | `SCR-DRV-018` | Daftar notifikasi in-app | `PRD_S:FR-24` (`LP:FR-24`) | `AC-I07`, `AC-I02` | `EP-NTF-001`, `EP-NTF-002` | `notifications` |
 
@@ -1064,15 +1066,15 @@ Sesuai ketentuan proyek, konflik berikut **tidak diputuskan sepihak** dan dicata
 
 | No | Konflik / Inkonsistensi Sumber | Dampak pada Desain Aplikasi Driver | Status |
 |---|---|---|---|
-| 1 | **Informasi Pelanggan pada `EP-HST-002` vs `DP:D-04`:** `DesainPelanggan.md` (`DP:D-04`) mengizinkan opsi tombol telepon selama trip aktif, sedangkan skema JSON `EP-HST-002` di `API_SPECIFICATION.md` belum mencantumkan objek `customer` (nama tampilan/kontak) maupun nomor telepon terproteksi. | Tombol telepon Pelanggan pada `SCR-DRV-010` belum dapat diaktifkan dan harus ditandai `TBD` (`TD-22`) sambil menunggu penambahan `customer.displayName` / mekanisme kontak pada `EP-HST-002`. | **TBD (`TD-22`)** |
+| 1 | **Informasi Pelanggan pada `EP-HST-002` vs `DP:D-04`:** `DESIGN_PELANGGAN.md` (`DP:D-04`) mengizinkan opsi tombol telepon selama trip aktif, sedangkan skema JSON `EP-HST-002` di `API_SPECIFICATION.md` belum mencantumkan objek `customer` (nama tampilan/kontak) maupun nomor telepon terproteksi. | Tombol telepon Pelanggan pada `SCR-DRV-010` belum dapat diaktifkan dan harus ditandai `TBD` (`TD-22`) sambil menunggu penambahan `customer.displayName` / mekanisme kontak pada `EP-HST-002`. | **TBD (`TD-22`)** |
 | 2 | **Keluhan (`PRD_S:FR-20`) vs Bantuan (`AC-P11`, `PRD1:FR-010`):** `PRD_S:FR-20` memetakan keluhan ke `AC-P11` (yang sebenarnya menguji akses Bantuan), sedangkan `PRD_S:D-24` belum memutuskan apakah Driver dapat mengajukan keluhan in-app di MVP. | `SCR-DRV-017` memisahkan Bantuan (`EP-SUP-001`) yang aktif dari form pengajuan keluhan Driver (`EP-SUP-002`) yang tetap nonaktif. | **TBD (`TD-21`)** |
 | 3 | **Konfigurasi Bantuan `EP-SUP-001`:** Contoh payload `API_SPECIFICATION.md` menggunakan `configKey: "CUSTOMER_ACTIVE_ORDER_HELP"`. Belum ditegaskan apakah Driver berbagi saluran yang sama atau memakai key terpisah. | `SCR-DRV-017` mengonsumsi `EP-SUP-001` apa adanya dan menampilkan empty state jujur bila konfigurasi kosong (`isConfigured: false`). | **TBD (`TD-22`)** |
 | 4 | **Ketiadaan Endpoint Ubah Profil Driver & Pemilihan Kendaraan saat `OFFLINE`:** `API_SPECIFICATION.md` memiliki `PATCH /customers/me` (`EP-CUST-002`), tetapi tidak menyediakan `PATCH /drivers/me`; selain itu `vehicleId` hanya dikirim saat `EP-DRV-003` (`PATCH /drivers/me/availability`). | `SCR-DRV-016` bersifat baca-saja untuk data profil (`EP-DRV-002`), dan `SCR-DRV-006` menyimpan pilihan `vehicleId` secara lokal sampai dikirim ke `EP-DRV-003` saat mengaktifkan `ONLINE`. | **TBD (`TD-36`)** |
 | 5 | **STNK pada `EP-DRV-004` vs `EP-VEH-001` untuk Multi-Kendaraan:** `EP-DRV-004` mengunggah dokumen `STNK` tanpa field `vehicleId`, sedangkan `EP-VEH-001` juga meminta `stnkNumber` per kendaraan. | Pada `SCR-DRV-005` dan `SCR-DRV-006`, perlu kejelasan apakah 1 unggahan STNK mencukupi verifikasi awal atau setiap kendaraan tambahan memerlukan berkas STNK tersendiri. | **TBD (`TD-36`)** |
-| 6 | **Dark Mode Lebih Awal untuk Driver (`DP` Lampiran E vs `DP §0.4` / `PRD_S §4.2`):** Lampiran E `DesainPelanggan.md` menyarankan dark mode lebih awal untuk kenyamanan Driver di malam hari, sedangkan Fase 1 terkunci pada tema terang. | `DESIGN_DRIVER.md` tetap mengunci tema terang di Fase 1 dan menandai dark mode sebagai `TBD` agar tidak ada mode gelap yang gagal kontras (`R-34`). | **TBD (`TD-20` / `DP:D-10`)** |
-| 7 | **Target `NFR-02` dan Frekuensi Lokasi (`LP` vs `PRD_S` vs `DP`):** `LP:NFR-02` = update GPS 3–5 detik, `PRD_S:NFR-02` = 1.000 pengguna, dan `DP §19.9` = batas UI rebuild 1 Hz. | Aplikasi Driver memisahkan frekuensi kirim API (`EP-LOC-001`) dari batas render UI peta (1 Hz), sementara ambang stale dan background service mengikuti `TD-37`. | **TBD (`TD-33`, `TD-37`)** |
+| 6 | **Dark Mode Lebih Awal untuk Driver (`DP` Lampiran E vs `DP Â§0.4` / `PRD_S Â§4.2`):** Lampiran E `DESIGN_PELANGGAN.md` menyarankan dark mode lebih awal untuk kenyamanan Driver di malam hari, sedangkan Fase 1 terkunci pada tema terang. | `DESIGN_DRIVER.md` tetap mengunci tema terang di Fase 1 dan menandai dark mode sebagai `TBD` agar tidak ada mode gelap yang gagal kontras (`R-34`). | **TBD (`TD-20` / `DP:D-10`)** |
+| 7 | **Target `NFR-02` dan Frekuensi Lokasi (`LP` vs `PRD_S` vs `DP`):** `LP:NFR-02` = update GPS 3â€“5 detik, `PRD_S:NFR-02` = 1.000 pengguna, dan `DP Â§19.9` = batas UI rebuild 1 Hz. | Aplikasi Driver memisahkan frekuensi kirim API (`EP-LOC-001`) dari batas render UI peta (1 Hz), sementara ambang stale dan background service mengikuti `TD-37`. | **TBD (`TD-33`, `TD-37`)** |
 | 8 | **Ketiadaan Nomor FR Login/RBAC (`LP:FR-05`) di `PRD_S`:** `PRD_S` tidak memberi nomor FR khusus untuk login & manajemen sesi (hanya `AC-D11` sebagai catatan turunan). | `SCR-DRV-001`, `002`, dan `016` tetap mengacu pada `LP:FR-05` dan `PRD_S:AC-D11` sebagai kebutuhan wajib MVP. | **Terkonfirmasi via `TD-31` & `LP:FR-05`** |
-| 9 | **Skenario Laporan (`LP` #7 Ganti Driver, #10 Ubah Tujuan, `FR-06` Makanan/Barang, `FR-16/17` Midtrans, `NFR-09` iOS):** Tercantum di `Laporan Project.docx`, tetapi dibatasi/ditunda di arahan pemilik dan `PRD_S` MVP. | Seluruh fitur tersebut dikeluarkan penuh dari layar aktif MVP Aplikasi Driver (`SCR-DRV-006`..`012`). | **Nonaktif di MVP (`TD-20`, `TD-30`, `TD-34`)** |
+| 9 | Skenario Laporan lama | Superseded where it excludes Makanan/Kirim: CR-001 menetapkan empat layanan resmi; tarif, status, kendaraan dan fase layanan baru tetap TBD. Skenario lain mengikuti keputusan lama. |
 
 ### O.2 Daftar Keputusan `TBD` yang Memengaruhi Desain Driver
 
@@ -1080,7 +1082,7 @@ Sesuai ketentuan proyek, konflik berikut **tidak diputuskan sepihak** dan dicata
 |---|---|---|---|---|
 | **`TD-35` (`PRD_S:D-05`, `DP:D-07`, `D-11`)** | `SCR-DRV-001`, `002`, paket `design_system` | Nama aplikasi, logo final, dan ekstraksi paket `design_system` bersama Pelanggan dan Driver. | Desain memakai placeholder `[AppName]` dan `[LOGO]`; token harus disinkronkan manual antar proyek Flutter. | Tetapkan nama/logo resmi dan buat paket `design_system` bersama di `FrontEnd/`. |
 | **`TD-07` (`PRD_S:D-03`, `DP:D-05`)** | `SCR-DRV-008`, `010`, `011` (`AppMapView`) | Penyedia peta, rute, navigasi, serta syarat logo/atribusi peta. | Peta & rute hanya diuji via adapter/stub; posisi atribusi harus diverifikasi pada SDK terpilih. | Gunakan satu penyedia peta lintas Pelanggan, Driver, dan Admin di balik `AppMapView`. |
-| **`TD-08` dan `TD-09` (`PRD_S:D-07`, `D-08`)** | `SCR-DRV-002`, `003`, `004` | Identitas login wajib (no HP vs email), OTP wajib setiap login vs registrasi/reset saja, panjang OTP (4–6 digit), dan durasi sesi. | Tata letak field login/registrasi dan jumlah kotak `OtpField` belum terkunci final. | Kunci identitas login utama & aturan OTP, lalu gunakan form kondisional yang siap untuk keduanya. |
+| TD-08 dan TD-09 (PRD_S D-07/D-08) | SCR-DRV-002/003/004 | Policy konseptual identitas, OTP, password, dan sesi Owner-approved pada Revision 9. Residual terbuka: provider/konfigurasi dan keamanan produksi, storage sesi/password history, rate limit teknis, serta digit count OTP yang belum diputuskan Owner. | Screen scope tidak berarti runtime siap; digit count dan detail implementasi tetap belum final. | Pertahankan tampilan sebagai desain/gated; digit count OPEN/TBD sampai Owner memutuskan dan seluruh gate implementasi tetap berlaku. |
 | **`TD-36`** | `SCR-DRV-005`, `006`, `007`, `008` | Pemilihan kendaraan aktif untuk Driver multi-kendaraan, verifikasi per kendaraan, dan keterkaitan STNK per kendaraan. | Pemilihan `vehicleId` saat `OFFLINE` dan alur verifikasi kendaraan kedua belum terkunci. | Wajibkan 1 kendaraan aktif `APPROVED` cocok layanan sebelum `ONLINE`, dan evaluasi field `vehicleId` pada `EP-DRV-004`. |
 | **`TD-37` dan `TD-28` (`PRD_S:D-20`)** | `SCR-DRV-008`, `010`, `011`, `016` | Izin lokasi latar belakang, konfigurasi *foreground service*, ambang *stale*, dan penanganan saat GPS dimatikan ketika trip aktif. | Risiko OS mematikan update lokasi di background saat Driver membuka aplikasi peta eksternal. | Jalankan *foreground service* dengan notifikasi persisten saat `ONLINE`/`ON_TRIP` dan tampilkan `InfoStrip` jujur saat sinyal/izin bermasalah. |
 | **`TD-12` dan `TD-13` (`PRD_S:D-09`, `D-13`, `D-23`)** | `SCR-DRV-009`, `010`, `011` | Durasi `expiresAt`, alasan wajib tolak, status/tombol wajib `DRIVER_ARRIVED`, hak & biaya pembatalan Driver, serta batas ukuran file dokumen (`EP-DRV-004`). | Tombol `DRIVER_ARRIVED` dan `Batalkan pesanan` di `SCR-DRV-010` belum dapat dikunci sebagai perilaku final. | Baca countdown `expiresAt` langsung dari backend; aktifkan `DRIVER_ARRIVED` & pembatalan Driver hanya via flag setelah aturan sah. |
@@ -1089,7 +1091,7 @@ Sesuai ketentuan proyek, konflik berikut **tidak diputuskan sepihak** dan dicata
 | **`TD-15` (`PRD_S:D-17`) [Release Gate]** | `SCR-DRV-008`, `015` | Formula komisi perusahaan, pendapatan bersih Driver, pembulatan, dan dampak pembatalan. | `SCR-DRV-015` hanya menampilkan nilai bruto dan keterangan `PENDING_RULE`. | Larang perhitungan komisi di klien Flutter; tampilkan nilai `commissionAmount`/`netEarnings` hanya dari server. |
 | **`TD-21` (`PRD_S:D-24`) dan `TD-22` (`PRD_S:D-06`, `D-10`)** | `SCR-DRV-010`, `014`, `016`, `017` | Cakupan keluhan in-app Driver (`EP-SUP-002`), saluran Bantuan (`EP-SUP-001`), dan kontak telepon Pelanggan (`DP:D-04`). | Form keluhan Driver dan tombol telepon Pelanggan tetap nonaktif/tersembunyi sampai diputuskan. | Pisahkan Bantuan (`EP-SUP-001`) dari Keluhan (`EP-SUP-002`); lengkapi skema `EP-HST-002` bila tombol telepon disetujui. |
 | **`TD-18` (`PRD_S:D-19`)** | `SCR-DRV-009`, `016`, `018` | Penyedia push notification (mis. FCM), *full-screen intent* / suara tawaran masuk, dan pemetaan kanal per peristiwa. | Penawaran pesanan saat app diminimalkan bergantung pada mekanisme push/polling yang disepakati (`TD-06`). | Gunakan `SCR-DRV-018` in-app sebagai dasar dan tambahkan channel notifikasi prioritas Android 13+ setelah `TD-18` disetujui. |
-| **`TD-20` dan `DP:D-10`** | Seluruh aplikasi Driver | Dukungan tema gelap lebih awal bagi Driver dan versi minimum SDK Android (`minSdk`/`targetSdk`). | Fase 1 tetap terkunci pada tema terang hingga tema gelap diverifikasi kontrasnya (§26 `DP`). | Evaluasi akselerasi tema gelap pada tinjauan desain Driver dan kunci `minSdk` API 24. |
+| **`TD-20` dan `DP:D-10`** | Seluruh aplikasi Driver | Dukungan tema gelap lebih awal bagi Driver dan versi minimum SDK Android (`minSdk`/`targetSdk`). | Fase 1 tetap terkunci pada tema terang hingga tema gelap diverifikasi kontrasnya (Â§26 `DP`). | Evaluasi akselerasi tema gelap pada tinjauan desain Driver dan kunci `minSdk` API 24. |
 
 ---
 
@@ -1101,11 +1103,11 @@ Sesuai ketentuan proyek, konflik berikut **tidak diputuskan sepihak** dan dicata
 |---|---|---|---|
 | 1 | Semua screen memiliki dasar kebutuhan di `PRD_S`, `LP`, dan `TECHNICAL_PLAN.md` | **Lulus** | 18 screen (`SCR-DRV-001`..`018`) memetakan seluruh kebutuhan Driver dan seluruh 24 kandidat screen tercatat alasannya pada Bagian F & N. |
 | 2 | User flow tidak bertentangan dengan `PRD_S` dan *state machine* `TECHNICAL_PLAN.md` | **Lulus** | Alur mengikuti urutan `ACCEPTED` -> `DRIVER_EN_ROUTE` -> (`DRIVER_ARRIVED` TBD) -> `IN_TRIP` -> `COMPLETED`; tombol *back* kembali ke Beranda dan tidak membatalkan pesanan. |
-| 3 | Seluruh endpoint sesuai `API_SPECIFICATION.md` v0.1 tanpa endpoint karangan | **Lulus** | Hanya memakai endpoint resmi `EP-AUTH-*`, `EP-DRV-*`, `EP-VEH-*`, `EP-LOC-*`, `EP-PRC-001`, `EP-MTC-*`, `EP-TRP-001`, `EP-CNC-001`, `EP-PAY-*`, `EP-ERN-001`, `EP-HST-*`, `EP-NTF-*`, `EP-SUP-*`; celah dicatat di §J.2 sebagai usulan tanpa membuat endpoint liar. |
-| 4 | Seluruh data dan kolom sesuai `DATABASE.md` v0.1 | **Lulus** | Tidak ada penambahan tabel atau kolom database tanpa dasar. |
-| 5 | Design System konsisten dengan `DesainPelanggan.md` v3.3.0 | **Lulus** | Mewarisi seluruh token warna, tipografi Rubik, spacing 4 dp, radius, elevasi, dan rasio kontras AA; ekstensi tombol 56 dp & komponen baru ditandai `[Proposed Driver]`. |
+| 3 | Interaksi sesuai `API_SPECIFICATION.md` v0.2 tanpa endpoint karangan | **Lulus** | Endpoint lama dipertahankan; endpoint CR-001 hanya digunakan sebagai rancangan Proposed/gated sampai disahkan. |
+| 4 | Data/kolom terlacak ke `DATABASE.md` v0.2 | **Lulus** | Entitas/field Proposed tidak dianggap sebagai skema aktif atau migrasi. |
+| 5 | Design System konsisten dengan `DESIGN_PELANGGAN.md` v3.4.0 | **Lulus** | Mewarisi token warna, tipografi Rubik, spacing 4 dp, radius, elevasi, dan rasio kontras AA; ekstensi komponen ditandai `[Proposed Driver]`. |
 | 6 | Status perjalanan dan pembayaran konsisten serta terpisah (`COMPLETED` != `PAID`) | **Lulus** | `SCR-DRV-012` memisahkan status `COMPLETED` dari `PaymentStatusChip`; `EP-PAY-002` tetap placeholder nonaktif sampai `TD-14`. |
-| 7 | Tidak ada fitur di luar MVP yang diaktifkan | **Lulus** | Non-tunai, payment gateway, makanan, barang, promo, rating, chat, ganti tujuan/driver, dan fitur gated (`TD-14`, `TD-15`, `TD-21`) tidak diaktifkan. |
+| 7 | Fitur gated tidak diaktifkan tanpa keputusan | **Lulus** | Promo dikelola Pelanggan/Admin, bukan Driver. FOOD/DELIVERY resmi dalam scope produk tetapi fase dan operasi Driver TBD. Non-tunai, payment gateway, rating, chat, ganti tujuan/Driver tetap mengikuti keputusan/gate masing-masing (`TD-14`, `TD-15`, `TD-21`). |
 | 8 | Hak akses Driver sesuai aturan sistem | **Lulus** | Driver non-`APPROVED` dibatasi pada onboarding/verifikasi (`SCR-DRV-005`..`007`); data Pelanggan dan nomor dokumen terenkripsi diminimalkan. |
 
 ### P.2 Antislop Delivery Gate (Mode `DURING`)
@@ -1115,10 +1117,50 @@ Sesuai ketentuan proyek, konflik berikut **tidak diputuskan sepihak** dan dicata
   - `R-03`: Cakupan responsif 320 / 360 / 412 / >= 600 dp, safe area, `viewInsetsOf`, tanpa overflow horizontal, target sentuh >= 48 dp (56 dp untuk aksi jalan raya).
   - `R-17`, `R-18`, `R-23`, `R-36`, `R-38`: Tidak ada statistik palsu, testimoni, nama fiktif, atau klaim tak berbukti; seluruh wireframe memakai placeholder eksplisit (`[AppName]`, `[LOGO]`, `[Nama Driver]`, `[Nominal]`).
   - `R-24`, `R-26`: Seluruh tab & tombol mengarah ke screen/endpoint nyata atau ditandai nonaktif/gated `TBD`.
-  - `R-25`: Seluruh pasangan warna mengacu rasio WCAG AA terhitung pada `DesainPelanggan.md` §18.1 (`primary` 4,52:1, `text-primary` 16,48:1, `text-secondary` 5,78:1, `error` 4,98:1).
+  - `R-25`: Seluruh pasangan warna mengacu rasio WCAG AA terhitung pada `DESIGN_PELANGGAN.md` Â§18.1 (`primary` 4,52:1, `text-primary` 16,48:1, `text-secondary` 5,78:1, `error` 4,98:1).
   - `R-27`: Setiap screen berdata mendefinisikan Loading, Empty (bila berlaku), Error, dan Offline state beserta penyebab dan aksi pemulihan.
   - `R-32`, `R-39`: Urutan fokus, *live region* status, label semantik ikon/tombol, dan `MediaQuery.disableAnimations` terdokumentasi.
-  - `R-35`: Karena keluaran tahap ini berupa dokumen spesifikasi desain (tanpa kode Flutter sesuai Ketentuan §5.9), verifikasi build dan *click-through* aktual belum dapat dijalankan pada tahap ini dan wajib dijalankan saat fase implementasi Flutter.
+  - `R-35`: Karena keluaran tahap ini berupa dokumen spesifikasi desain (tanpa kode Flutter sesuai Ketentuan Â§5.9), verifikasi build dan *click-through* aktual belum dapat dijalankan pada tahap ini dan wajib dijalankan saat fase implementasi Flutter.
 - **Purpose-Gate, Liveliness, & Quality Locks:**
   - Dial `ENERGY 2 / RHYTHM 2 / MOTION 1` dan alasan satu baris (`R-31`) tercatat pada Bagian D.
   - Bebas dari gradien dekoratif acak, emoji dekoratif (`R-04`), glow berlebih (`R-13`), animasi loop berulang (`R-19`), dan buzzword generik (`R-16`).
+
+## CR-001 ? Tambahan Operasional Makanan, Kirim, dan Promo (6 Desember 2026)
+
+**Versi dokumen: 0.3.** ID screen SCR-DRV-001..018 tetap dipertahankan. Kode layanan kanonis: OJEK, MOBIL, FOOD, DELIVERY. Fase rilis belum ditetapkan.
+
+### Cakupan Driver
+
+- Aplikasi Driver tetap satu aplikasi Flutter. Driver menerima pekerjaan sesuai assignment server; aplikasi Merchant tidak diasumsikan.
+- Ojek/Mobil mempertahankan proses kendaraan dan perjalanan yang telah ditentukan.
+- Makanan menambahkan informasi merchant, item, jumlah, alamat antar dan instruksi operasional hanya dari data pesanan server. Cara merchant menerima/menolak, menyiapkan dan menyerahkan pesanan serta berkomunikasi dengan Driver TBD.
+- Kirim menambahkan pickup/dropoff dan ringkasan barang dari data pesanan. Jenis kendaraan, kategori/ukuran/berat barang, verifikasi pengirim/penerima, bukti serah terima, dan larangan barang TBD.
+- Promo tidak dikelola Driver. Nilai pesanan dan diskon hanya dibaca dari server; Driver tidak mengubahnya.
+
+### Incoming offer dan pekerjaan aktif
+
+SCR-DRV-009 menampilkan badge empat layanan. Untuk FOOD, tampilkan merchant/alamat pickup, ringkasan item dan tujuan bila backend mengirimnya. Untuk DELIVERY, tampilkan pickup/dropoff dan deskripsi kiriman yang diizinkan. Timer, biaya, status dan tindakan hanya mengikuti response backend. Jangan membuka identitas/kontak Pelanggan sebelum aturan privasi mengizinkan.
+
+SCR-DRV-010..012 mempertahankan alur Ojek/Mobil. Transisi khusus FOOD/DELIVERY tidak boleh disamakan dengan perjalanan penumpang sebelum PRD menetapkan state machine. UI memakai status backend dan hanya menampilkan tindakan bila server mengizinkan transisi.
+
+### Kendaraan dan matching
+
+Eligibility selalu diverifikasi backend. Ojek ke MOTOR dan Mobil ke MOBIL dipertahankan. Kendaraan/kemampuan DELIVERY TBD. Penugasan FOOD mengikuti backend; jenis kendaraan dan jarak kelayakan tidak diasumsikan. Klien tidak memaksakan kendaraan.
+
+### Riwayat, notifikasi, dan laporan
+
+Riwayat menerima empat kode layanan. Total, komisi dan pendapatan hanya data server; formula komisi tetap TBD. Notifikasi menyebut jenis layanan dan tindakan berikutnya tanpa mengarang waktu/status. Empty/error/offline state tidak mengubah status order.
+
+### Acceptance dan gate
+
+- AC-D12: offer Makanan menampilkan ringkasan order dari backend; terima/tolak lewat aksi berizin.
+- AC-D13: offer Kirim menampilkan detail yang diizinkan; matching memvalidasi kapabilitas sebelum assignment.
+- State machine dan tindakan baru tetap gated oleh keputusan CR-001 yang relevan.
+
+## Riwayat Revisi
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.3 | 6 Desember 2026 | Menambahkan layanan resmi Makanan/Kirim, informasi tugas Driver dan gate operasional; keputusan kendaraan/merchant TBD. |
+
+

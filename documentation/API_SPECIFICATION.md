@@ -5,18 +5,18 @@
 | Atribut | Keterangan |
 |---|---|
 | **Nama Proyek** | Sistem Transportasi Online |
-| **Versi Dokumen** | 0.1 (Draft Awal) |
-| **Tanggal Revisi** | 4 Desember 2026 |
+| **Versi Dokumen** | 0.2 (CR-001) |
+| **Tanggal Revisi** | 6 Desember 2026 |
 | **Status** | **Draft untuk Ditinjau** *(bukan kontrak final dan belum siap produksi; implementasi endpoint yang bergantung pada `TBD` / Release Gate dilarang diaktifkan sebelum persetujuan resmi)* |
 | **Tujuan** | Menetapkan kontrak komunikasi REST API berbasis JSON antara empat aplikasi klien (Pelanggan, Driver, Admin, Manajer) dengan satu backend terpusat (Node.js + Express.js + MySQL) secara konsisten, aman, dan terlacak terhadap kebutuhan produk serta skema database. |
 
 ### Dokumen Referensi & Hierarki Prioritas
 
-1. **`documentation/TECHNICAL_PLAN.md` (v0.8, 4 Desember 2026)** — acuan utama arsitektur sistem, pembagian modul backend, konvensi REST API (`/api/v1` `Proposed`), *permission matrix*, *state machine*, dan register keputusan `TD-01`…`TD-37`.
-2. **`documentation/DATABASE.md` (v0.1, 4 Desember 2026)** — acuan struktur 19 tabel (12 inti + 7 `Proposed`), tipe data, relasi, *constraint*, indeks, dan aturan bisnis basis data.
-3. **`documentation/PRD_SistemTransportasiOnline.md` (v1.1.4, 3 Desember 2026, namespace `PRD_S:`)** — baseline acceptance produk (`TD-31`), kebutuhan fungsional (`PRD_S:FR-01`…`FR-24`), kebutuhan nonfungsional (`PRD_S:NFR-01`…`NFR-13`), Acceptance Criteria (`AC-P*`, `AC-D*`, `AC-A*`, `AC-M*`, `AC-I*`), serta register keputusan `PRD_S:D-01`…`D-25`.
+1. **`documentation/TECHNICAL_PLAN.md` (v0.9, 6 Desember 2026)** — acuan rancangan arsitektur, modul, permission, state machine dan register keputusan `TD-01`…`TD-37`; status Proposed/TBD tetap berlaku.
+2. **`documentation/DATABASE.md` (v0.2, 6 Desember 2026)** — acuan rancangan skema, relasi, constraint, indeks serta entitas Proposed/TBD.
+3. **`documentation/PRD_SistemTransportasiOnline.md` (v1.2.0, 6 Desember 2026, namespace `PRD_S:`)** — baseline acceptance kerja, requirement `FR-01`…`FR-31`, NFR, acceptance criteria serta register keputusan. Statusnya tetap draft.
 4. **`documentation/Laporan Project.docx` (12 November 2026, namespace `LP:`)** — referensi sumber kebutuhan (`LP:FR-01`…`FR-24`, `LP:NFR-01`…`NFR-13`), skenario alternatif, dan arsitektur tiga lapis.
-5. **Referensi sekunder kontekstual:** `documentation/DesainPelanggan.md` (v3.3.0, `DP:`) dan `PRD.md` (v1.0, `PRD1:`) hanya sejauh dirujuk dalam `TECHNICAL_PLAN.md` (mis. `PRD1:FR-010` Bantuan, `DP §24.7` pemisahan tab Pesanan vs Transaksi).
+5. **Referensi sekunder kontekstual:** `documentation/DESIGN_PELANGGAN.md` (v3.4.0, `DP:`) dan `PRD.md` (v1.0, `PRD1:`) hanya sejauh artefak tersedia dan dirujuk dalam `TECHNICAL_PLAN.md`.
 
 > **Konvensi Namespace ID:** Seluruh referensi kebutuhan menggunakan prefiks sumber (`PRD_S:`, `LP:`, `PRD1:`, `DP:`, `TD-`) untuk mencegah tabrakan penomoran antar-dokumen.
 
@@ -26,7 +26,7 @@
 
 Dokumen `API_SPECIFICATION.md` berfungsi sebagai kontrak antarmuka teknis antara empat aplikasi klien dengan satu backend terpusat:
 
-1. **Aplikasi Pelanggan (Flutter Android)** — pemesanan Ojek & Mobil, estimasi tarif, pelacakan Driver, pembayaran Tunai, riwayat, dan Bantuan.
+1. **Aplikasi Pelanggan (Flutter Android)** — katalog Ojek, Mobil, Makanan dan Kirim; pemesanan sesuai layanan yang tersedia; Promo, riwayat dan Bantuan.
 2. **Aplikasi Driver (Flutter Android)** — registrasi/dokumen, status Online/Offline, penerimaan/penolakan order, pembaruan lokasi GPS & status perjalanan, serta ringkasan pendapatan.
 3. **Website Admin (React Web)** — verifikasi dokumen Driver, pemantauan pesanan/pembayaran, pengelolaan layanan/tarif sesuai izin, dan tindak lanjut keluhan.
 4. **Website Manajer (React Web)** — dashboard KPI, analisis tren, dan laporan manajemen (*read-only* secara default).
@@ -34,7 +34,9 @@ Dokumen `API_SPECIFICATION.md` berfungsi sebagai kontrak antarmuka teknis antara
 Hubungan dokumen ini dengan dokumen lain:
 - Menurunkan arsitektur, endpoint awal, konvensi *envelope*, dan aturan keamanan dari **`TECHNICAL_PLAN.md`**.
 - Mengikat seluruh *payload* input/output ke nama tabel, kolom, *constraint*, dan status yang sah pada **`DATABASE.md`** tanpa menambah tabel secara diam-diam.
-- Memastikan setiap endpoint memiliki dasar kebutuhan **`PRD_SistemTransportasiOnline.md`** / **`Laporan Project.docx`** dan menjaga fitur non-MVP (makanan, pengiriman barang, payment gateway/non-tunai, promo, rating) serta gate `TBD` tetap tidak aktif hingga disetujui.
+- Memastikan setiap endpoint terlacak ke PRD dan sumbernya. Scope produk mencakup empat layanan dan Promo. Kontrak endpoint Ojek/Mobil yang masih relevan dipertahankan; layanan Makanan/Kirim dan Promo memakai rancangan CR-001 berstatus Proposed/Blocked sampai gate terkait disahkan. Payment gateway dan rating tetap tunduk pada keputusan lama.
+
+> **Status contoh payload:** Seluruh nilai pada request/response contoh di dokumen ini adalah ilustrasi skema, bukan data pengguna/transaksi produksi, bukti endpoint berjalan, atau fixture yang disetujui. Jangan menyalin angka, nama, ID, atau timestamp contoh sebagai hasil nyata. Data demo/test harus diberi label dan dipisahkan dari data produksi.
 
 ---
 
@@ -87,22 +89,30 @@ Standar berikut mengacu pada konvensi **`TECHNICAL_PLAN.md` §8.1 (`TD-05`)** da
 
 ### E.1 Alur Autentikasi (`LP:FR-01, 02, 05`, `PRD_S:FR-01..03`, `TD-08`, `TD-09`)
 
+> **Policy konseptual Owner-approved — Revision 9:** Registrasi publik hanya untuk Customer dan Driver, dengan nomor HP serta email wajib diisi. Registrasi selesai setelah salah satu identitas diverifikasi; login menerima nomor HP atau email yang sudah terverifikasi. Keempat role (Customer, Driver, Admin, Manager) menggunakan password + OTP. OTP hanya dikirim ke identitas yang sudah terverifikasi dan tersedia. Kanal konseptual SMS, WhatsApp, dan email; simulasi lokal untuk development; multi-provider primary/fallback per kanal; failover hanya pada kanal yang sama; tidak ada perpindahan kanal otomatis tanpa pilihan pengguna; status pengiriman berdasarkan konfirmasi provider. Parameter OTP: berlaku 5 menit, maksimal 5 percobaan, sekali pakai, OTP baru membatalkan OTP lama untuk proses yang sama, resend cooldown 60 detik, batas 5 permintaan/jam dan 10/24 jam per identitas dengan pembatasan tambahan per akun/sumber. OTP wajib disimpan sebagai hash aman, tidak plaintext dan tidak dicatat di application log.
+>
+> Password minimum 8 karakter, mendukung huruf besar/kecil, angka, simbol tanpa mewajibkan semuanya; password umum ditolak, lima password terakhir tidak boleh dipakai ulang, Argon2id dipilih konseptual, dan tidak ada rotasi berkala wajib. Perubahan/reset password memakai OTP dan mencabut semua sesi aktif. Sesi: idle 30 menit, umur maksimum 7 hari; batas perangkat Customer 3 dan role lainnya 1; tidak ada pencabutan perangkat lama otomatis, pengguna memilih sesi lama. Lima kegagalan password berurutan membatasi login 15 menit. Penghapusan akun memakai password+OTP dengan masa review 30 hari dan pembatalan selama masa review; pemulihan memerlukan pemeriksaan identitas tambahan. Admin tidak dapat melihat password/OTP dan tindakan sensitif wajib beralasan serta diaudit. Manager Read-Only, tanpa mutasi akun atau akses OTP.
+>
+> OTP ulang juga wajib untuk perubahan identitas, perubahan password, penghapusan akun, pencabutan seluruh sesi, dan pemulihan; berlaku 5 menit, maksimal 5 percobaan, sekali pakai. Pemulihan yang disetujui mencabut seluruh sesi lama dan mewajibkan password baru serta verifikasi ulang. Pengguna dapat mencabut sesi lain dan memilih sesi yang dihentikan. Login dari perangkat baru dan perubahan password memicu notifikasi keamanan; riwayat login dibatasi kepada pemilik akun/pihak berwenang. Rincian lokasi perkiraan, retensi, permission, kanal notifikasi, dan mekanisme recovery bila semua kontak tidak tersedia tetap OPEN/TBD sesuai TD-28/19/29/18.
+>
+> OTP wajib pada setiap login baru, login dari perangkat/sesi baru dan tindakan sensitif; sesi aktif yang belum dicabut tidak meminta OTP berulang. Riwayat password hanya dipakai untuk validasi dan tidak dapat dilihat pengguna/Admin. Riwayat login mencakup waktu, jenis perangkat, aplikasi/browser, status dan lokasi perkiraan hanya bila tersedia serta diizinkan. Deteksi pola akses tidak biasa dapat membatasi login sementara; detail implementasi tetap TBD.
+>
+> **Pemisahan status:** ketentuan di atas adalah policy konseptual, bukan kontrak endpoint yang telah diimplementasikan. Detail access/refresh token, session storage, password-history storage, rate-limit implementation, hash OTP/callback validation, provider, biaya/kontrak, legal/privacy/consent, konfigurasi dan keamanan produksi tetap OPEN/TBD. Nilai token contoh seperti `expiresInSeconds: 900` adalah placeholder, bukan keputusan lifetime token. Schema `users`/`otp_challenges`/`user_sessions` tetap Proposed/Gated TD-16/17; TD-08/09 tetap implementation gates BLOCKED. Tidak ada provider atau autentikasi aktif.
+
 1. **Registrasi (`EP-AUTH-001`):**
    - Publik tanpa sesi, **hanya** mengizinkan pembuatan akun `customer` atau `driver`. Permintaan dengan `role = "admin"` atau `"manager"` wajib ditolak eksplisit (`403` / `422`).
    - Akun baru disimpan di `users` dengan `status_akun = 'PENDING_OTP'` dan memicu pembuatan baris di `otp_challenges` (`purpose = 'REGISTRATION'`).
    - Untuk Driver, setelah akun dasar terbuat dan terverifikasi, Driver melengkapi profil `drivers` melalui `EP-DRV-001`, mendaftarkan kendaraan (`EP-VEH-001`), dan mengunggah dokumen (`EP-DRV-004`).
 2. **Verifikasi OTP (`EP-AUTH-002`, `EP-AUTH-003`):**
    - Kode OTP diverifikasi terhadap `otp_challenges.otp_hash` dengan pengecekan `expires_at`, `attempt_count < max_attempts`, dan `resend_available_at`.
-   - **Bagian `TBD` (`PRD_S:D-07`, `TD-08`):** Jenis identitas utama (no HP vs email), kanal pengiriman (SMS/lainnya), apakah OTP juga wajib di setiap login atau hanya saat registrasi & reset, serta masa berlaku/batas percobaan belum dikunci.
+   - **Policy konseptual sudah ditetapkan:** kedua identitas wajib saat registrasi, verifikasi salah satunya menyelesaikan registrasi, dan OTP/login mengikuti aturan Owner di atas. Provider aktual, kredensial, kontrak, callback validation, keamanan produksi, dan integrasi tetap OPEN/TBD serta tidak aktif.
 3. **Login (`EP-AUTH-004`) & Sesi Token (`EP-AUTH-005`, `TD-09`):**
-   - Memeriksa identitas, status akun (`ACTIVE`), dan `password_hash` (Argon2id/bcrypt) apabila login berbasis password digunakan.
+   - Rancangan policy memeriksa identitas terverifikasi, status akun (`ACTIVE`), password yang diverifikasi dengan Argon2id, dan OTP untuk seluruh empat role. Ini belum menjadi kontrak implementasi atau endpoint aktif.
    - **Lockout gagal berulang (`LP:FR-05` Alt #3):** Pembatasan percobaan gagal mengembalikan `429 Too Many Requests` (catatan: mekanisme penyimpanan counter lockout — Redis/rate-limiter store vs penambahan kolom di `users` — tercatat sebagai poin revisi `DATABASE.md` pada §P/§M).
-   - **Strategi Token (`Proposed`, `TD-09`):**
-     - **Access Token (JWT):** berumur pendek *(usulan teknis: 15–30 menit, durasi final menunggu `PRD_S:D-08`)*, membawa klaim `sub` (`user.id`), `role`, `sid` (`session.id`), `iat`, `exp`. Tidak menyimpan PII sensitif di payload JWT.
-     - **Refresh Token:** token acak kriptografis berumur lebih panjang *(durasi final menunggu `PRD_S:D-08`)*, hash-nya disimpan di `user_sessions.refresh_token_hash`, dan **wajib dirotasi** setiap kali `EP-AUTH-005` dipanggil.
+   - **Kebijakan sesi konseptual (TD-09):** idle timeout 30 menit dan umur maksimum sesi 7 hari. Angka ini adalah batas sesi, bukan lifetime access token. Format token, durasi access/refresh token, rotasi, cookie/bearer, dan storage tetap OPEN/TBD sebagai rancangan teknis; sketsa sebelumnya tidak disetujui sebagai kontrak.
 4. **Logout (`EP-AUTH-008`) & Reset Kata Sandi (`EP-AUTH-006`, `EP-AUTH-007`):**
    - Logout menandai `user_sessions.revoked_at = NOW(3)`.
-   - Konfirmasi reset kata sandi memperbarui `users.password_hash` dan mencabut seluruh sesi aktif pengguna pada `user_sessions`.
+   - Policy konseptual mensyaratkan OTP untuk reset/perubahan password, pencabutan seluruh sesi aktif, serta notifikasi keamanan. Endpoint dan alurnya belum aktif; prosedur pemulihan dan penyimpanan teknis masih gated.
 5. **Penanganan Token Kedaluwarsa:**
    - Access token kedaluwarsa mengembalikan `401 Unauthorized` (`TOKEN_EXPIRED`). Klien memanggil `EP-AUTH-005` menggunakan refresh token; jika refresh token juga kedaluwarsa atau sudah dicabut (`revoked_at IS NOT NULL`), klien wajib mengarahkan pengguna ke layar Masuk tanpa menghapus order aktif yang sedang berjalan di backend (`DP §24.6`).
 6. **Penyimpanan Token di Aplikasi Klien (`TECHNICAL_PLAN.md` §9):**
@@ -129,7 +139,7 @@ Pengelompokan modul mengikuti kebutuhan sumber pada `TECHNICAL_PLAN.md` §8.2, `
 
 | No | Kode Modul | Nama Modul | Jumlah Endpoint | Status Cakupan MVP |
 |---|---|---|---|---|
-| 1 | `AUTH` | Authentication dan Account | 8 | Aktif MVP *(detail OTP & sesi menunggu `TD-08`, `TD-09`)* |
+| 1 | `AUTH` | Authentication dan Account | 8 | Kebutuhan produk MVP; runtime autentikasi belum aktif. Policy konseptual TD-08/09 disetujui, sementara provider, schema, endpoint dan gate implementasi tetap BLOCKED |
 | 2 | `CUST` | Profil Pelanggan | 2 | Aktif sebagian *(`PATCH` menunggu `PRD_S:D-11`)* |
 | 3 | `DRV` | Profil Driver *(termasuk Dokumen & Verifikasi Driver)* | 5 | Aktif MVP |
 | 4 | `VEH` | Kendaraan Driver | 2 | Aktif MVP *(aturan kendaraan aktif menunggu `TD-36`)* |
@@ -147,10 +157,27 @@ Pengelompokan modul mengikuti kebutuhan sumber pada `TECHNICAL_PLAN.md` §8.2, `
 | 16 | `ADM-DSH` | Dashboard Admin *(Operasional & Monitoring)* | 4 | Aktif Fase 1C sesuai permission `TD-29` |
 | 17 | `ADM-MGT` | Manajemen Data oleh Admin | 9 | Sebagian gated `TD-29`, `TD-11`; `activity-flags` **Nonaktif `TD-32`** |
 | 18 | `MGR-DSH` | Dashboard Manajer | 1 | Read-only Fase 1D; KPI/komisi gated `TD-23`, `TD-15` |
-| 19 | `MGR-RPT` | Laporan Manajemen | 2 | `reports/{type}` Read-only gated `TD-23`; `export` **Nonaktif `TD-10`/`TD-29`** |
-| **Total** | | **19 Modul** | **54 Endpoint** | |
+| 19 | `MGR-RPT` | Laporan Manajemen | 2 | `reports/{type}` read-only gated `TD-23`; ekspor CSV kebijakan bersyarat, belum aktif tanpa sumber/data dan permission (`MANAGER_CSV_EXPORT_POLICY.md`, `TD-10`/`TD-29`) |
+| **Baseline lama** | | **19 Modul** | **54 Endpoint** | Inventaris ini menghitung kontrak lama; endpoint rancangan CR-001 dicantumkan dalam matriks terpadu berikut dan Bagian P. Angka 54 bukan jumlah endpoint total dokumen. |
 
-> **Catatan Ruang Lingkup:** Modul/endpoint untuk layanan makanan, pengiriman barang, pembayaran non-tunai/Midtrans, promo/voucher, dan rating/ulasan **tidak dibuat** pada spesifikasi MVP ini sesuai batasan produk.
+> **Status Cakupan:** Empat layanan OJEK, MOBIL, FOOD dan DELIVERY serta Promo adalah scope resmi produk. Bagian P melengkapi katalog endpoint lama. Kontrak lama tetap berlaku untuk Ojek/Mobil dan proses bersama selama tidak bertentangan dengan aturan terpadu Bagian P. Operasi dan endpoint baru Proposed/Blocked sampai TBD terkait disahkan. Pembayaran non-tunai/Midtrans dan rating/ulasan tetap mengikuti gate lama.
+
+### Matriks Kontrak API Terpadu CR-001
+
+Matriks ini adalah indeks normatif gabungan. Detail request/response, validasi, status, authorization dan payload endpoint lama terdapat di Bagian G; endpoint rancangan baru terdapat di Bagian P. Endpoint kompatibel dipertahankan. Jika asumsi umum Bagian G berbeda dengan aturan khusus layanan pada matriks/Bagian P, gunakan aturan khusus berikut.
+
+| Alur | OJEK/MOBIL (kontrak lama) | FOOD/DELIVERY (rancangan CR-001) | Aktor dan gate |
+|---|---|---|---|
+| Katalog | `EP-PRC-001 GET /services` | Kode termasuk katalog resmi yang sama | Pelanggan/Driver; availability dari backend; kode resmi tidak menyiratkan rilis |
+| Quote | `EP-PRC-002 POST /pricing/estimates` | Quote fields dan tarif khusus belum ditetapkan | Pelanggan; blocked sampai `CR001-TBD-02/-08/-10` |
+| Katalog Makanan | — | `EP-CAT-001/002 GET /catalog/food/...` | Pelanggan; merchant/menu Proposed, operasi TBD-01 |
+| Buat order | `EP-ORD-001 POST /orders`, Tunai sesuai keputusan lama | `EP-FOD-001 POST /orders/food`; `EP-DEL-001 POST /orders/deliveries` | Pelanggan; idempotensi wajib; quote/payment/rules harus siap |
+| Matching/status | `EP-MTC-*`, `EP-TRP-001` dengan state machine lama | Reuse proses bersama setelah mapping capability dan state khusus disahkan | Driver assigned/Backend; gates TBD-03/-11 |
+| Pembayaran | `EP-PAY-*`; `COMPLETED` tidak sama dengan `PAID`; Tunai Ojek/Mobil | Payment method/lifecycle TBD | Ownership lama; `TD-14`, `CR001-TBD-08` |
+| Promo | Tidak melalui body legacy `EP-ORD-001` | `EP-PRO-*`, `EP-ADM-PRO-*` | Pelanggan/Admin sesuai permission; rules/reservation TBD-07/-08 |
+| Riwayat/admin/laporan | Endpoint existing | Filter menerima empat service code; data baru hanya jika kontrak/skema siap | Hak akses/ownership lama; Manajer read-only |
+
+Status order tetap terpisah dari status payment. Error mengikuti envelope Bagian I: `422 RULES_NOT_CONFIGURED`/`PRICE_NOT_AVAILABLE` untuk rule atau quote yang belum tersedia, `403` untuk role/permission/ownership, `404` untuk resource yang tidak dapat diakses, `409` untuk idempotency/state/concurrency. Kontrak CR-001 belum mengesahkan transisi status baru.
 
 ---
 
@@ -188,7 +215,7 @@ Pengelompokan modul mengikuti kebutuhan sumber pada `TECHNICAL_PLAN.md` §8.2, `
   "role": "customer"
 }
 ```
-*(Catatan `TD-08` / `PRD_S:D-07`: kewajiban `phone` vs `email` dan `password` menyesuaikan keputusan identitas & mekanisme OTP-only vs password).*
+*(Catatan: policy konseptual Revision 9 mewajibkan phone, email, dan password; registrasi selesai setelah verifikasi salah satu identitas. Contoh body ini belum merupakan kontrak final.)*
 
 **Response Sukses (`201 Created`)**
 ```json
@@ -230,7 +257,7 @@ Pengelompokan modul mengikuti kebutuhan sumber pada `TECHNICAL_PLAN.md` §8.2, `
 ```
 Kode error lain: `409 Conflict` (`IDENTITY_ALREADY_REGISTERED` — pesan aman tanpa membocorkan informasi berlebih bila kebijakan anti-enumerasi dipilih), `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`), `503 Service Unavailable` (`OTP_PROVIDER_UNAVAILABLE`).
 
-**Validasi:** `name` wajib (2–120 karakter); `phone` format E.164 valid atau `email` format email valid sesuai `TD-08`; `password` minimal kebijakan keamanan bila wajib; `gender` opsional (`"L"` atau `"P"`); `role` wajib `"customer"` atau `"driver"`.
+**Validasi policy konseptual:** registrasi wajib memuat `phone`, `email`, dan password; registrasi selesai setelah salah satu identitas terverifikasi, sementara identitas lain tetap belum terverifikasi. Registrasi publik hanya role `customer`/`driver`. Skema payload dan endpoint tetap draft/gated, tidak aktif.
 **Hak Akses:** Publik tanpa autentikasi; tolak `admin`/`manager` (`403` / `422`).
 **Tabel Database Terlibat:** `users` (INSERT), `otp_challenges` (INSERT).
 **Referensi Kebutuhan:** `PRD_S:FR-01`, `PRD_S:FR-02`, `PRD_S:FR-03`, `PRD_S:AC-P01`, `PRD_S:AC-D01`, `LP:FR-01`, `LP:FR-02`.
@@ -248,7 +275,7 @@ Kode error lain: `409 Conflict` (`IDENTITY_ALREADY_REGISTERED` — pesan aman ta
 | Authentication | Tidak diperlukan *(pra-sesi)* |
 | Authorization | Pemilik `challengeId` |
 
-**Deskripsi:** Memvalidasi kode OTP pada `otp_challenges`. Untuk `purpose = "REGISTRATION"`, mengaktifkan `users.status_akun = 'ACTIVE'`. Untuk `LOGIN` (bila OTP login disetujui `TD-08`), menerbitkan pasangan token sesi.
+**Deskripsi policy:** OTP memverifikasi identitas registrasi atau langkah autentikasi yang diwajibkan Revision 9. Untuk registrasi, verifikasi salah satu identitas menyelesaikan registrasi dan identitas lain tetap belum terverifikasi. Rancangan penerbitan token bukan kontrak implementasi; endpoint masih gated.
 
 **Request Headers:** `Content-Type: application/json`
 
@@ -378,7 +405,7 @@ Kode error lain: `422 Unprocessable Entity` (`CHALLENGE_NOT_ELIGIBLE`), `429 Too
 | Authentication | Tidak diperlukan |
 | Authorization | Publik (akun aktif seluruh peran yang sah) |
 
-**Deskripsi:** Mengautentikasi pengguna ke aplikasi masing-masing (`customer`, `driver`, `admin`, `manager`) dan membuat sesi pada `user_sessions`. *(Catatan: apakah login Pelanggan/Driver memakai password atau OTP-only menunggu `TD-08` / `PRD_S:D-07`).*
+**Deskripsi policy:** autentikasi keempat role menggunakan password + OTP dan nomor HP/email yang sudah terverifikasi sebagai identitas login. Rancangan endpoint dan penyimpanan sesi belum disetujui/aktif; Admin/Manager dibuat melalui provisioning resmi, bukan registrasi publik.
 
 **Request Headers:** `Content-Type: application/json`
 
@@ -413,6 +440,7 @@ Kode error lain: `422 Unprocessable Entity` (`CHALLENGE_NOT_ELIGIBLE`), `429 Too
   }
 }
 ```
+Nilai contoh `expiresInSeconds` adalah placeholder dari sketsa lama, bukan keputusan lifetime access token. Revision 9 hanya menetapkan idle timeout 30 menit dan umur maksimum sesi 7 hari; keduanya tidak menetapkan durasi access/refresh token.
 
 **Response Error**
 ```json
@@ -875,7 +903,7 @@ Kode error lain: `401 Unauthorized` (`SESSION_REVOKED`, `SESSION_EXPIRED`), `403
   }
 }
 ```
-*(Catatan: `rating_rata_rata` tidak dikembalikan/bernilai `null` karena fitur rating nonaktif di MVP — `PRD_S:FR-19`).*
+*(Catatan: ringkasan rating bersifat opsional; bila belum tersedia, nilai dapat null. Rating tidak diwajibkan dan belum ada endpoint aktif; lihat Addendum Final Requirement Lock.)*
 
 **Response Error:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (`DRIVER_PROFILE_NOT_FOUND`).
 
@@ -938,7 +966,7 @@ Kode error lain: `401 Unauthorized` (`SESSION_REVOKED`, `SESSION_EXPIRED`), `403
 ```
 Kode error lain: `403 Forbidden` (`DRIVER_NOT_APPROVED`, `VEHICLE_NOT_APPROVED`), `409 Conflict` (`DRIVER_HAS_ACTIVE_ORDER`), `422 Unprocessable Entity` (`VEHICLE_REQUIRED`, `VEHICLE_OWNERSHIP_INVALID`).
 
-**Validasi:** `availabilityStatus` hanya `"ONLINE"` atau `"OFFLINE"` (status `"ON_TRIP"` hanya boleh diatur backend); wajib `drivers.status_verifikasi = 'APPROVED'`; tidak ada `orders` aktif milik Driver tersebut; bila menjadi `ONLINE`, `vehicleId` wajib milik Driver, layanan aktif (`OJEK`/`MOBIL`), dan lolos status verifikasi kendaraan (`TD-36`).
+**Validasi:** `availabilityStatus` hanya `"ONLINE"` atau `"OFFLINE"` (`"ON_TRIP"` hanya diatur backend); Driver harus `APPROVED` dan tidak memiliki order aktif. Untuk Ojek/Mobil, `vehicleId` wajib milik Driver dan cocok dengan layanan. Eligibility kendaraan FOOD/DELIVERY mengikuti capability dan keputusan CR001-TBD-03.
 **Hak Akses:** Hanya `driver` terverifikasi untuk profil sendiri.
 **Tabel Database Terlibat:** `drivers` (SELECT, UPDATE `status_ketersediaan`, `active_vehicle_id`), `vehicles` (SELECT), `orders` (SELECT cek order aktif).
 **Referensi Kebutuhan:** `PRD_S:§6.2.C`, `PRD_S:AC-D04`, `TECHNICAL_PLAN.md` §8.2, `TD-36`.
@@ -1135,7 +1163,7 @@ Kode error lain: `413 Payload Too Large` / `422 Unprocessable Entity` (`INVALID_
 ```
 Kode error lain: `409 Conflict` (`PLATE_NUMBER_ALREADY_REGISTERED`), `422 Unprocessable Entity` (`SERVICE_VEHICLE_MISMATCH`, `INVALID_SERVICE`).
 
-**Validasi:** `serviceCode` harus `"OJEK"` (`vehicleType = "MOTOR"`) atau `"MOBIL"` (`vehicleType = "MOBIL"`); normalisasi `plateNumber` (uppercase tanpa spasi berlebih) dan cek `UNIQUE` pada `vehicles.plat_nomor`.
+**Validasi:** Endpoint kendaraan legacy menerima mapping `OJEK` (`MOTOR`) dan `MOBIL` (`MOBIL`); normalisasi `plateNumber` dan cek unik. Capability/vehicle type DELIVERY belum didefinisikan (`CR001-TBD-03`).
 **Hak Akses:** Hanya `driver` pemilik profil.
 **Tabel Database Terlibat:** `vehicles` (INSERT), `services` (SELECT), `drivers` (SELECT).
 **Referensi Kebutuhan:** `PRD_S:FR-02`, `PRD_S:§6.2.B`, `LP:FR-03`, `TD-36`.
@@ -1317,7 +1345,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found` (`ORDER_NOT_FOUND`), `409 Conf
 
 ### Modul 6: Tarif dan Estimasi Perjalanan (`PRC`)
 
-#### **EP-PRC-001 — Daftar Layanan Transportasi MVP**
+#### **EP-PRC-001 — Daftar Katalog Layanan Resmi**
 
 | Atribut | Keterangan |
 |---|---|
@@ -1328,7 +1356,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found` (`ORDER_NOT_FOUND`), `409 Conf
 | Authentication | Diperlukan (Bearer JWT) |
 | Authorization | `customer`, `driver` |
 
-**Deskripsi:** Mengembalikan daftar layanan yang aktif pada MVP (**Ojek** dan **Mobil** saja). Layanan non-MVP (makanan, barang, dll.) tidak dikembalikan (`PRD_S:§4.2`).
+**Deskripsi:** Mengembalikan empat code layanan resmi dengan availability backend. Fase rilis dan readiness mengikuti konfigurasi; layanan belum siap tidak ditawarkan untuk order.
 
 **Request Headers:** `Authorization: Bearer <access_token>`
 
@@ -1344,13 +1372,29 @@ Kode error lain: `403 Forbidden`, `404 Not Found` (`ORDER_NOT_FOUND`), `409 Conf
       "serviceId": "1",
       "code": "OJEK",
       "name": "Ojek",
-      "isActive": true
+      "isOfficial": true,
+      "isAvailableForNewOrders": true
     },
     {
       "serviceId": "2",
       "code": "MOBIL",
       "name": "Mobil",
-      "isActive": true
+      "isOfficial": true,
+      "isAvailableForNewOrders": false
+    },
+    {
+      "serviceId": "3",
+      "code": "FOOD",
+      "name": "Makanan",
+      "isOfficial": true,
+      "isAvailableForNewOrders": false
+    },
+    {
+      "serviceId": "4",
+      "code": "DELIVERY",
+      "name": "Kirim",
+      "isOfficial": true,
+      "isAvailableForNewOrders": false
     }
   ],
   "meta": {
@@ -1361,7 +1405,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found` (`ORDER_NOT_FOUND`), `409 Conf
 
 **Response Error:** `401 Unauthorized`.
 
-**Validasi:** Filter `services.status_aktif = TRUE` dan `kode_layanan IN ('OJEK', 'MOBIL')`.
+**Validasi:** Hanya kode resmi OJEK/MOBIL/FOOD/DELIVERY. `isOfficial` menyatakan keanggotaan katalog, sedangkan `isAvailableForNewOrders` menyatakan kesiapan konfigurasi backend. Jangan simpulkan readiness dari kode resmi atau `services.status_aktif` saja.
 **Hak Akses:** Pengguna terautentikasi (`customer`, `driver`).
 **Tabel Database Terlibat:** `services` (SELECT).
 **Referensi Kebutuhan:** `PRD_S:FR-06`, `PRD_S:AC-P04`, `LP:FR-06`.
@@ -1429,7 +1473,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found` (`ORDER_NOT_FOUND`), `409 Conf
   }
 }
 ```
-*(Catatan arsitektur `DATABASE.md`: `estimateRef` dikembalikan sebagai token bertanda tangan HMAC/payload terenkripsi atau referensi cache berumur pendek yang divalidasi saat `EP-ORD-001`, karena `DATABASE.md` tidak mendefinisikan tabel terpisah untuk histori estimasi sebelum order dibuat).*
+*(Rancangan teknis: `estimateRef` divalidasi pada pembuatan order. Token/cache merupakan opsi rancangan, bukan keputusan skema; mekanisme perlu disahkan sebelum implementasi.)*
 
 **Response Error**
 ```json
@@ -1443,7 +1487,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found` (`ORDER_NOT_FOUND`), `409 Conf
 ```
 Kode error lain: `422 Unprocessable Entity` (`SAME_PICKUP_AND_DROPOFF`, `OUT_OF_SERVICE_AREA`, `SERVICE_INACTIVE`), `429 Too Many Requests`, `503 Service Unavailable` (`MAP_PROVIDER_UNAVAILABLE`).
 
-**Validasi:** `serviceId` harus layanan MVP aktif; koordinat valid; `pickup != dropoff`; area dalam batas layanan (`TBD` `PRD_S:D-13`); target awal latensi ≤ 3 detik (`LP:NFR-01`).
+**Validasi:** `serviceId` harus memiliki quote yang didukung. Kontrak koordinat ini berlaku untuk Ojek/Mobil; jangan gunakan sebagai kontrak FOOD/DELIVERY tanpa pemetaan field, tarif dan quote khusus yang disetujui. Koordinat valid, titik berbeda, dan area sesuai kebijakan (`TBD`, `PRD_S:D-13`).
 **Hak Akses:** Hanya `customer`.
 **Tabel Database Terlibat:** `services` (SELECT).
 **Referensi Kebutuhan:** `PRD_S:FR-07`, `PRD_S:FR-08`, `PRD_S:AC-P03`, `PRD_S:AC-P05`, `LP:FR-08`, `LP:NFR-01`, `TD-07`, `TD-11`.
@@ -1463,7 +1507,7 @@ Kode error lain: `422 Unprocessable Entity` (`SAME_PICKUP_AND_DROPOFF`, `OUT_OF_
 | Authentication | Diperlukan (Bearer JWT) |
 | Authorization | Hanya `customer` (`ownership = me`) |
 
-**Deskripsi:** Membuat baris `orders`, `payments` (`metode_pembayaran = 'CASH'`, `status_pembayaran = 'PENDING'`), dan `order_status_history` secara atomik dalam satu transaksi database, lalu memicu transisi ke `SEARCHING` dan pencarian Driver. Backend mengabaikan nominal apa pun dari klien dan memvalidasi/menghitung ulang estimasi di server. Pengulangan request dengan `Idempotency-Key` yang sama untuk `customer_id` yang sama mengembalikan order yang sudah ada tanpa membuat duplikat (`AC-P07`).
+**Deskripsi:** Kontrak legacy ini membuat order Ojek/Mobil beserta payment Tunai `PENDING` dan riwayat status secara atomik, lalu memulai pencarian Driver. Backend mengabaikan nominal klien dan memvalidasi quote server. FOOD/DELIVERY menggunakan kontrak service-specific rancangan CR-001 di Bagian P karena bentuk order, policy, dan payment belum disahkan. Idempotensi berlaku pada semua create-order menurut kontrak masing-masing.
 
 **Request Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`, `Idempotency-Key: <uuid-v4-wajib>`
 
@@ -1533,9 +1577,9 @@ Kode error lain: `422 Unprocessable Entity` (`SAME_PICKUP_AND_DROPOFF`, `OUT_OF_
   "requestId": "req-ord-001"
 }
 ```
-Kode error lain: `400 Bad Request` (`MISSING_IDEMPOTENCY_KEY`), `409 Conflict` (`ACTIVE_ORDER_EXISTS` bila kebijakan 1 order aktif per pelanggan diterapkan, `IDEMPOTENCY_PAYLOAD_MISMATCH`), `422 Unprocessable Entity` (`PAYMENT_METHOD_NOT_SUPPORTED` untuk non-tunai di MVP, `ESTIMATE_EXPIRED`, `SAME_PICKUP_AND_DROPOFF`).
+Kode error lain: `400 Bad Request` (`MISSING_IDEMPOTENCY_KEY`), `409 Conflict` (`ACTIVE_ORDER_EXISTS` bila kebijakan 1 order aktif per pelanggan diterapkan, `IDEMPOTENCY_PAYLOAD_MISMATCH`), `422 Unprocessable Entity` (`PAYMENT_METHOD_NOT_SUPPORTED` adalah perilaku kode lama dan konflik produk; endpoint saat ini GATED/Tunai-only hingga kontrak Final Lock diperbarui, `ESTIMATE_EXPIRED`, `SAME_PICKUP_AND_DROPOFF`).
 
-**Validasi:** `Idempotency-Key` wajib; `paymentMethod` wajib `"CASH"` (tolak metode non-tunai di MVP); `estimateRef` valid dan belum kedaluwarsa; `promo_id` selalu `NULL` di MVP.
+**Validasi:** Untuk endpoint legacy Ojek/Mobil, `Idempotency-Key` wajib, `paymentMethod` adalah `CASH`, dan `estimateRef` harus sah/belum kedaluwarsa; kode lokal masih menolak non-tunai menurut TD-34 lama, tetapi kontrak legacy tersebut superseded untuk scope produk dan route order masih GATED. Jangan aktifkan sebelum kontrak Final Lock, attempt, retry/fallback dan provider diselaraskan. Promo memerlukan validasi Bagian P; FOOD/DELIVERY mengikuti TBD operasi masing-masing.
 **Hak Akses:** Hanya `customer`.
 **Tabel Database Terlibat:** `orders` (SELECT idempotency, INSERT, UPDATE `SEARCHING`), `payments` (INSERT), `order_status_history` (INSERT), `services` (SELECT).
 **Referensi Kebutuhan:** `PRD_S:FR-09`, `PRD_S:FR-16`, `PRD_S:AC-P06`, `PRD_S:AC-P07`, `LP:FR-09`, `TD-11`.
@@ -1862,7 +1906,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 | Authentication | Diperlukan (Bearer JWT) |
 | Authorization | `customer` pemilik order, `driver` assigned pada order, atau `admin` berizin baca transaksi |
 
-**Deskripsi:** Mengembalikan data pembayaran dari tabel `payments` secara terpisah dari status perjalanan `orders`. Untuk MVP, `metode_pembayaran` selalu `"CASH"` dan `id_transaksi_gateway` tidak aktif.
+**Deskripsi:** Mengembalikan data pembayaran terpisah dari status order. Kontrak lama menjamin `CASH` hanya untuk Ojek/Mobil. Metode dan payment lifecycle FOOD/DELIVERY tetap TBD (`CR001-TBD-08`); gateway/non-tunai tunduk pada `TD-34`.
 
 **Request Headers:** `Authorization: Bearer <access_token>`
 
@@ -2364,7 +2408,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 | Authorization | **Kondisional/Gated `TD-21`**: Pelanggan pemilik order (dan Driver assigned hanya jika `PRD_S:D-24` disetujui) |
 
 **Deskripsi:** Mencatat keluhan terkait satu pesanan ke tabel `complaints` dengan status awal `OPEN`.
-> **Ketentuan Konflik & Gate `TD-21` (`TECHNICAL_PLAN.md` §2 & §17.1):** `PRD_S:FR-20` menandai keluhan MVP namun keliru merujuk `AC-P11` (yang sebenarnya adalah Bantuan), sedangkan `DesainPelanggan.md` v3.3.0 tidak memiliki layar formulir keluhan in-app pada Fase 1, dan `PRD_S:D-24` menanyakan apakah Driver dapat mengajukan keluhan. Endpoint ini **belum diaktifkan** untuk klien sebelum `TD-21` diputuskan.
+> **Ketentuan Konflik & Gate `TD-21` (`TECHNICAL_PLAN.md` §2 & §17.1):** `PRD_S:FR-20` menandai keluhan MVP namun baris pemetaan juga mencantumkan `AC-P11` untuk Bantuan, sedangkan `PRD_S:D-24` menanyakan apakah Driver dapat mengajukan keluhan. Endpoint ini **belum diaktifkan** untuk klien sebelum `TD-21` diputuskan.
 
 **Request Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`
 
@@ -2587,7 +2631,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 
 **Path Parameters:** Tidak ada.
 
-**Query Parameters:** `status`, `serviceCode` (`OJEK` | `MOBIL`), `from`, `to`, `page` (default `1`), `limit` (default `20`), `sortOrder` (`desc` | `asc`).
+**Query Parameters:** `status`, `serviceCode` (`OJEK` | `MOBIL` | `FOOD` | `DELIVERY`), `from`, `to`, `page` (default `1`), `limit` (default `20`), `sortOrder` (`desc` | `asc`). Hasil dibatasi pada scope permission Admin; service code baru hanya muncul jika order/data terkait tersedia.
 
 **Request Body:** Tidak ada.
 
@@ -3079,7 +3123,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 
 ---
 
-#### **EP-ADM-011 — Ubah Status Layanan Ojek & Mobil *(Gated `TD-29`)***
+#### **EP-ADM-011 — Ubah Status Layanan resmi *(Gated `TD-29`)***
 
 | Atribut | Keterangan |
 |---|---|
@@ -3090,7 +3134,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 | Authentication | Diperlukan (Bearer JWT) |
 | Authorization | Hanya `admin` berizin `admin.services.manage` (`TD-29`, `PRD_S:D-16`) |
 
-**Deskripsi:** Mengubah nama tampilan atau status aktif (`status_aktif`) layanan MVP (`OJEK` dan `MOBIL`). Pembuatan layanan non-MVP (makanan/barang) tidak diaktifkan pada Fase 1 (`PRD_S:§4.2`). Perubahan dicatat ke `audit_logs`.
+**Deskripsi:** Mengubah metadata layanan dalam katalog empat code resmi. Tarif, fase rilis dan aktivasi transaksi mengikuti permission/policy masing-masing; perubahan diaudit.
 
 **Request Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`
 
@@ -3122,7 +3166,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 
 **Response Error:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `422 Unprocessable Entity`.
 
-**Validasi:** Hanya boleh memperbarui layanan berkode `OJEK` atau `MOBIL`; catat `old_values_json` dan `new_values_json` ke `audit_logs`.
+**Validasi:** serviceCode salah satu OJEK, MOBIL, FOOD, DELIVERY; field dibatasi permission dan policy layanan. Perubahan dicatat di audit_logs.
 **Hak Akses:** Admin berizin master layanan (`TD-29`).
 **Tabel Database Terlibat:** `services` (SELECT, UPDATE), `audit_logs` (INSERT).
 **Referensi Kebutuhan:** `PRD_S:FR-21`, `PRD_S:AC-A08`, `PRD_S:AC-A09`, `PRD_S:AC-A10`, `LP:FR-21`, `TD-29`.
@@ -3140,7 +3184,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 | Authentication | Diperlukan (Bearer JWT) |
 | Authorization | Hanya `admin` berizin `admin.pricing.manage` (`TD-29`, `PRD_S:D-16`). **Nonaktif sampai `TD-11` disahkan**. |
 
-**Deskripsi:** Mengubah parameter tarif (`tarif_dasar`, `tarif_per_km`, `tarif_per_menit`, `tarif_minimum`) pada tabel `services` untuk layanan Ojek atau Mobil. Perubahan tidak memengaruhi pesanan yang sudah dibuat (karena `orders` menyimpan snapshot tarif) dan wajib dicatat ke `audit_logs`.
+**Deskripsi:** Mengubah parameter tarif yang telah ditetapkan pada tabel `services`. Komponen Ojek/Mobil mengikuti keputusan lama; tarif Makanan/Kirim TBD dan tidak boleh dihitung sebelum ditetapkan. Perubahan tidak memengaruhi pesanan yang sudah dibuat (karena `orders` menyimpan snapshot tarif) dan wajib dicatat ke `audit_logs`.
 
 **Request Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`
 
@@ -3234,9 +3278,9 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 | Method | `GET` |
 | Endpoint | `/api/v1/manager/dashboard` |
 | Authentication | Diperlukan (Bearer JWT) |
-| Authorization | **Hanya `manager`** (read-only default). Admin ditolak (`403`) agar terpisah dari Website Manajer (`TD-10`). |
+| Authorization | **Hanya `manager`** dengan permission baca yang sesuai; tidak ada mutasi. Admin ditolak (`403`) agar terpisah dari Website Manajer (`TD-10`). |
 
-**Deskripsi:** Mengembalikan ringkasan KPI untuk Website Manajer (`PRD_S:§6.4.A`): jumlah transaksi, total nilai transaksi bruto (bila definisinya disetujui di `TD-23`), aktivitas Driver, penggunaan layanan Ojek vs Mobil, serta ringkasan pendapatan bersih & komisi perusahaan (**hanya setelah `TD-15` disetujui**). Sebelum `TD-15` disahkan, nilai komisi dan pendapatan bersih wajib bernilai `null` dan **tidak boleh** diisi angka simulasi (`PRD_S:§3.2`, `§6.4`).
+**Deskripsi:** Mengembalikan ringkasan KPI Website Manajer (`PRD_S:§6.4.A`): jumlah transaksi, total nilai transaksi bruto bila definisi `TD-23` disetujui, aktivitas Driver, distribusi empat layanan resmi bila data tersedia, serta pendapatan bersih/komisi hanya setelah `TD-15` disetujui. Sebelum `TD-15`, nilai komisi dan pendapatan bersih wajib `null`, tanpa angka simulasi (`PRD_S:§3.2`, `§6.4`).
 
 **Request Headers:** `Authorization: Bearer <access_token>`
 
@@ -3308,15 +3352,15 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 | Method | `GET` |
 | Endpoint | `/api/v1/manager/reports/{type}` |
 | Authentication | Diperlukan (Bearer JWT) |
-| Authorization | **Hanya `manager`** (read-only default) |
+| Authorization | **Hanya `manager`** dengan permission laporan yang sesuai; tidak ada mutasi data operasional. |
 
-**Deskripsi:** Menampilkan rincian laporan teragregasi berdasarkan periode (`AC-M04`, `AC-M05`) untuk analisis tren transaksi, pendapatan, komisi (setelah `TD-15`), dan kinerja layanan Ojek/Mobil tanpa mengekspos PII mentah Pelanggan/Driver (`KTP`, `SIM`, koordinat individu).
+**Deskripsi:** Menampilkan rincian laporan teragregasi berdasarkan periode (`AC-M04`, `AC-M05`) untuk analisis tren transaksi, pendapatan, komisi (setelah `TD-15`), dan kinerja empat layanan resmi tanpa mengekspos PII mentah Pelanggan/Driver (`KTP`, `SIM`, koordinat individu).
 
 **Request Headers:** `Authorization: Bearer <access_token>`
 
 **Path Parameters:** `type` — `"transactions"` | `"revenue"` | `"commission"` | `"services"` | `"driver-performance"`.
 
-**Query Parameters:** `from` (wajib ISO-8601 UTC), `to` (wajib ISO-8601 UTC), `groupBy` (`"day"` | `"week"` | `"month"`), `serviceCode` (`"OJEK"` | `"MOBIL"`, opsional), `page`, `limit`.
+**Query Parameters:** `from` (wajib ISO-8601 UTC), `to` (wajib ISO-8601 UTC), `groupBy` (`"day"` | `"week"` | `"month"`), `serviceCode` (`"OJEK"` | `"MOBIL"` | `"FOOD"` | `"DELIVERY"`, opsional), `page`, `limit`.
 
 **Request Body:** Tidak ada.
 
@@ -3362,18 +3406,18 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 
 ---
 
-#### **EP-MGR-003 — Ekspor Laporan Manajer *(Nonaktif / `TBD` `TD-10`, `TD-23`, `TD-29`)***
+#### **EP-MGR-003 — Ekspor CSV Laporan Manajer *(Rancangan; belum aktif; gated data dan permission)***
 
 | Atribut | Keterangan |
 |---|---|
 | Modul | Laporan Manajemen (`MGR-RPT`) |
-| Aktor | Manajer *(hanya jika hak unduh disetujui pada `PRD_S:D-15`)* |
+| Aktor | Manajer *(hanya bila sumber/data tersedia dan permission ekspor mengizinkan sesuai kebijakan Phase 6F-A)* |
 | Method | `GET` |
 | Endpoint | `/api/v1/manager/reports/{type}/export` |
 | Authentication | Diperlukan (Bearer JWT) |
-| Authorization | **Nonaktif / Deny secara default sampai `PRD_S:D-15` (`TD-10`, `TD-29`) disetujui** |
+| Authorization | **Default-deny** sampai autentikasi, permission granular, data, dan gate terkait tersedia/terpenuhi (`TD-09`, `TD-10`, `TD-23`, `TD-26`, `TD-29`; gate finansial sesuai tipe). |
 
-**Deskripsi:** Mengunduh laporan manajemen (mis. CSV) apabila hak unduh telah disetujui (`AC-M08`, `PRD_S:§6.4.D`). Sesuai prinsip *default-deny* pada `TECHNICAL_PLAN.md` §8.2 & §9.1, endpoint ini wajib tetap menolak permintaan sebelum izin ekspor disahkan secara eksplisit.
+**Deskripsi:** Rancangan mengunduh salinan data laporan dalam CSV sesuai `MANAGER_CSV_EXPORT_POLICY.md`. Endpoint ini belum diimplementasikan/aktif. Jika kelak dibuat, permintaan ditolak bila autentikasi, permission, sumber/data, definisi, atau gate terkait tidak terpenuhi. Ekspor tidak boleh mengubah record operasional.
 
 **Request Headers:** `Authorization: Bearer <access_token>`
 
@@ -3383,7 +3427,7 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 
 **Request Body:** Tidak ada.
 
-**Response Sukses *(Placeholder — hanya berlaku setelah `TD-10` & `TD-29` disahkan)*:** Mengembalikan stream `text/csv` terotorisasi dan mencatat aktivitas ekspor ke `audit_logs`.
+**Response Sukses *(rancangan placeholder; belum aktif)*:** Mengembalikan stream `text/csv` hanya untuk data terotorisasi dan tervalidasi. Audit event ekspor serta bentuk pencatatannya harus ditetapkan sebelum implementasi.
 
 **Response Error (Status Saat Ini — `403 Forbidden`)**
 ```json
@@ -3396,8 +3440,8 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 }
 ```
 
-**Validasi:** Tolak secara default sebelum `PRD_S:D-15` disetujui; bila kelak aktif, wajib catat ekspor ke `audit_logs` tanpa kolom PII sensitif.
-**Hak Akses:** Nonaktif secara default (`TD-10`, `TD-29`).
+**Validasi:** Default-deny bila izin atau prasyarat data/gate tidak terpenuhi. Cegah formula injection dan tangani delimiter, quote, baris baru, serta karakter khusus. Minimisasi PII. Kebijakan audit ekspor masih perlu ditetapkan.
+**Hak Akses:** Belum aktif. Jika diimplementasikan, hanya untuk permission ekspor eksplisit sesuai kebijakan Manager dan tanpa hak mutasi.
 **Tabel Database Terlibat:** `orders`, `payments`, `driver_earnings`, `services` (SELECT), `audit_logs` (INSERT saat unduh diaktifkan).
 **Referensi Kebutuhan:** `PRD_S:§6.4.C`, `PRD_S:§6.4.D`, `PRD_S:AC-M08`, `PRD_S:D-15`, `TD-10`, `TD-23`, `TD-29`.
 
@@ -3418,9 +3462,9 @@ Kode error lain: `403 Forbidden`, `404 Not Found`, `409 Conflict` (`CANCELLATION
 
 ### 2. Pemesanan Perjalanan
 
-1. Pelanggan mengambil layanan MVP (`OJEK`, `MOBIL`) melalui `EP-PRC-001` (`GET /services`).
-2. Pelanggan menentukan titik jemput dan tujuan (GPS atau input manual) lalu memanggil `EP-PRC-002` (`POST /pricing/estimates`) untuk mendapatkan `estimateRef`, jarak, ETA, dan `"Perkiraan biaya"` dari backend *(formula final menunggu `TD-11`)*.
-3. Pelanggan mengonfirmasi metode **Tunai** dan memanggil `EP-ORD-001` (`POST /orders`) disertai header `Idempotency-Key`. Backend membuat baris `orders` + `payments` secara atomik dan mengubah status ke `SEARCHING`.
+1. Pelanggan membaca kode resmi dan ketersediaan server melalui `EP-PRC-001`. Kode resmi tidak menjamin layanan siap menerima order.
+2. Ojek/Mobil memakai quote koordinat `EP-PRC-002`; FOOD/DELIVERY memakai kontrak khusus Bagian P hanya setelah quote/policy disahkan. Klien tidak menghitung total.
+3. Ojek/Mobil mempertahankan Tunai dan `EP-ORD-001`. FOOD/DELIVERY memakai create-order service-specific dan hanya berjalan setelah pricing, payment, state serta release gate terkait disahkan.
 
 ### 3. Pencarian Driver
 
@@ -3445,7 +3489,7 @@ sequenceDiagram
   participant AD as App Driver
   actor D as Driver
 
-  P->>CP: Pilih Ojek atau Mobil serta jemput dan tujuan
+  P->>CP: Pilih layanan tersedia serta lokasi/konteks pesanan
   CP->>API: POST /api/v1/pricing/estimates
   API->>DB: SELECT services
   API-->>CP: estimateRef dan Perkiraan biaya
@@ -3480,7 +3524,7 @@ sequenceDiagram
 - Saat pesanan dibuat melalui `EP-ORD-001`, baris `payments` dibuat dengan `metode_pembayaran = 'CASH'` dan `status_pembayaran = 'PENDING'`.
 - Ketika Driver mengirim `COMPLETE_TRIP` pada `EP-TRP-001`, `orders.status_pesanan` menjadi `COMPLETED`, **namun `payments.status_pembayaran` tidak otomatis berubah menjadi `PAID`** (`PRD_S:§7.6`, `AC-I03`).
 - Status pembayaran dibaca melalui `EP-PAY-001` (`GET /orders/{id}/payment`).
-- Endpoint `EP-PAY-002` (`POST /orders/{id}/payment/cash-confirm`) tetap **nonaktif (`501`)** sampai keputusan **`TD-14` (`PRD_S:D-18`)** menetapkan aktor pengonfirmasi, waktu pelunasan, bukti konfirmasi, dan penanganan sengketa. Pembayaran non-tunai/Midtrans tidak aktif di MVP (`TD-34`).
+- Endpoint `EP-PAY-002` (`POST /orders/{id}/payment/cash-confirm`) masih **GATED (`501`)** sampai detail aktor/bukti konfirmasi `TD-14` ditetapkan. QRIS/E-Wallet eksternal pascalayanan adalah requirement final; payment attempt/webhook belum terimplementasi dan tetap GATED/PROPOSED sesuai addendum Tahap 2B.
 
 ### 6. Komisi dan Pendapatan Driver (`TD-15`)
 
@@ -3489,12 +3533,12 @@ sequenceDiagram
 
 ### 7. Operasional Admin
 
-- Admin masuk lewat `EP-AUTH-004` (`ADMIN_WEB`), memantau dashboard & operasional melalui `EP-ADM-001`…`EP-ADM-005` & `EP-ADM-007`, memeriksa berkas privat & memutuskan verifikasi Driver lewat `EP-ADM-008`…`EP-ADM-010`, mengelola status akun (`EP-ADM-006`) & layanan/tarif (`EP-ADM-011`, `EP-ADM-012`), serta menindaklanjuti keluhan (`EP-SUP-003`, `EP-SUP-004`). Setiap aksi sensitif otomatis menulis `audit_logs`.
+- Admin masuk lewat `EP-AUTH-004` (`ADMIN_WEB`), memantau empat layanan dengan endpoint operasional yang tersedia, menjalankan fungsi lama sesuai permission, dan mengelola Promo melalui `EP-ADM-PRO-*` hanya setelah rule/permission disahkan. Operasi merchant/menu tetap TBD. Aksi sensitif diaudit.
 
 ### 8. Analisis dan Pelaporan Manajer
 
 - Manajer masuk lewat `EP-AUTH-004` (`MANAGER_WEB`) dan hanya mengakses `EP-MGR-001` (`GET /manager/dashboard`) dan `EP-MGR-002` (`GET /manager/reports/{type}`) secara **read-only**.
-- Manajer tidak memiliki akses ke endpoint operasional Admin (`/admin/*`), tidak dapat mengubah tarif/komisi/status akun, dan `EP-MGR-003` (ekspor laporan) tetap ditolak (`403`) hingga `TD-10`/`TD-29` (`PRD_S:D-15`) disahkan.
+- Manajer tidak memiliki akses ke endpoint operasional Admin (`/admin/*`) dan tidak dapat mengubah tarif/komisi/status akun. `EP-MGR-003` belum aktif; rancangan ekspor hanya dapat digunakan setelah sumber/data, permission, autentikasi, dan gate terkait terpenuhi sesuai kebijakan Phase 6F-A.
 
 ---
 
@@ -3515,8 +3559,8 @@ sequenceDiagram
 
 Seluruh kontrol merujuk **`TECHNICAL_PLAN.md` §15** dan **`DATABASE.md` §L**:
 
-1. **Password Hashing:** `users.password_hash` wajib di-hash dengan **Argon2id** atau **bcrypt** sebelum disimpan; tidak pernah dikirim balik di response atau dicatat di log.
-2. **Token Authentication:** Access JWT berumur pendek + Refresh token berotasi yang hash-nya disimpan di `user_sessions` (`TD-09`). Secret penandatangan JWT disimpan di environment variable server, tidak di kode klien.
+1. **Password Hashing:** Policy konseptual Owner memilih **Argon2id** untuk `users.password_hash`; password tidak pernah dikirim balik atau dicatat di log. Parameter dan implementasi produksi tetap TBD dan tidak ada penyimpanan kredensial yang diaktifkan.
+2. **Token Authentication (technical proposal, belum disetujui):** Sketsa sebelumnya mengusulkan access JWT dan refresh token; format, lifetime, rotasi, penyimpanan, serta mekanisme pencabutan tetap OPEN/TBD (`TD-09`). Batas sesi konseptual (idle 30 menit, maksimum 7 hari) tidak menentukan lifetime token. Jika kelak disetujui, secret penandatangan tidak boleh berada di kode klien.
 3. **Role-Based Access Control (RBAC):** *Default-deny* pada seluruh route non-publik, memeriksa `role`, `permission` granular (`TD-29`), serta *ownership/assignment* pada setiap endpoint (`AC-I04`).
 4. **Input Validation & SQL Injection Prevention:** Validasi skema ketat pada seluruh input + kewajiban *parameterized queries* / *prepared statements* pada akses MySQL (termasuk validasi *allowlist* kolom `sortBy`).
 5. **Rate Limiting:** Diterapkan ketat per IP dan/atau identitas pada endpoint berisiko tinggi: `EP-AUTH-001`..`006` (registrasi, OTP, login, reset), `EP-PRC-002` (estimasi peta), dan `EP-ORD-001` (pembuatan pesanan).
@@ -3534,9 +3578,9 @@ Seluruh kontrol merujuk **`TECHNICAL_PLAN.md` §15** dan **`DATABASE.md` §L**:
 | Integrasi | Endpoint Terkait | Status di MVP | Keterangan & Ketergantungan |
 |---|---|---|---|
 | **Layanan Peta, Rute, Geocoding, ETA** | `EP-PRC-002` (`POST /pricing/estimates`), `EP-LOC-002` | **Aktif Wajib di MVP *(Provider `TBD`)*** | Dipanggil dari backend melalui adapter (`MapProvider`) agar API key tidak bocor ke klien. Provider final (`Google Maps Platform` pada Laporan vs alternatif) menunggu **`TD-07` (`PRD_S:D-03`, `DP:D-05`)**. |
-| **Layanan Pengiriman OTP / SMS** | `EP-AUTH-001`, `EP-AUTH-003`, `EP-AUTH-006` | **Aktif Wajib di MVP *(Kanal & Provider `TBD`)*** | Dipanggil via adapter (`OtpProvider`). Jenis identitas, kanal (SMS/lainnya), dan penyedia menunggu **`TD-08` (`PRD_S:D-07`)**. |
+| **Layanan Pengiriman OTP** | Rancangan `EP-AUTH-*`; belum aktif | **Kebutuhan produk; integrasi GATED** | Kanal konseptual SMS/WhatsApp/email telah disetujui Revision 9. Provider, kanal operasional, biaya/kontrak, credentials, consent/legal, dan konfigurasi produksi masih TBD; adapter bukan provider aktif. |
 | **Layanan Notifikasi Push / SMS** | `EP-NTF-001`, pemicu `EP-MTC-001`, `EP-TRP-001`, `EP-ADM-010` | **Sebagian Aktif *(In-App siap; Push/SMS `TBD`)*** | Penyimpanan `notifications` in-app disiapkan; integrasi push eksternal (mis. FCM) dan pemetaan kanal per peristiwa menunggu **`TD-18` (`PRD_S:D-19`)**. |
-| **Payment Gateway (Midtrans / Non-Tunai)** | *(Tidak ada endpoint aktif di MVP; cadangan konsep pada `payments`)* | **TIDAK AKTIF di MVP (`Confirmed`) / Fase 2 `TBD`** | Sesuai arahan proyek, `PRD_S:D-01`, `DP:D-01`, dan `TD-34`, pembayaran non-tunai dan webhook payment gateway **ditunda ke Fase 2**. |
+| **Payment Gateway (provider TBD / QRIS / E-Wallet eksternal)** | Tidak ada endpoint digital attempt/webhook yang terimplementasi pada audit lokal | Product requirement **CONFIRMED**; API integration **GATED/PROPOSED** | Pembayaran digital pascalayanan, timeout 5 menit, retry dan fallback Tunai final. Provider, webhook, max retry dan idempotensi terbuka; catatan TD-34 lama tetap konflik dan status TD tidak diubah. |
 
 ---
 
@@ -3552,7 +3596,7 @@ Seluruh kontrol merujuk **`TECHNICAL_PLAN.md` §15** dan **`DATABASE.md` §L**:
 | `EP-AUTH-002` | `AUTH` | `PRD_S:FR-03` | `AC-P02` | `otp_challenges`, `users`, `user_sessions` | Pelanggan, Driver |
 | `EP-AUTH-003` | `AUTH` | `PRD_S:FR-03` | `AC-P02` | `otp_challenges` | Pelanggan, Driver |
 | `EP-AUTH-004` | `AUTH` | *(Tidak bernomor FR di `PRD_S`; `LP:FR-05`)* | `AC-P01` *(turunan)*, `AC-D11` *(turunan)*, `AC-A01`, `AC-M01` | `users`, `user_sessions`, `audit_logs` | Pelanggan, Driver, Admin, Manajer |
-| `EP-AUTH-005` | `AUTH` | *(Turunan sesi `PRD_S:D-08`; `LP:FR-05`)* | `TBD` *(kebutuhan teknis `TD-09`)* | `user_sessions`, `users` | Pelanggan, Driver, Admin, Manajer |
+| `EP-AUTH-005` | `AUTH` | (Turunan sesi `PRD_S:D-08`; `LP:FR-05`) | Proposed; implementasi gated oleh TD-09/16/17 | `user_sessions`, `users` | Pelanggan, Driver, Admin, Manager |
 | `EP-AUTH-006` | `AUTH` | *(Tidak bernomor FR di `PRD_S`; `LP:FR-05` Alt #3)* | `TBD` *(tidak ada AC khusus reset di `PRD_S`)* | `users`, `otp_challenges` | Pelanggan, Driver |
 | `EP-AUTH-007` | `AUTH` | *(Tidak bernomor FR di `PRD_S`; `LP:FR-05` Alt #3)* | `TBD` *(tidak ada AC khusus reset di `PRD_S`)* | `otp_challenges`, `users`, `user_sessions` | Pelanggan, Driver |
 | `EP-AUTH-008` | `AUTH` | *(Turunan `PRD_S:§6.1.A`, `§6.2.A`; `LP:FR-05`)* | `TBD` *(turunan manajemen sesi)* | `user_sessions` | Pelanggan, Driver, Admin, Manajer |
@@ -3583,7 +3627,7 @@ Seluruh kontrol merujuk **`TECHNICAL_PLAN.md` §15** dan **`DATABASE.md` §L**:
 | `EP-NTF-001` | `NTF` | `PRD_S:FR-24` | `AC-I07`, `AC-I02` | `notifications` | Pelanggan, Driver, Admin, Manajer |
 | `EP-NTF-002` | `NTF` | `PRD_S:FR-24` | `AC-I07` | `notifications` | Pelanggan, Driver, Admin, Manajer |
 | `EP-SUP-001` | `SUP` | `PRD_S:§6.1.E` *(di `PRD1:FR-010`; `AC-P11` terpetakan keliru di baris `FR-20` `PRD_S`)* | `AC-P11` | `support_configs` | Pelanggan, Driver |
-| `EP-SUP-002` | `SUP` | `PRD_S:FR-20` | `TBD` *(konflik `AC-P11` & cakupan Driver `D-24` / `TD-21`)* | `complaints`, `orders` | Pelanggan *(Driver `TBD`)* |
+| `EP-SUP-002` | `SUP` | `PRD_S:FR-20` | Intake Customer/Driver final; endpoint GATED TD-21/schema/permission | `complaints`, `orders` | Customer atau Driver pemilik order |
 | `EP-SUP-003` | `SUP` | `PRD_S:FR-20` | `AC-A07` | `complaints`, `orders`, `users` | Admin |
 | `EP-SUP-004` | `SUP` | `PRD_S:FR-20` | `AC-A07`, `AC-A09` | `complaints`, `audit_logs` | Admin |
 | `EP-ADM-001` | `ADM-DSH` | `PRD_S:FR-23`, `§6.3.A` | `AC-A05`, `AC-A06` | `users`, `drivers`, `orders`, `payments`, `complaints` | Admin |
@@ -3614,15 +3658,15 @@ Seluruh kontrol merujuk **`TECHNICAL_PLAN.md` §15** dan **`DATABASE.md` §L**:
 | **`TD-05`** | Konvensi final prefix `/api/v1` dan format *envelope* JSON (`data/meta` vs format alternatif). | Seluruh 54 endpoint (`EP-*`) | Mengunci struktur parser klien Flutter & React. | Gunakan konvensi `TECHNICAL_PLAN.md` §8.1 (`data`/`meta` dan `error`/`requestId`) di seluruh endpoint. | Tim Backend, Tim Mobile & Web |
 | **`TD-06`** | Mekanisme real-time (Polling REST vs WebSocket/SSE) untuk tracking dan offer Driver. | `EP-LOC-001`, `EP-LOC-002`, `EP-MTC-001` | Menentukan apakah perlu kanal WebSocket tambahan di luar polling REST. | Mulai dengan kontrak REST sebagai baseline fallback dan evaluasi WebSocket via spike teknis. | Tim Teknis/Backend, Produk |
 | **`TD-07`** (`PRD_S:D-03`, `DP:D-05`) | Pemilihan penyedia peta, rute, geocoding, dan ETA. | `EP-PRC-002`, `EP-LOC-002` | Menentukan sumber jarak/durasi di `POST /pricing/estimates` dan syarat atribusi. | Lakukan uji teknis adapter peta sebelum Fase 1A dikunci. | Pemilik Proyek, Teknis/Backend, Keuangan |
-| **`TD-08` & `TD-09`** (`PRD_S:D-07`, `D-08`) | Jenis identitas login, OTP wajib tiap login vs registrasi/reset saja, penyedia OTP, masa berlaku OTP/token, dan strategi refresh rotation / cookie Web. | `EP-AUTH-001`…`EP-AUTH-008` | Menentukan field wajib `POST /auth/registrations`, `POST /auth/sessions`, dan alur refresh token. | Kunci identitas login utama, expiry OTP, dan terapkan JWT pendek + refresh rotation. | Produk, Backend, Keamanan |
-| **`TD-11`** (`PRD_S:D-25`, `DP:D-13`) | Formula tarif Ojek & Mobil, komponen rincian, pembulatan, tarif minimum, dan masa berlaku `estimateRef`. | `EP-PRC-002`, `EP-ORD-001`, `EP-TRP-001`, `EP-ADM-012` | Mengunci kalkulasi `estimatedFare`, `finalFare`, `breakdown`, dan validasi `estimateRef`. | Blokir tarif operasional final dan pengisian `orders.tarif` riil sampai rumus disahkan. | Manajemen, Bisnis, Keuangan, Backend |
+| **`TD-08` & `TD-09`** (`PRD_S:D-07`, `D-08`) | Policy konseptual identitas, kanal/limit OTP, password, sesi/perangkat dan recovery disetujui Revision 9; provider dan detail teknis tetap TBD. | `EP-AUTH-001`...`EP-AUTH-008` (rancangan, belum aktif) | Menetapkan detail kontrak/schema dan integrasi setelah gate; tidak membuka endpoint. | Selaraskan sketsa API dengan policy konseptual; pertahankan semua gate implementasi. | Produk, Backend, Keamanan |
+| **`TD-11`** (`PRD_S:D-25`, `DP:D-13`) | Formula tarif per layanan (Makanan/Kirim TBD; aturan Ojek/Mobil dipertahankan), komponen rincian, pembulatan, tarif minimum, dan masa berlaku `estimateRef`. | `EP-PRC-002`, `EP-ORD-001`, `EP-TRP-001`, `EP-ADM-012` | Mengunci kalkulasi `estimatedFare`, `finalFare`, `breakdown`, dan validasi `estimateRef`. | Blokir tarif operasional final dan pengisian `orders.tarif` riil sampai rumus disahkan. | Manajemen, Bisnis, Keuangan, Backend |
 | **`TD-12` & `TD-13`** (`PRD_S:D-09`, `D-13`, `D-23`) | Radius & timeout matching, status `DRIVER_ARRIVED` (status tersendiri vs event), aturan aktor/batas/biaya pembatalan, dan kondisi darurat `IN_TRIP`. | `EP-MTC-001`…`003`, `EP-TRP-001`, `EP-CNC-001` | Menentukan daftar `event` sah pada `EP-TRP-001` serta hak/biaya pada `EP-CNC-001`. | Pertahankan `DRIVER_ARRIVED` sebagai opsional dan nonaktifkan biaya pembatalan serta batal `IN_TRIP` sebelum disahkan. | Produk, Operasional, Bisnis, Backend |
 | **`TD-14` — Release Gate** (`PRD_S:D-18`) | Aktor pengonfirmasi, waktu pencatatan, bukti, dan penanganan sengketa pelunasan Tunai. | `EP-PAY-001`, `EP-PAY-002`, `EP-TRP-001`, `EP-ADM-003` | Mengunci apakah `EP-PAY-002` (`cash-confirm`) diaktifkan untuk Driver dan kapan `status_pembayaran` menjadi `PAID`. | Biarkan `EP-PAY-002` mengembalikan `501` sampai aturan Tunai disahkan; jaga pemisahan `COMPLETED` ≠ `PAID`. | Operasional, Keuangan, Backend |
 | **`TD-15` — Release Gate** (`PRD_S:D-17`) | Formula komisi perusahaan, pendapatan bersih Driver, pembulatan, dan aturan pada pembatalan. | `EP-ERN-001`, `EP-MGR-001`, `EP-MGR-002` | Menentukan nilai `commissionAmount` dan `netEarnings` pada API Driver dan Manajer. | Kembalikan `null` + `PENDING_RULE` sampai rumus `TD-15` disetujui resmi. | Manajemen, Keuangan, Backend |
 | **`TD-36`** | Mekanisme pemilihan & verifikasi kendaraan aktif untuk Driver multi-kendaraan. | `EP-DRV-003`, `EP-VEH-001`, `EP-VEH-002`, `EP-ADM-010`, `EP-MTC-002` | Mengunci kewajiban `vehicleId` pada `PATCH /drivers/me/availability` dan `vehicleDecisions` pada Admin. | Wajibkan 1 kendaraan aktif terverifikasi yang cocok dengan `serviceId` sebelum `ONLINE`. | Produk, Operasional Driver, Backend |
 | **`TD-37` & `TD-28`** (`PRD_S:D-20`) | Ambang *freshness/stale* koordinat, perilaku GPS background/izin dicabut/replay offline, dan retensi data lokasi. | `EP-LOC-001`, `EP-LOC-002` | Menentukan kapan `EP-LOC-001` menolak koordinat usang dan kapan `isStale = true` di `EP-LOC-002`. | Tolak replay yang menimpa timestamp lebih baru dan tandai `isStale` secara jujur di response tracking. | Produk, Operasional Driver, Keamanan/Privasi, Backend |
-| **`TD-10`, `TD-26`, `TD-29`** (`PRD_S:D-15`, `D-16`) | Matriks permission granular Admin, model 1 role vs multi-role, hak ekspor & edit Manajer, serta MFA web. | `EP-ADM-001`…`012`, `EP-SUP-003`, `EP-SUP-004`, `EP-MGR-003` | Menentukan izin spesifik tiap route Admin dan status aktif `EP-MGR-003` (`export`). | Terapkan *default-deny*, jaga Manajer *read-only*, dan biarkan ekspor nonaktif sampai disetujui. | Manajemen, Operasional, Keamanan |
-| **`TD-21`** (`PRD_S:D-24`) | Cakupan keluhan in-app Pelanggan/Driver di MVP vs Bantuan + Admin. | `EP-SUP-002`, `EP-SUP-003`, `EP-SUP-004` | Menentukan apakah `POST /orders/{id}/complaints` dibuka untuk Pelanggan dan/atau Driver di MVP. | Pisahkan jelas `EP-SUP-001` (`AC-P11` Bantuan) dari `EP-SUP-002` (Keluhan) dan kunci cakupannya sebelum Fase 1A/1C. | Produk, Operasional, Dukungan |
+| **`TD-10`, `TD-26`, `TD-29`** (`PRD_S:D-15`, `D-16`) | Matriks permission granular Admin/Manager, model role, hak teknis dan MFA web; kebijakan ekspor bersyarat mengikuti Phase 6F-A. | `EP-ADM-001`…`012`, `EP-SUP-003`, `EP-SUP-004`, `EP-MGR-003` | Menetapkan permission per route/data/aksi serta status implementasi `EP-MGR-003`. | Terapkan *default-deny*; mutasi Manager tetap ditolak dan CSV hanya bila seluruh prasyarat akses/data terpenuhi. | Manajemen, Operasional, Keamanan |
+| **`TD-21`** (`PRD_S:D-24`) | Scope rating opsional dua arah dan pengaduan Customer/Driver sudah final; pisahkan Bantuan dari intake. Detail acceptance, permission, model data, serta interaksi legacy `LP:FR-22` tetap perlu ditetapkan. | EP-RATE-001/002; EP-SUP-002/003/004 | Menetapkan kontrak teknis/acceptance tanpa membuka ulang scope aktor/fitur. | Jangan jadikan rating syarat completion; siapkan intake untuk Customer dan Driver; tetap gate handler sampai schema/permission siap. | Produk, Dukungan, Backend |
 | **`TD-22`** (`PRD_S:D-06`, `D-10`, `D-11`) | Saluran Bantuan, nomor darurat, serta field profil yang boleh diedit di menu Akun Pelanggan. | `EP-SUP-001`, `EP-CUST-002` | Mengisi nilai `support_configs` dan memvalidasi allowlist `PATCH /customers/me`. | Kembalikan `null` terstruktur bila kontak Bantuan belum diisi; jangan mengarang nomor darurat. | Produk, Dukungan, Hukum |
 | **`TD-23`** (`PRD_S:D-14`) | Definisi KPI Manajer, zona waktu agregasi, periode default, dan strategi agregasi laporan. | `EP-MGR-001`, `EP-MGR-002` | Mengunci definisi metrik, parameter `groupBy`/timezone, dan query agregasi. | Cantumkan `dataSource` dan `period` pada setiap respons laporan dan dilarang memakai angka simulasi. | Manajemen, Produk, Backend |
 | **`TD-27`** | Penyedia private storage dokumen Driver dan mekanisme stream vs *signed URL*. | `EP-DRV-004`, `EP-ADM-009` | Menentukan apakah `EP-ADM-009` mengembalikan *binary stream* atau JSON `temporaryAccessUrl`. | Gunakan *private storage* dengan audit log wajib di setiap akses Admin. | Backend, Keamanan, Infrastruktur |
@@ -3636,7 +3680,7 @@ Selama pemetaan endpoint `TECHNICAL_PLAN.md` §8.2 terhadap `DATABASE.md` v0.1, 
 1. **Lockout Login Gagal Berulang (`EP-AUTH-004`):** `DATABASE.md` belum memiliki kolom `failed_login_attempts` / `locked_until` pada `users`. Jika mekanisme lockout tidak diletakkan di store in-memory/Redis, `DATABASE.md` perlu menambah dua kolom tersebut pada `users`.
 2. **Validasi `estimateRef` (`EP-PRC-002` → `EP-ORD-001`):** `DATABASE.md` menyimpan `orders.estimate_ref` dan `pricing_snapshot_json` tanpa tabel `pricing_estimates` terpisah. Implementasi dapat memakai *stateless signed token* (HMAC/JWT pendek) atau Redis; bila tim memilih menyimpan estimasi pra-order di MySQL, perlu penambahan tabel `pricing_estimates` pada revisi `DATABASE.md`.
 3. **Antrean Aktivitas Mencurigakan (`EP-ADM-013` / `TD-32`):** Endpoint `GET /admin/activity-flags` belum memiliki tabel pendukung di skema inti `DATABASE.md` dan tetap nonaktif hingga `PRD_S:D-21` disetujui.
-4. **Master Layanan `AC-A10` (`EP-ADM-011`):** `PRD_S:AC-A10` menyebut *"menambah, mengubah, dan menonaktifkan layanan atau tarif"*, namun `TECHNICAL_PLAN.md` §8.2 hanya menyediakan `PATCH /admin/services/{id}` dan `PATCH /admin/pricing/{id}` karena MVP mengunci layanan pada `Ojek` dan `Mobil` (`TD-01`). Penambahan endpoint `POST /admin/services` tidak dilakukan pada MVP tanpa keputusan produk baru.
+4. **Master Layanan `AC-A10` (`EP-ADM-011/012`):** `PRD_S:AC-A10` menyebut *"menambah, mengubah, dan menonaktifkan layanan atau tarif"*, namun `TECHNICAL_PLAN.md` section 8.2 hanya menyediakan `PATCH /admin/services/{id}` dan `PATCH /admin/pricing/{id}`. Kontrak Admin untuk membaca daftar/nilai layanan-tarif dan membuat layanan (`POST`) belum didefinisikan; `EP-PRC-001` adalah daftar layanan untuk Pelanggan/Driver, bukan API pengelolaan Admin. Empat kode layanan resmi sudah menjadi scope produk, tetapi CRUD/permission Admin, aktivasi dan tarif layanan baru belum diputuskan. Jangan menambah endpoint sebelum cakupan AC-A10 dikonfirmasi.
 
 ---
 
@@ -3645,8 +3689,8 @@ Selama pemetaan endpoint `TECHNICAL_PLAN.md` §8.2 terhadap `DATABASE.md` v0.1, 
 | Kategori Uji | Skenario Uji Minimum |
 |---|---|
 | **Authentication** | Registrasi `customer`/`driver` sukses (`201`), tolak registrasi publik `role = admin/manager` (`403`/`422`), OTP benar/salah/expired/max-attempts/resend-cooldown (`EP-AUTH-002`, `003`), login sesuai `clientType` (`EP-AUTH-004`), lockout gagal berulang (`429`), refresh token rotation & deteksi *token reuse* (`EP-AUTH-005`), reset sandi mencabut sesi lama (`EP-AUTH-007`), logout (`EP-AUTH-008`). |
-| **Authorization (RBAC & Ownership)** | Uji negatif akses lintas peran (`403`): Pelanggan akses `/drivers/*` atau `/admin/*`; Driver akses `/customers/*` atau order bukan miliknya; Driver belum `APPROVED` mencoba `ONLINE` (`EP-DRV-003`); Admin akses `/manager/*`; Manajer mencoba verifikasi Driver, ubah akun, ubah tarif, atau ekspor (`EP-MGR-003`). |
-| **CRUD & Master Data** | Profil `GET`/`PATCH` Pelanggan (tolak mutasi `role`/`status_akun`), pendaftaran kendaraan & duplikasi `plat_nomor` (`409`), unggah & unggah ulang dokumen privat (`EP-DRV-004`), `GET /services` hanya mengembalikan `OJEK` & `MOBIL`, `GET /support/config` tidak mengembalikan nomor fiktif. |
+| **Authorization (RBAC & Ownership)** | Uji negatif akses lintas peran (`403`): Pelanggan akses `/drivers/*` atau `/admin/*`; Driver akses `/customers/*` atau order bukan miliknya; Driver belum `APPROVED` mencoba `ONLINE` (`EP-DRV-003`); Admin akses `/manager/*`; Manajer mencoba mutasi operasional atau ekspor tanpa permission/data/gate yang sah (`EP-MGR-003`). |
+| **CRUD & Master Data** | Profil/kendaraan dengan ownership; katalog empat service code; operasi merchant/menu setelah policy disahkan; Promo Admin dan audit. Rule baru tetap gated. |
 | **Validasi Input** | Format JSON rusak (`400`), koordinat di luar rentang (`422`), `pickup == dropoff` (`422`), metode pembayaran non-tunai ditolak di MVP (`422`), MIME/ukuran dokumen invalid (`422`/`413`), parameter `sortBy` di luar allowlist ditolak, pencegahan SQL injection pada query filter. |
 | **Transaksi & Idempotensi** | `POST /orders` tanpa `Idempotency-Key` ditolak (`400`), retry dengan key & payload sama mengembalikan order yang sama tanpa duplikat (`AC-P07`), key sama dengan payload berbeda ditolak (`409`), uji *concurrency* dua Driver melakukan `POST /orders/{id}/accept` bersamaan (hanya satu `200`, lainnya `409`). |
 | **Status Perjalanan** | Urutan transisi sah (`CREATED` → `SEARCHING` → `ACCEPTED` → `DRIVER_EN_ROUTE` → `IN_TRIP` → `COMPLETED`), penolakan lompatan status (`409`), `version` mismatch (`409`), penolakan Driver lain atau Pelanggan memicu `COMPLETE_TRIP` (`403`), lokasi stale/out-of-order di `EP-LOC-001`, dan klien offline tidak memicu `NO_DRIVER`. |
@@ -3663,3 +3707,164 @@ Selama pemetaan endpoint `TECHNICAL_PLAN.md` §8.2 terhadap `DATABASE.md` v0.1, 
 | Versi | Tanggal | Perubahan | Status |
 |---|---|---|---|
 | `0.1` | 4 Desember 2026 | Penyusunan awal spesifikasi lengkap 19 modul (54 endpoint), standar API, keamanan, alur bisnis, traceability matrix terhadap `PRD_S` v1.1.4 & `DATABASE.md` v0.1, daftar konflik/celah, daftar keputusan `TBD`, dan checklist pengujian API. | **Draft untuk Ditinjau** *(belum final / belum siap implementasi produksi)* |
+
+## P. Kontrak API CR-001 - Makanan, Kirim, dan Promo
+
+Versi 0.2 — 6 Desember 2026. Bagian ini melengkapi PRD v1.2.0 dan DATABASE v0.2. Bukan bukti endpoint telah diimplementasikan. Semua request JSON memakai UTF-8, prefix `/api/v1`, autentikasi bearer sesuai modul E, validasi server, error envelope bagian I, correlation ID, rate limit, dan idempotensi untuk pembuatan order.
+
+### P.1 Katalog empat layanan
+
+| ID | Method dan path | Auth/permission | Query/body | Response dan aturan |
+|---|---|---|---|---|
+| EP-PRC-001 | GET /services | Pelanggan/Driver; catalog.read | Tidak ada body | serviceCode, displayName, availability. Nilai code dibatasi OJEK, MOBIL, FOOD, DELIVERY. Availability dari konfigurasi backend; fase yang belum rilis tidak dianggap tersedia. |
+| EP-CAT-001 | GET /catalog/food/merchants | Pelanggan; customer auth | page, limit opsional | Hanya merchant/menu yang boleh terlihat; response id, displayName, publicLocation jika disetujui, availability. Operasi merchant dan definisi availability TBD. |
+| EP-CAT-002 | GET /catalog/food/merchants/{merchantId}/menu | Pelanggan; customer auth | page, limit opsional | Item id, name, description, price, availability dari backend. Item tanpa harga/availability sah tidak dapat dipesan. |
+
+### P.2 Pesanan Makanan
+
+**EP-FOD-001 ? POST /orders/food**
+
+- Auth: Pelanggan. Idempotency-Key wajib; customerId ditetapkan dari token, bukan body.
+- Request: merchantId; items[] berisi menuItemId dan quantity; dropoff berisi address/location sesuai kontrak lokasi; promoCode atau promoId opsional jika validasi Promo aktif; quoteRef wajib bila skema quote disahkan.
+- Validasi: merchant/item orderable; quantity positif; harga, biaya, diskon dan total dihitung backend. Tolak jika harga/aturan belum dikonfigurasi (422 RULES_NOT_CONFIGURED atau PRICE_NOT_AVAILABLE). Jangan menerima total harga dari klien.
+- Response 201: orderId, serviceCode FOOD, server-defined status, item snapshot, price breakdown, payment status terpisah, promo outcome bila tersedia, createdAt. Nilai uang decimal string; tidak ada nilai simulasi.
+- Retry key sama dan payload sama mengembalikan order sama; payload berbeda menghasilkan 409 IDEMPOTENCY_CONFLICT.
+
+**EP-FOD-002 ? GET /orders/{orderId}/food-details**
+
+Auth Pelanggan pemilik, Driver assigned, atau Admin dengan permission/field allowlist. Mengembalikan merchant/item snapshot dan status yang boleh dilihat aktor. GET /orders/{orderId} yang sudah ada tetap menjadi sumber order umum. State merchant, waktu persiapan, acceptance/decline, split merchant dan pembatalan/refund TBD.
+
+### P.3 Pesanan Kirim
+
+**EP-DEL-001 ? POST /orders/deliveries**
+
+- Auth: Pelanggan; Idempotency-Key wajib.
+- Request: pickup dan dropoff sesuai kontrak alamat/koordinat; package berisi description dan attributes hanya berdasarkan field yang disahkan. Promo opsional setelah rule check aktif; quoteRef wajib jika tersedia.
+- Validasi: penerimaan barang, dimensi/berat/nilai, vehicle capability, area layanan, tarif dan biaya mengikuti policy backend. Jika policy belum disetel, 422 RULES_NOT_CONFIGURED tanpa membuat order. Server menghitung seluruh biaya.
+- Response 201: orderId, serviceCode DELIVERY, server-defined status, shipment summary yang diizinkan, quote/payment/promo state bila tersedia, createdAt. Informasi Driver tidak dikirim sebelum assignment/otorisasi.
+- Idempotensi sama dengan EP-FOD-001.
+
+**EP-DEL-002 ? GET /orders/{orderId}/shipment-details**
+
+Auth Pelanggan pemilik, Driver assigned, Admin sesuai permission. Response meminimalkan kontak/detail barang menurut role; status mengikuti state machine yang disahkan. Bentuk proof of delivery dan status khusus TBD.
+
+### P.4 Promo
+
+**EP-PRO-001 ? GET /promos**
+
+Auth Pelanggan. Query serviceCode opsional dari empat kode resmi. Response promoId, title, terms, startsAt, endsAt, applicableServiceCodes bila tersedia, dan publication state. Periode/terms wajib sebelum publikasi. Kuota/eligibility tidak ditebak klien.
+
+**EP-PRO-002 ? POST /promos/validate**
+
+Auth Pelanggan. Request promoCode atau promoId, serviceCode, quoteRef backend, dan order/cart reference bila tersedia. Server mengembalikan eligible, reasonCode, discountAmount, payableAmount, dan reservation reference hanya setelah rule dikonfigurasi. Klien tidak mengirim total sebagai sumber kebenaran. Jika rules belum siap, 422 RULES_NOT_CONFIGURED.
+
+**EP-ADM-PRO-001 ? GET /admin/promos**
+
+Admin dengan permission promo.read; filter status/periode/serviceCode, pagination dan sort allowlist.
+
+**EP-ADM-PRO-002 ? POST /admin/promos**
+
+Admin dengan permission promo.write; request code, title, terms, startsAt, endsAt, dan rule object. Struktur rule TBD; endpoint hanya menyimpan draft jika model draft disetujui. Publikasi memerlukan rule valid, periode, terms dan permission.
+
+**EP-ADM-PRO-003 ? GET/PATCH /admin/promos/{promoId}**
+
+GET memerlukan promo.read. PATCH memerlukan promo.write, version/If-Match untuk optimistic concurrency, allowlist field, dan audit before/after. Publikasi/aktivasi dapat memerlukan promo.publish terpisah setelah disetujui. Tidak ada hard delete.
+
+**EP-MGR-PRO-001 ? GET /manager/reports/promotions**
+
+Manajer read-only. Query from, to, serviceCode, groupBy allowlist. Response agregat jumlah redemption dan diskon hanya bila kolom/definisi tersedia. Tanpa sumber/definisi, metric ditandai unavailable, bukan angka simulasi.
+
+### P.5 Error, status, transaksi, dan keamanan
+
+- 400 malformed JSON/query; 401 token tidak valid; 403 permission/ownership gagal; 404 resource tidak ditemukan; 409 idempotency/concurrency conflict; 422 input/rule tidak terpenuhi; 429 rate limit; 500 generic tanpa detail sensitif.
+- Kode bisnis CR001: RULES_NOT_CONFIGURED, PRICE_NOT_AVAILABLE, PROMO_NOT_ELIGIBLE, PROMO_EXPIRED, QUOTA_UNAVAILABLE (hanya jika backend memiliki kuota), INVALID_SERVICE.
+- Order, price snapshot, promo redemption dan status awal disimpan atomik. Gunakan unique/idempotency constraint dan transaksi untuk kuota; replay tidak boleh membuat duplikat.
+- Cek role, ownership, assignment, permission granular Admin, field allowlist, input sanitization dan audit log. Manajer hanya GET agregat; response tidak memuat PII atau koordinat individu.
+- Nominal, tanggal/periode, status dan promo outcome adalah nilai server. Integrasi merchant/pembayaran/notifikasi pihak ketiga tetap TBD.
+
+### P.6 Traceability CR-001
+
+| API | PRD | Database |
+|---|---|---|
+| EP-PRC-001 | FR-25, AC-P16 | services, orders |
+| EP-CAT-001/002 | FR-26, AC-P17 | merchants, menu_items |
+| EP-FOD-001/002 | FR-26, AC-P17, AC-D12 | orders, food_orders, food_order_items |
+| EP-DEL-001/002 | FR-27, AC-P18, AC-D13 | orders, shipment_details |
+| EP-PRO-001/002 | FR-28, AC-P19, AC-I08 | promos, promo_redemptions |
+| EP-ADM-PRO-001..003 | FR-28, AC-A12 | promos, audit_logs |
+| EP-MGR-PRO-001 | FR-30, AC-M10 | promo_redemptions, orders, payments |
+| EP-MGR-001/002 (reuse) | FR-29, AC-M09 | orders, services, payments |
+| Tidak ada endpoint baru di dokumen ini | FR-31, AC-A14 | Tidak ada skema SAW baru; ikuti sumber terdahulu yang disahkan atau TBD |
+
+Semua endpoint ini Proposed/Blocked sampai keputusan CR001-TBD relevan disetujui, DDL/API final direview, dan implementasi diuji. Tidak ada route merchant write API sebelum model operasi merchant disetujui.
+
+## Riwayat Revisi
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.2 | 6 Desember 2026 | Menambahkan kontrak katalog Makanan, pesanan Makanan/Kirim, Promo Admin/Pelanggan dan analitik Manajer; rule TBD ditandai. |
+
+
+
+## CR-001 - Batas kontrak SPK SAW
+
+SPK SAW untuk pemilihan Driver dan Pelanggan terbaik tetap modul terpisah dari layanan pemesanan dan Promo. Kontrak endpoint, model input/bobot/periode, akses hasil, dan audit belum ditentukan oleh spesifikasi yang ditemukan; jangan menambahkan atau mengaktifkan endpoint sampai kontrak bisnis dan keamanan disahkan. Jika keputusan terdahulu ditemukan dalam baseline berikutnya, keputusan tersebut tetap menjadi acuan.
+
+## Addendum Kontrak Final Requirement Lock — Tahap 2B (9 Desember 2026)
+
+### Aturan status endpoint
+
+- **ACTIVE**: source menyediakan perilaku endpoint yang dimaksud, bukan sekadar route/kontrak tercantum. Status ini tidak menyatakan provider pihak ketiga tersedia.
+- **PROPOSED**: kontrak rancangan baru; belum aktif.
+- **GATED**: route/kontrak atau rancangan menunggu TD/CR, izin, atau keputusan teknis.
+- **BLOCKED**: belum ada kontrak siap dijalankan atau syarat penting belum dipenuhi.
+
+Status di bawah diverifikasi terhadap audit readiness 9 Desember 2026 dan route backend yang tersedia. Existing gated route tetap GATED meskipun memiliki validasi dan route Express. `EP-SUP-001` adalah ACTIVE hanya untuk response konfigurasi placeholder/null; layanan kontak/SOS tetap tidak terkonfigurasi. Semua endpoint baru dalam addendum PROPOSED atau BLOCKED; tidak ada kontrak baru yang dinyatakan ACTIVE.
+
+### Kontrak payment (rancangan, bukan integrasi)
+
+Semua pembayaran dipilih setelah order/service berstatus selesai; state order dan payment terpisah. `paymentMethod` di API lama yang membatasi `CASH` dan catatan TD-34 nonaktif MVP adalah konflik historis terhadap lock produk. Status TD tidak diubah di sini.
+
+| ID rancangan / endpoint | Status | Pengguna dan intent | Kontrak minimum / gate |
+|---|---|---|---|
+| EP-PAY-001 `GET /orders/{id}/payment` | GATED (route ada, handler TD-16/17) | Customer/Driver terkait; Admin dengan permission | Baca state pembayaran; ownership dan data minimization wajib. Tidak aktif secara fungsional saat ini. |
+| EP-PAY-002 `POST /orders/{id}/payment/cash-confirm` | GATED (route merespons 501, TD-14) | Actor konfirmasi Tunai menunggu TD-14 | Hanya sesudah layanan selesai; catat event secara idempoten; jangan menyamakan COMPLETED dengan PAID. Aktor/bukti/rekonsiliasi masih TD-14. |
+| EP-PAY-003 `POST /orders/{id}/payment-attempts` | PROPOSED | Customer membuat attempt QRIS/E-Wallet untuk order selesai dan belum lunas | Minta metode, provider-facing reference server side dan idempotency key; server membentuk attempt dengan batas waktu 5 menit. Jangan menerima nominal dari klien. Provider dan payload aktual TBD. |
+| EP-PAY-004 `GET /orders/{id}/payment-attempts/{attemptId}` | PROPOSED | Customer membaca status attempt milik order | Kembalikan status internal, `expiresAt`, metode, dan instruksi lanjutan yang aman; tidak membocorkan credential/provider secret. |
+| EP-PAY-005 `POST /payments/webhooks/{provider}` | BLOCKED | Provider callback ke backend | Belum ada provider/protokol/signature final. Sebelum aktif perlu verifikasi signature dan freshness, deduplikasi/replay protection, pemetaan status, audit, serta uji callback terlambat. |
+| EP-PAY-006 `POST /orders/{id}/payment/fallback-cash` | PROPOSED | Customer memilih fallback Tunai setelah digital timeout/gagal atau retry | Gunakan hanya untuk order selesai dan belum lunas; transisi payment atomik, satu metode efektif; audit. Konflik callback race dan aturan retry perlu dirancang. |
+| EP-PAY-007 `POST /orders/{id}/payment-attempts/{attemptId}/retry` | PROPOSED | Customer memulai retry yang diizinkan | Retry tersedia sebagai requirement. `maxAttempts`, jendela/eligibility dan idempotency semantics masih TBD; jangan hard-code angka sebelum keputusan. |
+
+State konseptual attempt: `CREATED`, `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED`, `CANCELLED` adalah nama status kerja untuk diskusi kontrak, bukan enum disahkan. Timeout terjadi pada lima menit sejak attempt dibuat. Expiry menghentikan attempt lokal; hasil callback sukses yang datang terlambat harus masuk jalur rekonsiliasi dan tidak boleh dianggap settled otomatis sebelum kebijakan disepakati. Fallback Tunai tidak memberi refund/void otomatis. Refund, void dan sengketa pembayaran digital terverifikasi tetap **NEEDS OWNER APPROVAL**. Provider, callback, settlement, jumlah maksimum retry dan detail idempotensi tetap terbuka. Status ini mengikuti TD-14/16/17/34 dan CR001-TBD-08/09/10.
+
+### Kontrak Promo, rating, pengaduan dan kebutuhan pendukung
+
+| ID / endpoint | Status | Intent dan aktor | Entitas/gate |
+|---|---|---|---|
+| EP-PRO-001 `GET /promos?serviceCode=` | GATED (route CR-001 ada, handler blocked) | Customer melihat Promo yang berlaku untuk salah satu dari empat layanan | `promos`; visibility dan phase CR001-TBD-07/10. |
+| EP-PRO-002 `POST /promos/validate` | GATED | Backend mengevaluasi kode Promo untuk quote/order | Rules CR001-TBD-07; interaksi pembayaran TBD-08. |
+| EP-PRO-003 `POST /orders/{id}/promo-redemptions` | PROPOSED | Reserve/redeem sesuai lifecycle yang kelak diputuskan | `promo_redemptions`; ledger atomik, stacking/kuota/reversal belum final. |
+| EP-ADM-PRO-001…004 `/admin/promos` | GATED (route ada, handler blocked/default deny) | Admin melihat/mengelola Promo sesuai permission | TD-29 + TBD-07/10; semua mutasi audit. |
+| EP-MGR-PRO-001 `GET /manager/reports/promotions` | GATED (route ada, handler blocked) | Manager membaca agregat redemption | read-only; TBD-07/10 dan TD-23. Tidak ada ekspor. |
+| EP-RATE-001 `POST /orders/{id}/ratings` | PROPOSED | Customer memberi rating Driver atau Driver memberi rating Customer | Opsional, satu penilaian per pasangan aktor/order (constraint masih usulan); TD-16/21; tidak memblokir completion. |
+| EP-RATE-002 `GET /orders/{id}/ratings` | PROPOSED | Aktor terkait membaca rating yang boleh ditampilkan | Visibility/retensi dan moderasi belum diputuskan; jangan ungkap rating pihak lain di luar aturan. |
+| EP-SUP-001 `GET /support/config` | ACTIVE (response null/configured=false tersedia) | Customer/Driver memperoleh konfigurasi bantuan | Endpoint hanya mengembalikan placeholder terstruktur; bukan kontak operasional atau SOS aktif. TD-22. |
+| EP-SUP-002 `POST /orders/{id}/complaints` | GATED (route ada, handler 403 sampai gate) | Customer atau Driver mengajukan pengaduan terkait order | Scope aktor telah final; handler masih TD-21; `complaints`. |
+| EP-SUP-003 `GET /admin/complaints`; EP-SUP-004 `PATCH /admin/complaints/{id}` | GATED (routes ada; handler TBD/permission) | Admin membaca dan menindaklanjuti pengaduan | TD-21/29; audit; jangan beri Manager akses mentah. |
+| EP-SOS-001 `POST /orders/{id}/sos-events` | PROPOSED | Customer/Driver memulai SOS dasar terkait order aktif | Tidak mengirim kontak palsu. Routing, penerima, status ack, SLA, audit dan permission TD-22/29. |
+| EP-CHAT-001 `POST /orders/{id}/messages` | BLOCKED | Customer/Driver mengirim teks dalam order yang diotorisasi | Model/transport/retensi belum diputuskan; teks saja pada lock. |
+| EP-CHAT-002 `GET /orders/{id}/messages` | BLOCKED | Aktor order membaca pesan yang berhak | Ownership/assignment, pagination dan retensi perlu rancangan. |
+| EP-CHAT-003 `POST /orders/{id}/location-shares` | BLOCKED | Berbagi lokasi dalam konteks order | Jangan menyamakan dengan GPS tracking Driver; consent, ketepatan waktu, audience, expiry dan retensi TD-06/28/37. |
+| EP-ADDR-001 `GET /customers/me/saved-addresses`; EP-ADDR-002 `POST/PATCH/DELETE /customers/me/saved-addresses/{id}` | PROPOSED | Customer mengelola alamat miliknya | Ownership Customer; field, validasi, batas, delete policy dan retensi belum diputuskan (TD-16/26/29). |
+| EP-AUD-001 `GET /admin/audit-logs` | GATED | Admin berizin membaca audit sesuai cakupan | `audit_logs` belum persisten; TD-16/19/27/29. Tidak ada endpoint Manager. Penulisan audit adalah efek backend pada mutasi, bukan endpoint publik. |
+| EP-MGR-001/002 dashboard/report GET | GATED (routes ada, handler TD-23/15/16) | Manager membaca agregat yang disetujui | Tidak memberi akses tulis; data/rumus mengikuti TD-23 dan TD-15 untuk nilai finansial. |
+| EP-MGR-003 export | Belum diimplementasikan; handler mendatang wajib default-deny sampai prasyarat terpenuhi | Kebijakan CSV bersyarat; belum ada integrasi runtime | Phase 6F-A menggantikan larangan produk lama. Data/sumber, permission granular, autentikasi, dan gate tetap wajib; baris ini tidak mengaktifkan route/API. |
+
+### Entity mapping dan batas runtime
+
+Entitas konseptual yang dirujuk: `orders`, `payments`, kandidat `payment_attempts`, `promos`, `promo_redemptions`, `ratings`, `shipment_details`, referensi storage privat, kandidat `order_messages`, `message_location_shares`, `sos_events`, `support_configs`, `complaints`, kandidat `saved_addresses`, dan `audit_logs`. Tidak ada nama tabel yang berarti tabel telah disahkan. Detail field/ownership/access/retention tercantum dalam addendum konseptual `DATABASE.md`.
+
+### Konflik TD dan CR-001
+
+`TD-21` status register tidak diubah; interpretasi “rating menunggu persetujuan” superseded oleh rating opsional final. TD-21 masih perlu memutus detail teknis/acceptance dan penyelarasan data, bukan scope aktor pengaduan. `TD-34` status register juga tidak diubah; catatan nonaktif MVP kini konflik dengan metode digital yang disetujui dan memerlukan revisi TD eksplisit. CR001-TBD-07 tetap hanya aturan Promo; TBD-08 hanya rincian integrasi/pembayaran baru dan teknis; TBD-10 hanya fase aktivasi, bukan keputusan apakah fitur/layanan ada.
+
