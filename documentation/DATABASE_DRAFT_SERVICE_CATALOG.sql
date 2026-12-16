@@ -1,0 +1,36 @@
+-- DATABASE DRAFT - OJEK ONLINE (SERVICE CATALOG SLICE ONLY)
+-- STATUS: DRAFT / NOT APPROVED / NOT EXECUTED
+-- DATE: 2026-12-16
+--
+-- HARD BOUNDARY:
+-- - DO NOT EXECUTE this file.
+-- - Phase 8 technical implementation: NOT AUTHORIZED.
+-- - TD-16 PROPOSED / NOT APPROVED. TD17-01 PENDING. TD-17 partial approvals only.
+-- - No DB connection/activation/migration/seed execution is performed by this artifact.
+-- - This is a documentation draft for review only.
+--
+-- Scope: 1 table only (`services`) for canonical Service Catalog.
+-- Out of scope: auth/users/orders/payments/wallet/ratings/driver docs/notifications/etc.
+
+-- PROPOSED (NOT EXECUTED):
+-- CREATE TABLE `services` (
+--   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Surrogate PK (Q-ODR-002, proposed)',
+--   `service_code` VARCHAR(20) NOT NULL COMMENT 'Unique business key: OJEK/MOBIL/FOOD/DELIVERY (Q-ODR-002/003)',
+--   `display_name` VARCHAR(50) NOT NULL COMMENT 'Canonical display name: Ojek/Mobil/Makanan/Kirim',
+--   `service_type` VARCHAR(20) NOT NULL COMMENT 'Controlled value: RIDE/FOOD/DELIVERY (draft)',
+--   `is_official` TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Official canonical catalog row',
+--   `is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Enable/visibility flag candidate; semantics TBD',
+--   `sort_order` SMALLINT UNSIGNED NOT NULL COMMENT 'Stable UI order (draft)',
+--   `icon_key` VARCHAR(64) NULL DEFAULT NULL COMMENT 'Optional UI key; no asset URL/storage',
+--   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+--   `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+--   PRIMARY KEY (`id`),
+--   UNIQUE KEY `uq_services_service_code` (`service_code`),
+--   KEY `idx_services_active_sort` (`is_active`, `sort_order`)
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- CANONICAL DATA SPEC (NOT EXECUTED INSERTS):
+-- 1 | OJEK     | Ojek    | RIDE     | 1 | 1 | 1
+-- 2 | MOBIL    | Mobil   | RIDE     | 1 | 1 | 2
+-- 3 | FOOD     | Makanan | FOOD     | 1 | 1 | 3
+-- 4 | DELIVERY | Kirim   | DELIVERY | 1 | 1 | 4

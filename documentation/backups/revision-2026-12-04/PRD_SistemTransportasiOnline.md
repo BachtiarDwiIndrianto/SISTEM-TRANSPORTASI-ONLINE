@@ -1,0 +1,920 @@
+# PRD SISTEM TRANSPORTASI ONLINE
+
+**Status:** Draft untuk validasi produk (revisi pra-persetujuan)  
+**Versi:** 1.1.4  
+**Tanggal:** 3 Desember 2026  
+**Pemilik:** Tim Produk  
+**Platform:** Android dan Web  
+**Backend:** Node.js, Express, dan MySQL
+
+**Sumber acuan:**
+1. `documentation/Laporan Project.docx` — sumber kebutuhan sistem, proses bisnis, aktor, dan rancangan basis data.
+2. `documentation/DesainPelanggan.md` versi 3.3.0 (judul dokumen internal: `DESIGN_PELANGGAN.md`) — sumber desain dan pengalaman pengguna Aplikasi Pelanggan.
+
+> Dokumen ini merupakan spesifikasi produk tingkat sistem. Detail visual, token desain, ukuran komponen, dan aturan implementasi antarmuka mengikuti dokumen desain masing-masing aplikasi. Dokumen desain Driver, Admin, dan Manajer masih perlu disusun berdasarkan PRD ini dan laporan sistem.
+
+---
+
+## 1. Ringkasan Produk
+
+Sistem Transportasi Online merupakan platform pemesanan transportasi yang menghubungkan Pelanggan dengan Driver melalui layanan Ojek dan Mobil.
+
+Sistem terdiri dari empat aplikasi yang memiliki fungsi dan batas kewenangan berbeda:
+
+1. **Aplikasi Pelanggan (Flutter Android)**  
+   Digunakan untuk melakukan pemesanan, menentukan titik jemput dan tujuan, memilih layanan, memantau perjalanan, melakukan pembayaran, dan melihat riwayat.
+
+2. **Aplikasi Driver (Flutter Android)**  
+   Digunakan untuk mengatur status ketersediaan, menerima atau menolak pesanan, menjalankan perjalanan, memperbarui status pesanan, dan melihat pendapatan.
+
+3. **Website Admin (React Web)**  
+   Digunakan untuk mengelola operasional sistem, memverifikasi Driver, memantau pesanan dan transaksi, menangani keluhan, serta mengelola data dan konfigurasi sesuai kewenangan.
+
+4. **Website Manajer (React Web)**  
+   Digunakan untuk melihat laporan, menganalisis transaksi dan kinerja layanan, serta mendukung pengambilan keputusan manajerial.
+
+Keempat aplikasi menggunakan backend dan basis data yang terintegrasi. Masing-masing aplikasi memiliki navigasi, fungsi, dan hak akses sesuai perannya.
+
+**Fokus MVP:** menyediakan proses transportasi penumpang untuk layanan Ojek dan Mobil, mulai dari pendaftaran dan verifikasi pengguna, pemesanan, pencarian Driver, pelaksanaan perjalanan, pembayaran Tunai, hingga pencatatan transaksi dan pelaporan.
+
+Implementasi dapat dilakukan secara bertahap, tetapi keempat aplikasi tetap termasuk dalam cakupan produk MVP.
+
+## 2. Masalah yang Ingin Diselesaikan
+
+### 2.1 Pelanggan
+
+- Pelanggan membutuhkan cara yang mudah untuk memesan transportasi.
+- Pelanggan membutuhkan informasi biaya sebelum melakukan pemesanan.
+- Pelanggan perlu mengetahui status pesanan dan posisi Driver.
+- Pelanggan membutuhkan informasi identitas Driver dan kendaraan.
+- Pelanggan membutuhkan informasi pembayaran dan riwayat perjalanan.
+- Pelanggan membutuhkan akses Bantuan ketika mengalami kendala.
+
+### 2.2 Driver
+
+- Driver membutuhkan sistem untuk menerima dan menjalankan pesanan.
+- Driver membutuhkan informasi titik jemput dan tujuan.
+- Driver membutuhkan informasi perjalanan dan perubahan status pesanan.
+- Driver membutuhkan pencatatan pendapatan dan riwayat pekerjaan.
+- Driver membutuhkan proses pendaftaran dan verifikasi dokumen.
+
+### 2.3 Operasional
+
+- Admin membutuhkan sistem untuk mengelola data Pelanggan dan Driver.
+- Admin membutuhkan pemantauan pesanan dan transaksi.
+- Admin membutuhkan fasilitas verifikasi Driver.
+- Admin membutuhkan fasilitas pengelolaan tarif, layanan, dan keluhan sesuai kewenangan.
+
+### 2.4 Manajemen
+
+- Manajer membutuhkan laporan transaksi dan pendapatan.
+- Manajer membutuhkan informasi kinerja Driver dan layanan.
+- Manajer membutuhkan data untuk mengevaluasi perkembangan operasional.
+- Manajer membutuhkan informasi yang dapat digunakan sebagai dasar keputusan bisnis.
+
+## 3. Tujuan dan Indikator Keberhasilan
+
+### 3.1 Tujuan MVP
+
+- Menyediakan pemesanan Ojek dan Mobil secara end-to-end.
+- Menyediakan aplikasi terpisah untuk Pelanggan dan Driver.
+- Menyediakan website operasional untuk Admin.
+- Menyediakan website analisis dan pelaporan untuk Manajer.
+- Menyediakan sistem autentikasi dan verifikasi pengguna.
+- Menyediakan pencarian Driver dan pembaruan status perjalanan.
+- Menyediakan pembayaran Tunai pada tahap awal.
+- Menyediakan pencatatan pesanan, transaksi, dan pendapatan.
+- Menyediakan laporan berdasarkan data yang tersimpan di sistem.
+- Memisahkan hak akses berdasarkan peran pengguna.
+
+### 3.2 Indikator Keberhasilan
+
+Indikator berikut digunakan untuk mengukur keberhasilan produk setelah sistem memiliki data operasional:
+
+| Indikator | Tujuan Pengukuran |
+|---|---|
+| Tingkat keberhasilan pemesanan | Mengukur persentase pesanan yang berhasil diselesaikan |
+| Waktu pencarian Driver | Mengukur waktu dari pesanan dibuat sampai Driver ditemukan |
+| Tingkat pesanan tanpa Driver | Mengukur jumlah pesanan yang tidak mendapatkan Driver |
+| Tingkat pembatalan | Mengukur pembatalan oleh Pelanggan dan Driver |
+| Tingkat keberhasilan pembayaran | Mengukur kesesuaian status pembayaran dengan penyelesaian perjalanan |
+| Pendapatan Driver | Memantau pendapatan dari perjalanan |
+| Komisi perusahaan | Memantau pendapatan perusahaan dari transaksi |
+| Waktu penyelesaian keluhan | Mengukur efektivitas penanganan keluhan |
+| Ketersediaan sistem | Memantau kestabilan layanan |
+| Penggunaan laporan | Mengukur pemanfaatan laporan oleh Manajer |
+
+Target numerik indikator produk ditetapkan setelah tersedia data baseline dan disetujui oleh pemilik produk.
+
+> **Pembatasan komisi dan pendapatan Driver:** Informasi komisi perusahaan dan pendapatan bersih Driver hanya ditampilkan sebagai data final setelah formula perhitungan, pembulatan, dan aturan pencatatan disetujui melalui **D-17**. Sebelum keputusan tersebut disahkan, dashboard tidak boleh menampilkan nilai komisi sebagai data final.
+
+## 4. Ruang Lingkup dan Batasan MVP
+
+### 4.1 Fitur yang Termasuk MVP
+
+- Layanan Ojek.
+- Layanan Mobil.
+- Registrasi dan autentikasi Pelanggan.
+- Registrasi dan verifikasi Driver.
+- Pemesanan transportasi.
+- Penentuan titik jemput dan tujuan.
+- Estimasi biaya perjalanan.
+- Pencarian dan penugasan Driver.
+- Penerimaan atau penolakan pesanan oleh Driver.
+- Pelacakan perjalanan.
+- Penyelesaian dan pembatalan pesanan.
+- Pembayaran Tunai.
+- Riwayat pesanan dan transaksi.
+- Pengelolaan operasional melalui Website Admin.
+- Pelaporan dan analisis melalui Website Manajer.
+
+### 4.2 Fitur yang Tidak Termasuk Fase 1
+
+- Layanan makanan.
+- Pengiriman barang.
+- Belanja.
+- Pulsa dan tiket.
+- Dompet digital dan saldo pengguna.
+- Pembayaran kartu atau payment gateway.
+- Chat internal Pelanggan dan Driver.
+- Pesanan terjadwal.
+- Bagikan perjalanan.
+- Tombol SOS dan sistem keselamatan lanjutan.
+- Promo dan voucher.
+- Rating dan ulasan.
+- Dark mode Aplikasi Pelanggan.
+- Layanan selain Ojek dan Mobil.
+
+Fitur tersebut dapat dipertimbangkan dalam pengembangan berikutnya setelah kebutuhan bisnis dan teknis disetujui.
+
+## 5. Pengguna dan Hak Akses
+
+### 5.1 Pelanggan
+
+Pengguna yang memesan layanan transportasi.
+
+Fungsi utama:
+- Registrasi dan masuk.
+- Mengatur informasi akun.
+- Memilih layanan Ojek atau Mobil.
+- Menentukan titik jemput dan tujuan.
+- Melakukan pemesanan.
+- Melihat informasi Driver.
+- Memantau perjalanan.
+- Melakukan pembayaran Tunai.
+- Melihat riwayat pesanan.
+- Mengakses Bantuan.
+
+### 5.2 Driver
+
+Pengemudi yang menerima dan menjalankan pesanan.
+
+Fungsi utama:
+- Registrasi Driver.
+- Mengunggah dokumen persyaratan.
+- Melihat status verifikasi.
+- Mengatur status Online dan Offline.
+- Menerima atau menolak pesanan.
+- Melihat informasi penjemputan dan tujuan.
+- Memperbarui status perjalanan.
+- Melihat riwayat pesanan.
+- Melihat pendapatan.
+
+### 5.3 Admin
+
+Pengelola operasional sistem.
+
+Fungsi utama:
+- Mengelola data Pelanggan.
+- Mengelola data Driver.
+- Memverifikasi dokumen Driver.
+- Memantau pesanan.
+- Memantau transaksi dan pembayaran.
+- Mengelola data layanan dan tarif sesuai kewenangan.
+- Menangani keluhan.
+- Melihat laporan operasional.
+- Mengelola hak akses sesuai kewenangan yang disetujui.
+
+### 5.4 Manajer
+
+Pihak manajemen yang menggunakan informasi sistem untuk analisis dan pengambilan keputusan.
+
+Fungsi utama:
+- Melihat ringkasan transaksi.
+- Melihat pendapatan Driver.
+- Melihat komisi perusahaan.
+- Melihat kinerja layanan.
+- Menganalisis tren transaksi.
+- Memfilter laporan berdasarkan periode.
+- Melihat detail laporan.
+- Mengekspor laporan apabila hak tersebut disetujui.
+
+**Batasan hak akses:** Manajer tidak otomatis memiliki kewenangan untuk memverifikasi Driver, mengubah transaksi, mengelola akun Admin, atau menjalankan tindakan operasional. Hak perubahan tarif, promo, komisi, dan insentif harus ditetapkan secara eksplisit. Informasi komisi perusahaan dan pendapatan bersih Driver hanya ditampilkan sebagai data final setelah formula perhitungan, pembulatan, dan aturan pencatatan disetujui melalui **D-17**. Sebelum keputusan tersebut disahkan, dashboard tidak boleh menampilkan nilai komisi sebagai data final.
+
+## 6. Ruang Lingkup Fungsional per Aplikasi
+
+### 6.1 Aplikasi Pelanggan
+
+**Platform:** Flutter Android  
+**Dokumen desain:** `documentation/DesainPelanggan.md` versi 3.3.0 (judul dokumen internal: `DESIGN_PELANGGAN.md`)
+
+#### A. Autentikasi
+
+- Splash screen.
+- Registrasi dan masuk.
+- Verifikasi kode OTP (kebutuhan MVP).
+- Validasi kode salah atau kedaluwarsa.
+- Pengiriman ulang kode.
+- Pengelolaan sesi pengguna.
+- Keluar dari akun.
+- Tautan Syarat dan Ketentuan serta Kebijakan Privasi.
+
+Verifikasi OTP merupakan kebutuhan MVP, sedangkan jenis identitas, kanal pengiriman, kapan OTP diperlukan (hanya verifikasi pendaftaran atau juga setiap kali autentikasi masuk), dan penyedia layanannya masih TBD (`D-07`).
+
+#### B. Beranda dan Pemesanan
+
+- Menampilkan lokasi pengguna.
+- Meminta izin lokasi.
+- Memungkinkan pemilihan titik jemput secara manual.
+- Memungkinkan pencarian tujuan.
+- Menampilkan peta dan marker.
+- Menampilkan layanan Ojek dan Mobil.
+- Menampilkan estimasi biaya.
+- Menampilkan metode pembayaran Tunai.
+- Menyediakan tombol pemesanan sesuai layanan yang dipilih.
+
+#### C. Pelacakan Perjalanan
+
+- Menampilkan status pencarian Driver.
+- Menampilkan informasi Driver yang menerima pesanan.
+- Menampilkan informasi kendaraan dan plat nomor.
+- Menampilkan lokasi Driver.
+- Menampilkan rute dan perkiraan waktu tiba jika data tersedia.
+- Menampilkan status perjalanan.
+- Menyediakan akses Bantuan.
+
+#### D. Penyelesaian dan Riwayat
+
+- Menampilkan informasi perjalanan selesai.
+- Menampilkan total biaya dari backend.
+- Menampilkan status pembayaran.
+- Menyediakan pembatalan sesuai aturan sistem.
+- Menampilkan riwayat pesanan.
+- Menampilkan detail pesanan dan transaksi.
+
+#### E. Akun
+
+- Melihat informasi profil.
+- Mengakses Bantuan.
+- Keluar dari akun.
+
+Pengelolaan detail profil masih perlu dikonfirmasi.
+
+### 6.2 Aplikasi Driver
+
+**Platform:** Flutter Android  
+**Status dokumen desain:** Belum dibuat.
+
+Ruang lingkup awal diturunkan dari laporan sistem dan kebutuhan proses bisnis Driver.
+
+#### A. Autentikasi
+
+- Registrasi Driver.
+- Masuk ke akun Driver.
+- Verifikasi identitas dan kode OTP sesuai ketentuan **D-07**.
+- Pengelolaan sesi sesuai **D-08**.
+- Keluar dari akun.
+
+#### B. Registrasi dan Verifikasi
+
+- Pengisian informasi pribadi.
+- Pengisian informasi kendaraan.
+- Unggah dokumen persyaratan.
+- Melihat status verifikasi.
+- Mendapatkan informasi apabila verifikasi ditolak atau membutuhkan perbaikan.
+
+#### C. Beranda Driver
+
+- Menampilkan ringkasan akun Driver.
+- Mengatur status Online dan Offline.
+- Menampilkan informasi pendapatan secara ringkas.
+- Menampilkan informasi pesanan aktif.
+
+#### D. Penerimaan Pesanan
+
+- Menerima pemberitahuan pesanan masuk.
+- Melihat informasi pesanan.
+- Melihat lokasi penjemputan.
+- Melihat tujuan perjalanan.
+- Menerima atau menolak pesanan.
+- Menampilkan hasil penerimaan pesanan.
+
+#### E. Pelaksanaan Perjalanan
+
+- Menampilkan navigasi menuju lokasi penjemputan.
+- Memperbarui status menuju titik jemput.
+- Memperbarui status perjalanan berlangsung.
+- Memperbarui status perjalanan selesai.
+- Menampilkan informasi perjalanan aktif.
+
+#### F. Pendapatan dan Riwayat
+
+- Melihat riwayat pesanan.
+- Melihat rincian pendapatan.
+- Melihat potongan atau komisi apabila datanya tersedia.
+- Melihat status pembayaran.
+
+Aturan komisi, pembatalan, dan konfirmasi pembayaran harus ditetapkan dalam spesifikasi teknis dan kebijakan operasional.
+
+### 6.3 Website Admin
+
+**Platform:** React Web  
+**Status dokumen desain:** Belum dibuat.
+
+#### A. Dashboard Operasional
+
+- Ringkasan jumlah Pelanggan.
+- Ringkasan jumlah Driver.
+- Ringkasan pesanan.
+- Ringkasan transaksi.
+- Informasi pesanan yang sedang berlangsung.
+- Informasi aktivitas operasional.
+
+#### B. Manajemen Pengguna
+
+- Melihat data Pelanggan.
+- Melihat data Driver.
+- Melihat detail akun.
+- Mengelola status akun sesuai izin.
+
+#### C. Verifikasi Driver
+
+- Melihat pendaftaran Driver.
+- Memeriksa dokumen.
+- Menyetujui atau menolak verifikasi.
+- Memberikan informasi alasan penolakan.
+- Melihat status verifikasi.
+
+#### D. Manajemen Pesanan dan Transaksi
+
+- Melihat daftar pesanan.
+- Melihat detail pesanan.
+- Memantau status perjalanan.
+- Melihat transaksi.
+- Melihat status pembayaran.
+- Melihat rincian pendapatan yang tercatat.
+
+#### E. Pengelolaan Operasional
+
+- Mengelola data layanan.
+- Mengelola tarif sesuai kewenangan.
+- Menangani keluhan.
+- Mengelola konfigurasi operasional yang disetujui.
+- Melihat laporan operasional.
+
+#### F. Hak Akses
+
+- Menyediakan autentikasi Admin.
+- Membatasi menu berdasarkan izin.
+- Mencatat perubahan data penting.
+- Membatasi tindakan sensitif kepada pengguna yang berwenang.
+
+### 6.4 Website Manajer
+
+**Platform:** React Web  
+**Status dokumen desain:** Belum dibuat.
+
+Website Manajer berorientasi pada analisis dan pelaporan, bukan pengelolaan operasional harian.
+
+> **Pembatasan data keuangan & KPI:**
+> - **Total nilai transaksi:** nilai perjalanan sebelum perhitungan komisi.
+> - **Pendapatan bruto Driver:** nilai sebelum potongan, apabila definisinya disetujui.
+> - **Pendapatan bersih Driver:** nilai setelah komponen potongan sesuai **D-17**.
+> - **Komisi perusahaan:** nilai berdasarkan formula **D-17**.
+>
+> Informasi komisi perusahaan dan pendapatan bersih Driver hanya ditampilkan sebagai data final setelah formula perhitungan, pembulatan, dan aturan pencatatan disetujui melalui **D-17**. Sebelum **D-17** disetujui, dashboard boleh menampilkan data transaksi yang memang sudah tersedia, tetapi tidak boleh mengarang nilai pendapatan bersih atau komisi. Rumus dan sumber setiap KPI tetap harus ditetapkan melalui **D-14** dan **D-17**.
+
+#### A. Dashboard Manajemen
+
+- Ringkasan jumlah transaksi.
+- Total nilai transaksi dan pendapatan bruto (jika disetujui pada **D-14**).
+- Ringkasan pendapatan bersih Driver (setelah **D-17** disetujui).
+- Ringkasan komisi perusahaan (setelah **D-17** disetujui).
+- Ringkasan aktivitas Driver.
+- Ringkasan penggunaan layanan Ojek dan Mobil.
+
+#### B. Analisis Kinerja
+
+- Tren transaksi.
+- Tren pendapatan.
+- Perbandingan aktivitas layanan.
+- Kinerja Driver berdasarkan data yang tersedia.
+- Informasi perkembangan operasional.
+
+#### C. Laporan
+
+- Laporan transaksi.
+- Laporan pendapatan.
+- Laporan komisi.
+- Laporan kinerja layanan.
+- Filter berdasarkan periode.
+- Detail data laporan.
+- Ekspor laporan apabila disetujui.
+
+#### D. Hak Akses
+
+- Manajer memiliki akun dan autentikasi tersendiri.
+- Manajer hanya dapat mengakses data yang diizinkan.
+- Hak akses default berorientasi baca.
+- Hak unduh dan perubahan data harus disetujui secara terpisah.
+
+## 7. Alur Bisnis Utama
+
+### 7.1 Registrasi dan Verifikasi
+
+1. Pelanggan atau Driver membuka aplikasi.
+2. Pengguna mengisi informasi pendaftaran.
+3. Sistem melakukan verifikasi kode OTP (kebutuhan MVP) melalui jenis identitas, kanal pengiriman, dan penyedia yang ditetapkan pada **D-07**.
+4. Data pengguna disimpan.
+5. Jika pengguna merupakan Driver, dokumen persyaratan dikirim untuk pemeriksaan.
+6. Admin memeriksa dokumen Driver.
+7. Sistem menyimpan hasil verifikasi.
+8. Driver yang disetujui dapat menggunakan fungsi operasional sesuai status akunnya.
+
+### 7.2 Pemesanan Transportasi
+
+1. Pelanggan masuk ke Aplikasi Pelanggan.
+2. Pelanggan menentukan titik jemput.
+3. Pelanggan menentukan tujuan.
+4. Sistem menampilkan pilihan Ojek dan Mobil.
+5. Pelanggan memilih layanan.
+6. Sistem meminta estimasi biaya kepada backend.
+7. Pelanggan melihat biaya dan metode pembayaran Tunai.
+8. Pelanggan mengonfirmasi pesanan.
+9. Backend membuat pesanan.
+10. Sistem mencari Driver yang memenuhi kriteria.
+11. Driver menerima atau menolak pesanan.
+12. Jika diterima, sistem menghubungkan Pelanggan dengan Driver.
+13. Pelanggan melihat informasi Driver dan perjalanan.
+
+### 7.3 Pelaksanaan Perjalanan
+
+1. Driver menuju titik jemput.
+2. Driver memperbarui status perjalanan.
+3. Pelanggan melihat pembaruan status.
+4. Driver memulai perjalanan.
+5. Sistem memperbarui status menjadi Dalam Perjalanan.
+6. Driver menyelesaikan perjalanan.
+7. Sistem mencatat penyelesaian pesanan.
+8. Sistem menghitung atau menetapkan total biaya sesuai data backend.
+9. Status pembayaran diperbarui.
+10. Pesanan masuk ke riwayat.
+
+### 7.4 Tidak Mendapatkan Driver
+
+1. Sistem mengakhiri pencarian apabila tidak ada Driver yang tersedia.
+2. Backend mengirim status akhir pencarian.
+3. Aplikasi Pelanggan menampilkan informasi bahwa Driver belum ditemukan.
+4. Pelanggan dapat mencoba mencari kembali, mengganti layanan, atau kembali ke Beranda.
+5. Sistem tidak menganggap pesanan berhasil apabila Driver belum ditemukan.
+
+### 7.5 Pembatalan Pesanan
+
+1. Pelanggan atau Driver mengajukan pembatalan sesuai aturan.
+2. Sistem memeriksa apakah pembatalan masih diperbolehkan.
+3. Sistem meminta konfirmasi apabila diperlukan.
+4. Backend menentukan status pembatalan dan biaya apabila berlaku.
+5. Aplikasi menampilkan hasil pembatalan.
+6. Sistem mencatat pembatalan untuk kebutuhan operasional dan laporan.
+
+### 7.6 Pembayaran Tunai dan Perhitungan Komisi (Release Gate D-17 dan D-18)
+
+Pada MVP, metode pembayaran yang aktif adalah **Tunai**, sedangkan pembayaran non-tunai ditunda ke Fase 2.
+
+Alur rinci pembayaran Tunai dan perhitungan komisi **belum ditetapkan** dan tidak boleh diimplementasikan berdasarkan asumsi sebelum keputusan **D-17** dan **D-18** disahkan. Hal-hal yang wajib ditetapkan meliputi:
+
+1. **Penyerahan pembayaran (`D-18`):** Apakah Pelanggan membayar Tunai secara langsung kepada Driver setelah perjalanan selesai.
+2. **Konfirmasi pembayaran (`D-18`):** Apakah Driver wajib mengonfirmasi pembayaran diterima di Aplikasi Driver, atau terdapat mekanisme konfirmasi lain.
+3. **Pencatatan status pembayaran (`D-18`):** Apakah sistem mencatat status pembayaran sebagai lunas setelah Driver mengonfirmasi, serta bagaimana penanganan apabila konfirmasi tertunda atau terjadi sengketa.
+4. **Perhitungan dan pencatatan komisi (`D-17`):** Bagaimana komisi perusahaan dan pendapatan bersih Driver dihitung, dibulatkan, dan dicatat (termasuk saat pembatalan atau sebelum/sesudah konfirmasi pembayaran Tunai).
+
+**Ketentuan pelaksanaan dan release gate:**
+- `FR-16` tetap menjadi cakupan MVP.
+- Pengembangan tampilan dan struktur dasar pembayaran dapat disiapkan selama fase pengembangan.
+- Mekanisme konfirmasi pembayaran dan penetapan status lunas baru boleh difinalkan setelah **D-18** disetujui.
+- Perhitungan komisi dan pendapatan bersih baru boleh difinalkan setelah **D-17** disetujui.
+- **Release gate:** MVP tidak dapat dinyatakan selesai apabila keputusan yang diperlukan untuk alur pembayaran (`D-17` dan `D-18`) belum disahkan.
+
+## 8. Kebutuhan Fungsional Sistem
+
+Kebutuhan berikut mempertahankan penomoran dari laporan utama agar dapat ditelusuri, dilengkapi pemetaan fase rilis, status MVP, referensi Acceptance Criteria (Bagian 13), dan status konfirmasi kebutuhan.
+
+| ID | Kebutuhan Fungsional | Aplikasi/Modul | Fase | Status Rilis | Acceptance Criteria | Status Kebutuhan |
+|---|---|---|---|---|---|---|
+| FR-01 | Registrasi Pelanggan | Pelanggan | 1A | MVP | AC-P01 *(bagian masuk/login adalah kebutuhan turunan)* | Sebagian TBD (D-07) |
+| FR-02 | Registrasi Driver | Driver | 1B | MVP | AC-D01 *(AC-D11 untuk masuk/login adalah kebutuhan turunan)* | Sebagian TBD (D-07, D-08) |
+| FR-03 | Verifikasi kode OTP | Pelanggan dan Driver | 1A–1B | MVP | AC-P02 *(mencakup Pelanggan dan Driver)* | MVP wajib; identitas, kanal & penyedia TBD (D-07) |
+| FR-04 | Unggah dokumen Driver | Driver | 1B | MVP | AC-D02 | Terkonfirmasi |
+| FR-05 | Verifikasi dokumen Driver oleh Admin | Admin | 1B–1C *(Backend verifikasi dikembangkan pada 1B; fungsi pemeriksaan dan persetujuan melalui Website Admin tersedia pada 1C)* | MVP | AC-D03, AC-A03, AC-A04 | Terkonfirmasi |
+| FR-06 | Pemilihan layanan transportasi | Pelanggan | 1A | MVP | AC-P04 | Terkonfirmasi |
+| FR-07 | Penentuan titik jemput dan tujuan | Pelanggan | 1A | MVP | AC-P03 | Sebagian TBD (D-03, D-12) |
+| FR-08 | Estimasi biaya perjalanan | Backend dan Pelanggan | 1A | MVP | AC-P05 | Sebagian TBD (D-25) |
+| FR-09 | Konfirmasi dan pembuatan pesanan | Pelanggan dan Backend | 1A | MVP | AC-P06, AC-P07, AC-P12 | Sebagian TBD (D-09) |
+| FR-10 | Pencarian dan pencocokan Driver | Backend | 1A–1B | MVP | AC-P08, AC-I02 | Sebagian TBD (D-13, D-23) |
+| FR-11 | Notifikasi pesanan kepada Driver | Driver | 1B | MVP | AC-I07 | Sebagian TBD (D-19) |
+| FR-12 | Penerimaan atau penolakan pesanan | Driver | 1B | MVP | AC-D05, AC-D06, AC-P09 | Sebagian TBD (D-23) |
+| FR-13 | Pelacakan lokasi Driver | Pelanggan, Driver, Backend | 1B | MVP | AC-P15, AC-P09, AC-P10, AC-I02 | Sebagian TBD (D-03, D-20) |
+| FR-14 | Pembaruan status perjalanan | Driver dan Backend | 1B | MVP | AC-D07, AC-P10, AC-I02 | Sebagian TBD (Bagian 12, D-23) |
+| FR-15 | Pencatatan riwayat perjalanan | Pelanggan, Driver, Backend | 1A–1B | MVP | AC-P14, AC-D08 | Terkonfirmasi |
+| FR-16 | Pembayaran Tunai | Pelanggan, Driver, Backend | 1B–1D | MVP | AC-P13, AC-D10 *(mengikuti D-18)*, AC-A06, AC-I03 | TBD (D-18) |
+| FR-17 | Pembayaran non-tunai | Tahap pengembangan berikutnya | Fase 2 | Ditunda | — (Tidak aktif di MVP) | TBD (D-01) |
+| FR-18 | Perhitungan pendapatan Driver | Backend dan Driver | 1B–1D | MVP | AC-D09, AC-M03 | TBD (D-17) |
+| FR-19 | Rating dan ulasan | Tahap pengembangan berikutnya | Fase 2 | Ditunda | — (Tidak aktif di MVP) | Ditunda ke Fase 2 |
+| FR-20 | Pencatatan keluhan | Pelanggan dan Admin *(cakupan Driver TBD)* | 1A & 1C | MVP | AC-P11, AC-A07 | Sebagian TBD (D-06, D-10, D-24) |
+| FR-21 | Pengelolaan layanan, tarif, promo, dan komisi | Admin sesuai izin | 1C (promo Fase 2) | MVP sebagian *(layanan & tarif aktif; promo ditunda ke Fase 2; komisi menunggu D-16 & D-17)* | AC-A08, AC-A09, AC-A10 | Sebagian TBD (D-16, D-17) |
+| FR-22 | Pemantauan aktivitas mencurigakan | Backend dan Admin | Perlu ditentukan | TBD | — (Menunggu penetapan D-21) | TBD (D-21) |
+| FR-23 | Dashboard dan laporan | Admin dan Manajer | 1C–1D | MVP | AC-A05, AC-A06, AC-M01–AC-M08 | Sebagian TBD (D-14, D-15, D-17) |
+| FR-24 | Notifikasi sistem | Seluruh aplikasi sesuai kebutuhan | 1A–1D | MVP | AC-I07, AC-I02 | TBD (D-19) |
+
+**Catatan implementasi:**
+- **FR-01 & AC-P01:** `FR-01` dari laporan mencakup registrasi Pelanggan; kebutuhan masuk/login pada `AC-P01` dicatat sebagai kebutuhan turunan aplikasi (sesuai `documentation/DesainPelanggan.md`), bukan dianggap isi `FR-01` laporan.
+- **FR-03 (OTP):** Verifikasi OTP merupakan kebutuhan MVP, sedangkan jenis identitas, kanal pengiriman, kapan OTP diperlukan (pendaftaran saja atau juga setiap login), dan penyedianya masih **TBD (`D-07`)**.
+- **FR-05 (Verifikasi Driver):** Backend verifikasi dikembangkan pada Fase 1B untuk mendukung status verifikasi Driver, sedangkan fungsi pemeriksaan dan persetujuan melalui Website Admin tersedia pada Fase 1C.
+- **FR-08 (Estimasi biaya):** Formula tarif Ojek dan Mobil, komponen biaya, dan pembulatan harus berasal dari backend berdasarkan keputusan **D-25**, dan **tidak boleh** ditentukan oleh Aplikasi Pelanggan.
+- **FR-10 (Pencarian Driver):** Perilaku pencarian ulang ketika Driver menolak atau tidak merespons harus ditetapkan pada **D-13 / D-23**.
+- **FR-13 (Pelacakan lokasi):** Kebijakan privasi, batasan akses, dan retensi data lokasi harus ditetapkan melalui **D-20** dan selaras dengan `NFR-13`.
+- **FR-17 dan FR-19:** Tetap dicatat sebagai kebutuhan sistem dari laporan, tetapi berstatus **Ditunda** dan tidak menjadi fitur aktif Fase 1 (MVP).
+- **FR-18 (Pendapatan Driver):** Perhitungan pendapatan Driver dan komisi perusahaan wajib mengikuti formula yang disetujui pada **D-17**.
+- **FR-20 (Keluhan):** Cakupan saat ini baru mencantumkan Pelanggan dan Admin; apakah Driver juga dapat mengajukan keluhan pada MVP harus diputuskan melalui **D-24**.
+- **FR-21 (Master data):** Fungsi promo **tidak aktif di MVP** (ditunda ke Fase 2). Pengelolaan layanan dan tarif aktif di MVP sesuai izin (`AC-A10`), sedangkan pengelolaan komisi menunggu penetapan aturan komisi (**D-17**) dan matriks kewenangan Admin (**D-16**).
+- **FR-22 (Pemantauan aktivitas mencurigakan):** Status rilis dan ruang lingkupnya masih **TBD (`D-21`)**. Rekomendasi yang perlu diputuskan di **D-21** (bukan keputusan final sebelum disetujui):
+  - **Opsi MVP (jika disetujui di D-21):** pencatatan aktivitas penting dan pemeriksaan manual oleh Admin.
+  - **Opsi Fase berikutnya (Fase 2):** deteksi aktivitas mencurigakan secara otomatis berdasarkan definisi dan aturan deteksi yang disepakati.
+- **FR-23 (Dashboard & laporan):** Harus menggunakan sumber data yang jelas, tidak boleh menampilkan angka simulasi sebagai data nyata, dan wajib memiliki definisi rumus KPI, sumber data, serta periode pengukuran (`D-14`). Sebelum **D-17** disahkan, dashboard tidak boleh menampilkan nilai komisi sebagai data final.
+- **FR-24 (Notifikasi):** Harus memisahkan mekanisme **notifikasi dalam aplikasi (in-app)** dari **notifikasi push/SMS**, serta menetapkan kanal per peristiwa melalui **D-19**.
+
+## 9. Kebutuhan Nonfungsional
+
+Kebutuhan nonfungsional berikut mempertahankan acuan dari laporan utama dan dilengkapi metode verifikasi untuk membuktikan ketercapaian target.
+
+| ID | Kebutuhan | Acuan / Target | Metode Verifikasi |
+|---|---|---|---|
+| NFR-01 | Performa | Waktu respons maksimal 3 detik dalam kondisi normal | Pengujian performa API dan pengukuran latensi end-to-end pada skenario utama |
+| NFR-02 | Skalabilitas | Mendukung 1.000 pengguna secara bersamaan *(definisi metrik TBD pada D-22: 1.000 pengguna aktif bersamaan vs 1.000 permintaan pada periode tertentu)* | Load testing sesuai profil beban dan definisi metrik yang disepakati pada D-22 |
+| NFR-03 | Ketersediaan | Target uptime 99% per bulan | Monitoring ketersediaan layanan dan pencatatan downtime bulanan |
+| NFR-04 | Keamanan | Menggunakan TLS, hashing kata sandi, dan JWT sesuai kebutuhan | Pengujian keamanan konfigurasi (TLS, hashing, JWT) serta pengujian otorisasi negatif/RBAC |
+| NFR-05 | Kemudahan penggunaan | Antarmuka sederhana dan mudah dipahami | Pengujian usabilitas pada alur utama dengan perwakilan pengguna |
+| NFR-06 | Kompatibilitas | Kebutuhan sumber: Android, iOS, dan Web. Platform MVP: Android dan Web. Platform iOS tidak termasuk MVP dan dapat dipertimbangkan pada pengembangan berikutnya. | Pengujian build dan eksekusi pada perangkat Android dan browser Web yang ditargetkan |
+| NFR-07 | Keandalan | Mencegah kehilangan data pesanan dan pembayaran | Pengujian transaksi, idempotensi request, serta skenario kegagalan jaringan/timeout |
+| NFR-08 | Kemudahan pemeliharaan | Sistem modular dan terdokumentasi | Review arsitektur modular, kelengkapan dokumentasi teknis/API, dan uji build ulang |
+| NFR-09 | Integritas data | Menjaga konsistensi transaksi dan data | Pengujian integrasi basis data, relasi/constraint, dan skenario concurrency |
+| NFR-10 | Pencadangan | Backup otomatis harian | Pengujian backup otomatis terjadwal dan uji pemulihan (restore drill) |
+| NFR-11 | Lokalisasi | Bahasa Indonesia | Inspeksi antarmuka, pesan kesalahan, dan notifikasi pada keempat aplikasi |
+| NFR-12 | Interoperabilitas | Mendukung integrasi peta, pembayaran, dan SMS sesuai keputusan | Pengujian integrasi kontrak API/adapter dengan sandbox atau penyedia terpilih |
+| NFR-13 | Kepatuhan hukum | Mematuhi ketentuan perlindungan data pribadi yang berlaku | Review alur data pribadi, pembatasan akses PII, dan daftar periksa kepatuhan sebelum rilis |
+
+**Catatan:** Target numerik dari laporan merupakan target awal yang perlu divalidasi melalui pengujian dan kapasitas infrastruktur. Target tersebut bukan klaim bahwa sistem telah memenuhi semuanya. Khusus **NFR-02**, definisi *1.000 pengguna* wajib diperjelas melalui **D-22** sebelum skenario load testing ditetapkan.
+
+Ketentuan tambahan:
+- Aplikasi harus menangani kondisi loading, kosong, error, dan offline.
+- Pengulangan permintaan tidak boleh membuat pesanan ganda.
+- Data lokasi dan identitas hanya boleh diakses pihak berwenang.
+- Perubahan data sensitif harus tercatat.
+- Antarmuka harus mendukung aksesibilitas sesuai platform.
+- Tampilan harus tetap dapat digunakan pada ukuran layar dan skala teks yang berbeda.
+
+## 10. Entitas Data Minimum
+
+Laporan utama mengidentifikasi 12 tabel konseptual berikut:
+
+1. Users.
+2. Drivers.
+3. Vehicles.
+4. Driver Documents.
+5. Services.
+6. Promos.
+7. Orders.
+8. Driver Locations.
+9. Payments.
+10. Driver Earnings.
+11. Ratings.
+12. Complaints.
+
+Untuk memenuhi kebutuhan produk, sistem juga perlu mempertimbangkan data pendukung berikut:
+
+- Status pesanan.
+- Riwayat perubahan status.
+- Detail perjalanan.
+- Rincian biaya.
+- Konfigurasi tarif.
+- Konfigurasi Bantuan.
+- Peran dan izin.
+- Audit log.
+- Data laporan dan metrik analitik.
+
+Daftar tambahan tersebut merupakan kebutuhan konseptual, bukan pernyataan bahwa seluruhnya sudah menjadi tabel pada rancangan basis data laporan. Struktur tabel, relasi, field, dan indeks ditetapkan pada dokumen teknis.
+
+> **Catatan cakupan entitas:** Entitas `Promos` dan `Ratings` tetap dicatat pada daftar di atas agar selaras dengan 12 tabel konseptual dalam laporan utama, meskipun fitur promo dan rating/ulasan berstatus **Ditunda** ke Fase 2 dan tidak diaktifkan pada MVP.
+
+## 11. Integrasi Eksternal
+
+| Integrasi | Kebutuhan | Status |
+|---|---|---|
+| Layanan peta | Peta, lokasi, geocoding, rute, dan ETA | Penyedia belum diputuskan |
+| Payment gateway | Pembayaran non-tunai | Ditunda dari Fase 1 |
+| SMS/OTP | Pengiriman kode verifikasi | Kanal dan penyedia belum diputuskan |
+| Notifikasi | Informasi pesanan dan perubahan status (memisahkan notifikasi dalam aplikasi dan push/SMS) | Kanal per peristiwa dan penyedia TBD (`D-19`) |
+
+Laporan menyebut Google Maps Platform, Midtrans, dan SMS sebagai kandidat atau kebutuhan integrasi. Penggunaan final harus melalui keputusan teknis dan bisnis.
+
+Fase 1 menggunakan pembayaran Tunai. Sistem tidak boleh menampilkan pembayaran non-tunai sebagai metode aktif sebelum integrasinya tersedia dan disetujui.
+
+## 12. Aturan Status Pesanan
+
+Sistem harus memiliki status pesanan yang konsisten di seluruh aplikasi.
+
+### 12.1 Daftar Status Konseptual
+
+| Urutan | Status | Makna |
+|---|---|---|
+| 1 | Dibuat | Pesanan berhasil dibuat |
+| 2 | Mencari Driver | Sistem sedang mencari Driver |
+| 3 | Driver Ditemukan | Driver menerima pesanan |
+| 4 | Menuju Penjemputan | Driver menuju titik jemput |
+| 5 | Dalam Perjalanan | Perjalanan sedang berlangsung |
+| 6 | Selesai | Perjalanan selesai |
+| Alt-1 | Dibatalkan | Pesanan dibatalkan |
+| Alt-2 | Driver Tidak Ditemukan | Pencarian berakhir tanpa Driver |
+
+### 12.2 Alur Perpindahan Status Konseptual
+
+**Jalur utama:**
+`Dibuat` → `Mencari Driver` → `Driver Ditemukan` → `Menuju Penjemputan` → `Dalam Perjalanan` → `Selesai`
+
+**Jalur alternatif:**
+`Mencari Driver` → `Driver Tidak Ditemukan` atau `Dibatalkan`  
+`Driver Ditemukan` / `Menuju Penjemputan` → `Dibatalkan` *(dan kondisi khusus pada `Dalam Perjalanan` apabila ditetapkan)*
+
+| Dari Status | Ke Status | Pemicu / Aktor | Kondisi & Status Aturan |
+|---|---|---|---|
+| (Awal) | Dibuat | Pelanggan / Backend | Pesanan dikonfirmasi Pelanggan dan divalidasi backend |
+| Dibuat | Mencari Driver | Backend | Sistem memulai proses pencarian Driver |
+| Mencari Driver | Driver Ditemukan | Driver (disahkan Backend) | Driver menerima tawaran pesanan; hanya satu Driver yang dapat diklaim |
+| Mencari Driver | Driver Tidak Ditemukan | Backend | Pencarian berakhir tanpa Driver yang menerima (batas waktu/radius sesuai D-13) |
+| Mencari Driver | Dibatalkan | Pihak berwenang (TBD D-09) | Pembatalan saat pencarian berlangsung |
+| Driver Ditemukan | Menuju Penjemputan | Driver | Driver bergerak menuju titik jemput |
+| Driver Ditemukan | Dibatalkan | Pihak berwenang (TBD D-09) | Pembatalan setelah Driver ditetapkan sesuai aturan D-09 |
+| Menuju Penjemputan | Dalam Perjalanan | Driver | Driver menjemput Pelanggan dan memulai perjalanan |
+| Menuju Penjemputan | Dibatalkan | Pihak berwenang (TBD D-09) | Pembatalan saat Driver menuju titik jemput sesuai aturan D-09 |
+| Dalam Perjalanan | Selesai | Driver (disahkan Backend) | Perjalanan mencapai tujuan dan diselesaikan |
+| Dalam Perjalanan | Dibatalkan | TBD (D-09 / kondisi darurat) | Memerlukan keputusan eksplisit apakah pembatalan diperbolehkan saat perjalanan berlangsung |
+
+### 12.3 Aturan Operasional Transisi yang Harus Ditetapkan (TBD)
+
+Sebelum kontrak API dan state machine teknis difinalkan di `documentation/TECHNICAL_PLAN.md`, pemilik produk dan operasional perlu menetapkan aturan berikut:
+
+1. **Siapa yang boleh membatalkan pesanan?** (`D-09`: apakah Pelanggan, Driver, dan/atau Admin, serta pada kondisi apa masing-masing aktor diizinkan).
+2. **Kapan pesanan dapat dibatalkan?** (`D-09`: batas status pembatalan, apakah pembatalan saat `Dalam Perjalanan` diizinkan pada kondisi darurat, dan apakah ada biaya pembatalan).
+3. **Bagaimana alur kedatangan Driver di titik jemput?** (`D-23`: apakah kedatangan Driver menjadi status tersendiri atau direpresentasikan dengan event khusus seperti `DRIVER_ARRIVED`, apakah Driver wajib mengonfirmasi kedatangan, dan bagaimana Aplikasi Pelanggan menerima pemberitahuan bahwa Driver sudah tiba).
+4. **Apa yang terjadi jika Driver tidak merespons?** (`D-13` / `D-23`: batas waktu tunggu respons Driver dan apakah penawaran langsung dialihkan ke Driver lain).
+5. **Apakah sistem mencari Driver pengganti jika pesanan ditolak?** (`D-13` / `D-23`: perilaku pencarian ulang saat Driver menolak tawaran atau membatalkan setelah menerima).
+6. **Bagaimana jika koneksi terputus ketika perjalanan berlangsung?** (`D-23`: status yang ditampilkan pada aplikasi saat offline, mekanisme sinkronisasi saat koneksi pulih, dan larangan menandai `Driver Tidak Ditemukan` akibat putus koneksi klien).
+
+Nama status teknis, kode enum, validasi concurrency, dan detail transisi dijabarkan di `documentation/TECHNICAL_PLAN.md` setelah aturan operasional di atas disetujui.
+
+Status pembayaran harus dipisahkan dari status perjalanan. Pesanan yang selesai tidak otomatis berarti pembayaran Tunai sudah terkonfirmasi (mengacu `D-18`).
+
+## 13. Acceptance Criteria MVP
+
+### 13.1 Aplikasi Pelanggan
+
+- [ ] **AC-P01:** Pengguna dapat melakukan registrasi (`FR-01`) dan masuk *(kebutuhan masuk/login dicatat sebagai kebutuhan turunan aplikasi, bukan isi FR-01 laporan)*.
+- [ ] **AC-P02:** Pelanggan dan Driver dapat melakukan verifikasi kode OTP sesuai jenis identitas dan kanal verifikasi yang telah disetujui melalui **D-07**.
+- [ ] **AC-P03:** Pengguna dapat menentukan titik jemput dan tujuan.
+- [ ] **AC-P04:** Pengguna dapat memilih Ojek atau Mobil.
+- [ ] **AC-P05:** Sistem menampilkan estimasi biaya dari backend.
+- [ ] **AC-P06:** Pengguna dapat melakukan pemesanan.
+- [ ] **AC-P07:** Pengulangan permintaan tidak membuat pesanan ganda.
+- [ ] **AC-P08:** Pengguna dapat melihat status pencarian Driver.
+- [ ] **AC-P09:** Pengguna dapat melihat identitas Driver dan kendaraan setelah pesanan diterima.
+- [ ] **AC-P10:** Pengguna dapat melihat pembaruan status perjalanan.
+- [ ] **AC-P11:** Pengguna dapat mengakses Bantuan selama pesanan aktif.
+- [ ] **AC-P12:** Pengguna dapat melakukan pembatalan sesuai aturan.
+- [ ] **AC-P13:** Pengguna dapat melihat total biaya dan status pembayaran.
+- [ ] **AC-P14:** Pengguna dapat melihat riwayat pesanan dan detailnya.
+- [ ] **AC-P15:** Pelanggan dapat melihat pembaruan lokasi Driver selama pesanan aktif, sesuai frekuensi pembaruan yang ditetapkan sistem *(diselaraskan dengan keputusan teknis dan `D-20`)*.
+
+### 13.2 Aplikasi Driver
+
+*(Verifikasi kode OTP Driver mengacu pada `AC-P02`.)*
+
+- [ ] **AC-D01:** Driver dapat melakukan registrasi.
+- [ ] **AC-D02:** Driver dapat mengunggah dokumen.
+- [ ] **AC-D03:** Driver dapat melihat status verifikasi.
+- [ ] **AC-D04:** Driver yang memenuhi syarat dapat mengatur status Online dan Offline.
+- [ ] **AC-D05:** Driver dapat menerima atau menolak pesanan.
+- [ ] **AC-D06:** Driver dapat melihat informasi titik jemput dan tujuan.
+- [ ] **AC-D07:** Driver dapat memperbarui status perjalanan sesuai aturan.
+- [ ] **AC-D08:** Driver dapat melihat riwayat pesanan.
+- [ ] **AC-D09:** Driver dapat melihat pendapatan berdasarkan data backend.
+- [ ] **AC-D10:** Driver dapat mengonfirmasi penerimaan pembayaran Tunai apabila mekanisme tersebut disetujui dalam **D-18** *(diselaraskan dengan keputusan bisnis dan teknis sebelum final)*.
+- [ ] **AC-D11:** Driver dapat masuk ke akun Driver sesuai jenis identitas, mekanisme OTP (`D-07`), dan aturan sesi (`D-08`) yang disetujui *(kebutuhan turunan aplikasi Driver di luar label FR-02 laporan)*.
+
+### 13.3 Website Admin
+
+- [ ] **AC-A01:** Admin dapat masuk sesuai hak akses.
+- [ ] **AC-A02:** Admin dapat melihat data Pelanggan dan Driver yang diizinkan.
+- [ ] **AC-A03:** Admin dapat memeriksa dokumen Driver.
+- [ ] **AC-A04:** Admin dapat menyimpan hasil verifikasi.
+- [ ] **AC-A05:** Admin dapat memantau pesanan.
+- [ ] **AC-A06:** Admin dapat melihat transaksi dan status pembayaran.
+- [ ] **AC-A07:** Admin dapat menangani keluhan.
+- [ ] **AC-A08:** Admin hanya dapat mengubah data sesuai izin.
+- [ ] **AC-A09:** Perubahan penting tercatat dalam audit log.
+- [ ] **AC-A10:** Admin yang memiliki izin dapat menambah, mengubah, dan menonaktifkan layanan atau tarif.
+- [ ] **AC-A11:** Admin yang memiliki izin dapat mengubah status akun Pelanggan atau Driver sesuai matriks kewenangan yang disetujui (**D-16**).
+
+### 13.4 Website Manajer
+
+- [ ] **AC-M01:** Manajer dapat masuk menggunakan akun tersendiri.
+- [ ] **AC-M02:** Manajer dapat melihat dashboard sesuai hak akses.
+- [ ] **AC-M03:** Manajer dapat melihat laporan transaksi dan pendapatan.
+- [ ] **AC-M04:** Manajer dapat memfilter data berdasarkan periode.
+- [ ] **AC-M05:** Manajer dapat melihat rincian laporan.
+- [ ] **AC-M06:** Laporan menampilkan sumber data dan periode yang jelas.
+- [ ] **AC-M07:** Manajer tidak dapat melakukan tindakan operasional tanpa izin khusus.
+- [ ] **AC-M08:** Ekspor laporan hanya tersedia apabila disetujui.
+
+### 13.5 Integrasi Sistem
+
+- [ ] **AC-I01:** Keempat aplikasi menggunakan sumber data backend yang konsisten.
+- [ ] **AC-I02:** Perubahan status pesanan diterima oleh aplikasi yang relevan.
+- [ ] **AC-I03:** Status pembayaran tidak tercampur dengan status perjalanan.
+- [ ] **AC-I04:** Hak akses diperiksa di backend, bukan hanya disembunyikan pada antarmuka.
+- [ ] **AC-I05:** Data sensitif tidak diberikan kepada peran yang tidak berwenang.
+- [ ] **AC-I06:** Pengujian dilakukan pada kondisi normal, error, dan koneksi terputus.
+- [ ] **AC-I07:** Sistem mengirimkan notifikasi kepada aplikasi dan pengguna yang relevan melalui kanal yang telah disetujui pada **D-19**, baik in-app maupun push/SMS sesuai kebutuhan setiap peristiwa.
+
+## 14. Rencana Delivery
+
+Rencana delivery membagi pekerjaan berdasarkan urutan implementasi, bukan mengubah cakupan produk.
+
+### Fase 0 — Validasi dan Fondasi
+
+- Memvalidasi laporan dan PRD.
+- Menetapkan identitas aplikasi dan logo.
+- Menetapkan jenis identitas dan kanal verifikasi.
+- Menetapkan penyedia peta.
+- Menetapkan aturan tarif dan pembatalan.
+- Menetapkan aturan pembayaran Tunai.
+- Menetapkan saluran Bantuan dan nomor darurat.
+- Menetapkan kontrak API.
+- Menetapkan autentikasi dan hak akses.
+- Menetapkan rancangan basis data.
+- Menyusun dokumen desain Driver, Admin, dan Manajer.
+- Menyusun Technical Plan.
+
+### Fase 1A — Fondasi Backend dan Aplikasi Pelanggan
+
+- Backend autentikasi.
+- Backend pengguna.
+- Backend layanan dan tarif.
+- Backend pesanan.
+- Aplikasi Pelanggan.
+- Pemilihan lokasi dan tujuan.
+- Estimasi biaya.
+- Pemesanan Ojek dan Mobil.
+
+### Fase 1B — Aplikasi Driver dan Integrasi Perjalanan
+
+- Aplikasi Driver.
+- Registrasi dan verifikasi Driver.
+- Status Online dan Offline.
+- Penerimaan pesanan.
+- Pembaruan status perjalanan.
+- Pelacakan lokasi.
+- Penyelesaian perjalanan.
+
+### Fase 1C — Website Admin
+
+- Dashboard operasional.
+- Manajemen Pelanggan dan Driver.
+- Verifikasi Driver.
+- Pemantauan pesanan.
+- Pemantauan transaksi.
+- Penanganan keluhan.
+- Pengelolaan konfigurasi sesuai izin.
+
+### Fase 1D — Website Manajer dan Pengujian Terpadu
+
+- Dashboard manajemen.
+- Laporan transaksi dan pendapatan.
+- Analisis kinerja layanan.
+- Filter periode.
+- Pengujian integrasi empat aplikasi.
+- Pengujian keamanan dan hak akses.
+- Pengujian performa dan penerimaan produk.
+
+### Fase 2 — Pengembangan Lanjutan
+
+- Pembayaran non-tunai.
+- Dompet digital.
+- Promo dan voucher.
+- Chat internal.
+- Rating dan ulasan.
+- Bagikan perjalanan.
+- Fitur keselamatan lanjutan.
+- Layanan makanan dan pengiriman.
+- Fitur tambahan berdasarkan evaluasi MVP.
+
+## 15. Risiko dan Mitigasi
+
+| Risiko | Dampak | Mitigasi |
+|---|---|---|
+| Penyedia peta belum dipilih | Integrasi lokasi dan rute tertunda | Lakukan evaluasi dan uji teknis sebelum implementasi penuh |
+| Aturan tarif belum final | Estimasi biaya tidak konsisten | Tetapkan sumber tarif pada backend |
+| Aturan pembatalan belum final | Status dan biaya pembatalan tidak jelas | Tetapkan kebijakan sebelum integrasi |
+| Kontrak status pesanan belum tersedia | Pelacakan tidak konsisten | Tetapkan alur status dan transisi |
+| Kanal OTP belum diputuskan | Autentikasi tertunda | Tetapkan penyedia dan mekanisme verifikasi |
+| Hak akses belum terdefinisi | Risiko akses data tidak sesuai | Buat matriks peran dan izin |
+| Data laporan belum tersedia | Dashboard tidak akurat | Definisikan sumber dan rumus setiap metrik |
+| Koneksi tidak stabil | Status pesanan dapat tertinggal | Terapkan retry terkontrol dan penyimpanan status terakhir |
+| Integrasi empat aplikasi kompleks | Jadwal implementasi bertambah | Kerjakan integrasi secara bertahap dan uji kontrak API |
+| Data pribadi tidak terlindungi | Risiko kebocoran data | Terapkan kontrol akses, enkripsi, dan audit |
+
+## 16. Keputusan yang Harus Dikonfirmasi
+
+| ID | Keputusan | Pemilik Keputusan | Dampak |
+|---|---|---|---|
+| D-01 | Metode non-tunai dan payment gateway | Produk, Teknis, Keuangan | Pembayaran |
+| D-02 | Tab navigasi Aplikasi Pelanggan | Produk | Navigasi Pelanggan |
+| D-03 | Penyedia peta dan layanan terkait | Teknis, Backend, Keuangan | Lokasi, rute, ETA |
+| D-04 | Layanan tambahan dan urutan pengembangannya | Produk | Roadmap |
+| D-05 | Nama aplikasi, logo, dan ikon final | Produk, Brand | Identitas produk |
+| D-06 | Cakupan keselamatan dan saluran Bantuan | Produk, Hukum, Dukungan | Bantuan |
+| D-07 | Jenis identitas, kanal pengiriman OTP, kapan OTP diperlukan (verifikasi pendaftaran saja atau juga setiap autentikasi masuk), serta penyedia layanan OTP | Produk, Backend, Keamanan | Autentikasi, FR-01, FR-02, FR-03 |
+| D-08 | Durasi sesi dan pemulihan akun | Produk, Backend, Keamanan | Autentikasi |
+| D-09 | Aturan pembatalan dan biaya | Bisnis, Backend | Pesanan |
+| D-10 | Nomor dukungan dan nomor darurat | Produk, Dukungan, Hukum | Bantuan |
+| D-11 | Isi menu Akun dan pengelolaan profil | Produk | Pelanggan |
+| D-12 | Perubahan lokasi setelah pesanan | Produk, Backend | Pemesanan |
+| D-13 | Area layanan dan aturan pencarian Driver | Produk, Operasional, Backend | Pencocokan Driver |
+| D-14 | KPI Manajer dan periode default | Manajemen, Produk | Website Manajer |
+| D-15 | Hak unduh dan hak ubah data Manajer | Manajemen, Keamanan | Hak akses |
+| D-16 | Matriks peran dan izin Admin | Operasional, Keamanan | Website Admin |
+| D-17 | Aturan komisi, pembulatan, dan perhitungan pendapatan Driver (termasuk kasus pembatalan) | Bisnis, Keuangan, Backend | Pendapatan & FR-18 |
+| D-18 | Alur pembayaran Tunai dan mekanisme konfirmasi penerimaan pembayaran (aktor, waktu, status lunas, sengketa) | Operasional, Keuangan, Backend | Pembayaran & FR-16 |
+| D-19 | Kanal notifikasi (pemisahan in-app vs push/SMS) dan penyedia layanan per peristiwa | Produk, Backend | Notifikasi & FR-24 |
+| D-20 | Kebijakan retensi, privasi lokasi, dan penghapusan data | Produk, Hukum, Keamanan | Privasi, FR-13 & NFR-13 |
+| D-21 | Ruang lingkup dan status rilis FR-22 (Pemantauan aktivitas mencurigakan) pada MVP: pencatatan & pemantauan manual Admin (rekomendasi MVP jika disetujui) vs deteksi otomatis (Fase 2) | Produk, Operasional, Keamanan | Ruang lingkup FR-22 |
+| D-22 | Definisi metrik NFR-02 (1.000 pengguna aktif bersamaan vs 1.000 permintaan pada periode tertentu) | Produk, Teknis, Infrastruktur | Pengujian NFR-02 |
+| D-23 | Aturan alur kedatangan Driver di titik jemput (`DRIVER_ARRIVED`/konfirmasi), Driver tidak merespons, penolakan/pencarian Driver pengganti, dan putus koneksi saat perjalanan berlangsung | Produk, Operasional, Backend | Aturan Status Pesanan & FR-10 |
+| D-24 | Cakupan pengajuan keluhan oleh Driver pada FR-20 di MVP (apakah hanya Pelanggan–Admin atau mencakup Driver) | Produk, Operasional, Dukungan | Keluhan & FR-20 |
+| D-25 | Formula tarif Ojek dan Mobil, komponen biaya, pembulatan, serta aturan perubahan tarif | Produk, Bisnis, Keuangan, Backend | Estimasi biaya, FR-08, FR-21 |
+
+Keputusan yang belum disetujui harus tetap ditandai sebagai TBD dan tidak boleh diimplementasikan berdasarkan asumsi tanpa persetujuan.
+
+## 17. Definition of Done Produk
+
+MVP dapat dinyatakan siap untuk uji penerimaan apabila:
+
+- Semua kebutuhan MVP telah memiliki implementasi atau keputusan pengecualian yang disetujui.
+- Keputusan bisnis untuk alur pembayaran Tunai (`D-18`), perhitungan komisi/pendapatan bersih (`D-17`), dan formula tarif (`D-25`) telah disahkan sebelum MVP dinyatakan selesai.
+- Keempat aplikasi telah tersedia sesuai ruang lingkup masing-masing.
+- Alur utama Pelanggan dan Driver berjalan end-to-end.
+- Website Admin dapat menjalankan fungsi operasional yang disetujui.
+- Website Manajer dapat menampilkan laporan berdasarkan data yang tersedia.
+- Kontrak API dan struktur data telah terdokumentasi.
+- Hak akses diperiksa oleh backend.
+- Status pesanan dan pembayaran berjalan konsisten.
+- Tidak ada biaya, angka, status, atau klaim yang dibuat-buat.
+- Pengujian happy path, loading, kosong, error, offline, pembatalan, dan tidak ada Driver telah dilakukan.
+- Pengujian keamanan (TLS aktif, hashing kredensial, validasi JWT, pengujian akses negatif/RBAC lintas peran, dan tidak ada kebocoran data sensitif) telah lulus dengan bukti hasil pengujian terdokumentasi.
+- Pengujian performa API (`NFR-01` ≤ 3 detik dalam kondisi normal) dan load testing (`NFR-02` sesuai metrik `D-22`) telah dijalankan serta hasil pengukurannya terdokumentasi.
+- Mekanisme pencadangan otomatis harian (`NFR-10`) telah terkonfigurasi dan uji pemulihan (restore drill) untuk membuktikan integritas data (`NFR-07`, `NFR-09`) telah berhasil dijalankan dengan catatan hasil uji.
+- Build aplikasi Android dan website berhasil.
+- Semua kontrol interaktif memiliki fungsi yang dapat diuji.
+- Temuan yang belum selesai dicatat sebagai risiko atau pekerjaan lanjutan.
+
+---
+
+## 18. Rujukan Penjabaran Teknis di Technical Plan
+
+Hal-hal berikut tidak ditetapkan secara teknis di dalam PRD ini, tetapi wajib dijabarkan secara rinci pada `documentation/TECHNICAL_PLAN.md` setelah keputusan terkait disahkan:
+
+| Referensi | Hal yang Wajib Dijabarkan di `TECHNICAL_PLAN.md` |
+|---|---|
+| FR-08 | Validasi tarif di backend dan struktur komponen biaya (mengacu `D-25`) |
+| FR-10 | Mekanisme pencarian ulang Driver dan pencegahan dua Driver menerima pesanan yang sama (klaim atomik) |
+| FR-13 | Frekuensi pembaruan GPS, izin lokasi, dan keamanan/retensi data lokasi (mengacu `D-20`) |
+| FR-16 | Pemisahan status perjalanan dan status pembayaran (mengacu `D-18`) |
+| FR-18 | Perhitungan pendapatan Driver dan komisi perusahaan berdasarkan `D-17` |
+| FR-23 | Query, agregasi, sumber data, dan rumus KPI Manajer (mengacu `D-14` dan `D-17`) |
+| NFR-01 | Persentil latensi target dan spesifikasi lingkungan pengujian performa |
+| NFR-02 | Profil beban pengujian 1.000 pengguna sesuai definisi metrik `D-22` |
+| NFR-04 | Implementasi autentikasi, otorisasi, dan keamanan API |
+| NFR-10 | Jadwal backup otomatis harian dan prosedur pemulihan (restore drill) |
+
+---
+
+**Catatan status dokumen:** PRD ini merupakan spesifikasi produk tingkat sistem. Dokumen ini belum menggantikan kebutuhan penyusunan `documentation/TECHNICAL_PLAN.md`, kontrak API, rancangan basis data final, dan dokumen desain masing-masing aplikasi.
