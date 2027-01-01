@@ -10,7 +10,6 @@ export const ADMIN_ROUTES = [
     path: '/dashboard',
     group: 'Operasional',
     inShell: true,
-    samplePath: '/dashboard',
   },
   {
     row: 2,
@@ -39,7 +38,6 @@ export const ADMIN_ROUTES = [
     title: 'ADM-004 · Detail & Status Pelanggan',
     navLabel: 'Detail Pelanggan',
     path: '/customers/:userId',
-    samplePath: '/customers/DEMO-CUSTOMER-001',
     group: 'Operasional',
     inShell: true,
   },
@@ -60,7 +58,6 @@ export const ADMIN_ROUTES = [
     title: 'ADM-006 · Verifikasi Dokumen & Kendaraan',
     navLabel: 'Verifikasi Dokumen',
     path: '/drivers/:driverId',
-    samplePath: '/drivers/DEMO-DRIVER-001',
     group: 'Operasional',
     inShell: true,
   },
@@ -81,7 +78,6 @@ export const ADMIN_ROUTES = [
     title: 'ADM-008 · Detail Pemesanan & Pelacakan',
     navLabel: 'Detail Pemesanan',
     path: '/orders/:orderId',
-    samplePath: '/orders/DEMO-ORDER-001',
     group: 'Operasional',
     inShell: true,
   },
@@ -119,8 +115,8 @@ export const ADMIN_ROUTES = [
     row: 12,
     matrixAlias: 'ADM-12',
     stitchId: 'ADM-012',
-    title: 'ADM-012 · Antrean Keluhan (TD-21)',
-    navLabel: 'Antrean Keluhan',
+    title: 'ADM-012 · Keluhan dan SOS',
+    navLabel: 'Keluhan & SOS',
     path: '/complaints',
     group: 'Keuangan & Layanan',
     inShell: true,
@@ -175,11 +171,33 @@ export const ADMIN_ROUTES = [
     group: 'Keuangan & Layanan',
     inShell: true,
   },
+  {
+    row: 18,
+    matrixAlias: 'ADM-18',
+    stitchId: null,
+    title: 'ADM-18 · Data Kandidat Pra-SAW',
+    navLabel: 'Data Pra-SAW',
+    path: '/pre-saw-data',
+    group: 'Keuangan & Layanan',
+    inShell: true,
+  },
+  {
+    row: 19,
+    matrixAlias: 'ADM-19',
+    stitchId: null,
+    title: 'ADM-19 · SPK Peringkat Pengguna',
+    navLabel: 'SPK Peringkat',
+    path: '/decision-support',
+    group: 'Keuangan & Layanan',
+    inShell: true,
+  },
 ];
 
 export const ADMIN_NAV_GROUPS = ['Operasional', 'Keuangan & Layanan', 'Sistem'].map(
   (groupName) => ({
     label: groupName,
-    items: ADMIN_ROUTES.filter((route) => route.inShell && route.group === groupName),
+    items: ADMIN_ROUTES.filter(
+      (route) => route.inShell && route.group === groupName && !route.path.includes('/:')
+    ),
   })
 );

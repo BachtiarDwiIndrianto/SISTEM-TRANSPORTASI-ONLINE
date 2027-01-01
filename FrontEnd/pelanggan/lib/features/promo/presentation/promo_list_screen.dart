@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/router/customer_routes.dart';
+import '../../../core/services/api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/app_inputs.dart';
+import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_surfaces.dart';
 import '../../common/flow_screen_shell.dart';
-import '../../payment/models/payment_models.dart';
-import '../state/promo_scope.dart';
+import '../models/customer_promo.dart';
 
 class PromoListScreen extends StatefulWidget {
   const PromoListScreen({super.key});
@@ -18,16 +18,16 @@ class PromoListScreen extends StatefulWidget {
 }
 
 class _PromoListScreenState extends State<PromoListScreen> {
-  final _subtotalController = TextEditingController();
-  PaymentService _service = PaymentService.ojek;
-  String _code = '';
-  String? _result;
-  bool _valid = false;
+  late Future<List<CustomerPromo>> _promos;
 
   @override
-  void dispose() {
-    _subtotalController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _promos = ApiService.instance.promos.listPromos();
+  }
+
+  void _reload() {
+    setState(() => _promos = ApiService.instance.promos.listPromos());
   }
 
   String _rupiah(int amount) {
@@ -40,131 +40,118 @@ class _PromoListScreenState extends State<PromoListScreen> {
     return 'Rp$result';
   }
 
-  void _validate() {
-    final promo = PromoScope.of(context);
-    final subtotal = int.tryParse(_subtotalController.text) ?? 0;
-    final quote = promo.quote(
-      code: _code,
-      service: _service,
-      subtotal: subtotal,
-      at: DateTime.now(),
+  String _date(DateTime? value) => value == null
+      ? 'Tanpa batas tanggal'
+      : MaterialLocalizations.of(context).formatMediumDate(value.toLocal());
+
+  String _serviceName(String code) => switch (code) {
+    'OJEK' => 'Ojek',
+    'MOBIL' => 'Mobil',
+    'FOOD' => 'Makanan',
+    'DELIVERY' => 'Kirim Barang',
+    _ => code,
+  };
+
+  Widget _promoCard(CustomerPromo promo) {
+    final discount = promo.discountType == 'PERCENT'
+        ? '${promo.discountValue}% hingga Rp20.000'
+        : _rupiah(promo.discountValue);
+    final services = promo.serviceCodes.map(_serviceName).join(', ');
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.local_offer_outlined,
+                color: AppColors.navyPrimary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(promo.title, style: AppTypography.titleMd)),
+              Text(promo.code, style: AppTypography.headlineSm),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            discount,
+            style: AppTypography.titleSm.copyWith(color: AppColors.navyPrimary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(promo.terms, style: AppTypography.bodyMd),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Minimum ${_rupiah(promo.minimumOrder)}'),
+          Text('Berlaku untuk $services'),
+          Text('Berakhir ${_date(promo.endsAt)}'),
+          Text(
+            promo.remainingUses == null
+                ? 'Kuota global tanpa batas'
+                : 'Sisa kuota ${promo.remainingUses} kali',
+          ),
+        ],
+      ),
     );
-    setState(() {
-      _valid = quote != null;
-      _result = quote == null
-          ? promo.lastError
-          : 'Simulasi: subtotal ${_rupiah(quote.subtotal)}, diskon '
-                '${_rupiah(quote.discount)}, total ${_rupiah(quote.total)}.';
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final promos = PromoScope.of(context).promos;
     return FlowScreenShell(
       spec: CustomerRoutes.inventory[23],
-      headline: 'Promo Demo',
-      subtitle: 'Promo tersedia sebagai contoh lokal. Eligibility dan redemption resmi masih NEEDS CLARIFICATION.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final promo in promos) ...[
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const StatusBadge(
-                    label: 'PROMO DEMO',
-                    icon: Icons.local_offer_outlined,
-                    tone: StatusTone.info,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(promo.title, style: AppTypography.titleMd),
-                  Text('Kode: ${promo.code}', style: AppTypography.headlineSm),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(promo.description),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Cakupan: ${promo.services.map((s) => s.label).join(', ')}',
-                  ),
-                  Text(
-                    'Masa berlaku simulasi sampai ${promo.validUntil.toLocal().toString().split(' ').first}',
-                  ),
-                  Text(
-                    'Diskon ilustrasi ${promo.discountPercent}%, maksimum ${promo.formattedMaximum}.',
-                  ),
-                  Text(
-                    promo.minimumSubtotal == null
-                        ? 'Minimum transaksi: belum ditetapkan.'
-                        : 'Minimum transaksi demo: ${_rupiah(promo.minimumSubtotal!)}.',
-                  ),
-                ],
+      headline: 'Promo',
+      subtitle: 'Promo aktif dari server. Kode diperiksa kembali saat estimasi pesanan dibuat.',
+      actions: [
+        IconButton(
+          tooltip: 'Muat ulang Promo',
+          onPressed: _reload,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+      child: FutureBuilder<List<CustomerPromo>>(
+        future: _promos,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: CircularProgressIndicator(),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Periksa promo (Simulasi)', style: AppTypography.titleMd),
-                const SizedBox(height: AppSpacing.sm),
-                DropdownButtonFormField<PaymentService>(
-                  initialValue: _service,
-                  decoration: const InputDecoration(labelText: 'Layanan'),
-                  items: [
-                    for (final service in PaymentService.values)
-                      DropdownMenuItem(
-                        value: service,
-                        child: Text(service.label),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _service = value ?? _service;
-                    _result = null;
-                  }),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                AppTextField(
-                  label: 'Kode promo',
-                  hintText: 'HEMAT10',
-                  prefixIcon: Icons.confirmation_number_outlined,
-                  onChanged: (value) => _code = value,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                AppTextField(
-                  label: 'Subtotal demo (angka)',
-                  keyboardType: TextInputType.number,
-                  controller: _subtotalController,
-                  prefixIcon: Icons.payments_outlined,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton(
-                  key: const Key('promo_validate_button'),
-                  onPressed: _validate,
-                  child: const Text('Validasi & Hitung Demo'),
-                ),
-                if (_result != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    _result!,
-                    key: const Key('promo_validation_result'),
-                    style: AppTypography.bodyMd.copyWith(
-                      color: _valid ? AppColors.success : AppColors.error,
-                    ),
-                  ),
-                ],
+            );
+          }
+          if (snapshot.hasError) {
+            return ErrorStateView(
+              title: 'Promo belum dapat dimuat',
+              message: snapshot.error.toString().replaceFirst(
+                'Exception: ',
+                '',
+              ),
+              onRetry: _reload,
+            );
+          }
+          final promos = snapshot.data ?? const <CustomerPromo>[];
+          if (promos.isEmpty) {
+            return const EmptyStateView(
+              title: 'Belum ada Promo aktif',
+              description: 'Promo yang sesuai akan muncul di sini setelah Admin mengaktifkannya.',
+              icon: Icons.local_offer_outlined,
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final promo in promos) ...[
+                _promoCard(promo),
+                const SizedBox(height: AppSpacing.md),
               ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const FlowNoticeCard(
-            icon: Icons.info_outline,
-            title: 'Kalkulasi contoh',
-            message: 'Persentase, batas, dan masa berlaku ditetapkan hanya untuk demonstrasi aplikasi, bukan aturan promo bisnis. Minimum transaksi tidak ditentukan. Promo Kirim tidak dapat dihitung sampai tarif Kirim ditetapkan.',
-            tone: StatusTone.warning,
-          ),
-        ],
+              const FlowNoticeCard(
+                icon: Icons.info_outline,
+                title: 'Pengecekan di checkout',
+                message: 'Syarat, kuota, dan nominal dihitung kembali oleh server. Promo tidak ditumpuk.',
+                tone: StatusTone.info,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

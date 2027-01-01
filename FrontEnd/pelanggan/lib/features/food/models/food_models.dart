@@ -32,6 +32,7 @@ class FoodMerchant {
     required this.category,
     required this.description,
     required this.icon,
+    this.isFromBackend = false,
   });
 
   final String id;
@@ -39,6 +40,9 @@ class FoodMerchant {
   final String category;
   final String description;
   final IconData icon;
+  final bool isFromBackend;
+
+  static const IconData defaultIcon = Icons.restaurant_outlined;
 
   bool matches(String query) {
     final normalized = query.trim().toLowerCase();
@@ -57,6 +61,7 @@ class FoodMenuItem {
     required this.description,
     required this.price,
     required this.icon,
+    this.isFromBackend = false,
   });
 
   final String id;
@@ -67,6 +72,7 @@ class FoodMenuItem {
   /// Demo nominal only. Food pricing rules are CR001-TBD-02.
   final int price;
   final IconData icon;
+  final bool isFromBackend;
 
   String get formattedPrice => formatDemoRupiah(price);
 }
@@ -117,17 +123,32 @@ class FoodOrderLine {
 }
 
 class FoodCheckoutDraft {
-  const FoodCheckoutDraft({this.address = '', this.note = ''});
+  const FoodCheckoutDraft({
+    this.address = '',
+    this.note = '',
+    this.latitude,
+    this.longitude,
+  });
 
   final String address;
   final String note;
+  final double? latitude;
+  final double? longitude;
 
   bool get isValid => FoodValidation.address(address) == null;
 
-  FoodCheckoutDraft copyWith({String? address, String? note}) {
+  FoodCheckoutDraft copyWith({
+    String? address,
+    String? note,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
+  }) {
     return FoodCheckoutDraft(
       address: address ?? this.address,
       note: note ?? this.note,
+      latitude: clearLocation ? null : latitude ?? this.latitude,
+      longitude: clearLocation ? null : longitude ?? this.longitude,
     );
   }
 }
@@ -147,6 +168,13 @@ class FoodOrder {
     this.note = '',
     this.promoCode,
     this.discount = 0,
+    this.deliveryFee,
+    this.totalAmount,
+    this.isBackend = false,
+    this.backendStatus = '',
+    this.publicId,
+    this.paymentStatus,
+    this.paymentUrl,
   });
 
   final String id;
@@ -160,10 +188,17 @@ class FoodOrder {
   final DateTime createdAt;
   final String? promoCode;
   final int discount;
+  final int? deliveryFee;
+  final int? totalAmount;
+  final bool isBackend;
+  final String backendStatus;
+  final String? publicId;
+  final String? paymentStatus;
+  final String? paymentUrl;
 
   int get itemCount => lines.fold(0, (sum, line) => sum + line.quantity);
   String get formattedSubtotal => formatDemoRupiah(subtotal);
-  int get total => subtotal - discount;
+  int get total => totalAmount ?? subtotal - discount;
 
   FoodOrder copyWith({
     FoodOrderStatus? status,
@@ -182,6 +217,13 @@ class FoodOrder {
       createdAt: createdAt,
       promoCode: promoCode ?? this.promoCode,
       discount: discount ?? this.discount,
+      deliveryFee: deliveryFee,
+      totalAmount: totalAmount,
+      isBackend: isBackend,
+      backendStatus: backendStatus,
+      publicId: publicId,
+      paymentStatus: paymentStatus,
+      paymentUrl: paymentUrl,
     );
   }
 }

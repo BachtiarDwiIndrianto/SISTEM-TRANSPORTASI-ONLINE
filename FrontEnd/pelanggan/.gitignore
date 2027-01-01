@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/dart_defines.json
+/ios/Flutter/Maps.xcconfig
 
 # Symbolication related
 app.*.symbols

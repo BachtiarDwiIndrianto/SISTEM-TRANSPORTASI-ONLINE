@@ -32,16 +32,18 @@ describe('Phase 0 configuration, stubs, and foundation middlewares', () => {
     assert.throws(() => loadEnv({ DB_ENABLED: 'maybe' }), /Invalid boolean/);
   });
 
-  it('marks all integration stubs as inactive until TD gates pass', async () => {
+  it('keeps external integrations gated and enables private local document storage', async () => {
     const config = loadEnv({ NODE_ENV: 'test' });
     const registry = createIntegrationRegistry(config);
     const summary = registry.getStatusSummary();
 
-    for (const key of ['maps', 'otp', 'notifications', 'storage']) {
+    for (const key of ['maps', 'otp', 'notifications']) {
       assert.equal(summary[key].active, false);
       assert.equal(summary[key].isStub, true);
       assert.match(summary[key].statusLabel, /BELUM AKTIF/);
     }
+    assert.equal(summary.storage.active, true);
+    assert.equal(summary.storage.isStub, false);
 
     await assert.rejects(() => registry.maps.estimateRoute(), {
       code: 'INTEGRATION_NOT_ACTIVE',

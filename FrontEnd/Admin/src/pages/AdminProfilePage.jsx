@@ -1,85 +1,61 @@
-import { useState } from 'react';
-import { GatedNotice } from '../components/StateViews';
 import { StatusBadge } from '../components/StatusBadge';
-import { ADMIN_DEMO_PROFILE } from '../demo/adminDemoFixtures';
+import { useAuth } from '../state/AuthContext';
+
+function getInitials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'AD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export function AdminProfilePage() {
-  const [compactDensity, setCompactDensity] = useState(false);
-  const [showReadNotifications, setShowReadNotifications] = useState(true);
+  const { session } = useAuth();
+  const user = session?.user;
+  const displayName = user?.name || 'Admin Operasional';
 
   return (
     <>
       <header className="page-header">
         <div>
-          <div className="demo-screen-label">
-            <StatusBadge label="Profil contoh" tone="warning" prefix="[DEMO]" />
-            <span>ADM-14 · ADM-014</span>
-          </div>
+          <p className="page-eyebrow">ADM-014 · Sesi backend</p>
           <h1 className="page-title" tabIndex={-1}>Profil &amp; Sesi Admin</h1>
-          <p className="page-subtitle">Informasi akun demonstrasi dan preferensi tampilan lokal.</p>
+          <p className="page-subtitle">Informasi akun diberikan oleh layanan autentikasi.</p>
         </div>
+        <StatusBadge label="Sesi aktif" tone="success" prefix="[Backend]" />
       </header>
 
-      <section className="profile-layout" aria-label="Informasi profil dan sesi DEMO">
-        <article className="card profile-card" aria-labelledby="profile-account-title">
-          <div className="profile-section-heading">
+      <section className="card profile-card" aria-labelledby="admin-account-title">
+        <div className="profile-section-heading">
+          <div style={{ flexDirection: 'row', alignItems: 'center', gap: '14px' }}>
+            <span className="web-user-avatar" style={{ width: '48px', height: '48px', fontSize: '1rem' }} aria-hidden="true">
+              {getInitials(displayName)}
+            </span>
             <div>
-              <p className="profile-kicker">DEMO · Akun</p>
-              <h2 id="profile-account-title">Informasi akun</h2>
+              <h2 id="admin-account-title">{displayName}</h2>
+              <p className="page-subtitle">{user?.role || 'admin'}</p>
             </div>
-            <StatusBadge label={ADMIN_DEMO_PROFILE.accountStatus} tone="warning" prefix="[DEMO]" />
           </div>
-          <dl className="profile-details">
-            <div><dt>Nama tampilan</dt><dd>{ADMIN_DEMO_PROFILE.displayName}</dd></div>
-            <div><dt>Email</dt><dd>{ADMIN_DEMO_PROFILE.email}</dd></div>
-            <div><dt>Peran pada contoh ini</dt><dd>{ADMIN_DEMO_PROFILE.role}</dd></div>
-          </dl>
-          <p className="demo-footnote">Nilai di atas adalah fixture demonstrasi, bukan profil pengguna.</p>
-        </article>
+          <StatusBadge label={user?.accountStatus || 'Aktif'} tone="success" />
+        </div>
 
-        <article className="card profile-card" aria-labelledby="profile-preferences-title">
-          <div className="profile-section-heading">
-            <div>
-              <p className="profile-kicker">DEMO · Lokal</p>
-              <h2 id="profile-preferences-title">Preferensi tampilan</h2>
-            </div>
-            <StatusBadge label="State halaman" tone="info" prefix="[DEMO]" />
-          </div>
-          <label className="preference-row" htmlFor="compact-density">
-            <span><strong>Kepadatan ringkas</strong><small>Contoh pilihan tampilan, tidak disimpan.</small></span>
-            <input id="compact-density" type="checkbox" checked={compactDensity} onChange={(event) => setCompactDensity(event.target.checked)} />
-          </label>
-          <label className="preference-row" htmlFor="show-read-notifications">
-            <span><strong>Tampilkan notifikasi terbaca</strong><small>Preferensi lokal demonstrasi.</small></span>
-            <input id="show-read-notifications" type="checkbox" checked={showReadNotifications} onChange={(event) => setShowReadNotifications(event.target.checked)} />
-          </label>
-          <p className="profile-preference-state" role="status" aria-live="polite">
-            DEMO · Kepadatan {compactDensity ? 'ringkas' : 'standar'}; notifikasi terbaca {showReadNotifications ? 'ditampilkan' : 'disembunyikan'} pada preferensi contoh.
-          </p>
-        </article>
-
-        <article className="card profile-card" aria-labelledby="profile-session-title">
-          <div className="profile-section-heading">
-            <div>
-              <p className="profile-kicker">DEMO · Sesi</p>
-              <h2 id="profile-session-title">Informasi sesi</h2>
-            </div>
-            <StatusBadge label="Tidak aktif" tone="neutral" prefix="[DEMO]" />
-          </div>
-          <dl className="profile-details">
-            <div><dt>Status</dt><dd>{ADMIN_DEMO_PROFILE.sessionStatus}</dd></div>
-            <div><dt>Penyimpanan sesi</dt><dd>Tidak digunakan pada pratinjau ini</dd></div>
-            <div><dt>Keamanan akun</dt><dd>Belum tersedia</dd></div>
-          </dl>
-          <p className="demo-footnote">Tidak tersedia login sungguhan, logout autentikasi, atau manajemen sesi.</p>
-        </article>
+        <dl className="profile-details">
+          <div><dt>Nama</dt><dd>{user?.name || 'Tidak tersedia'}</dd></div>
+          <div><dt>Email</dt><dd>{user?.email || 'Tidak tersedia'}</dd></div>
+          <div><dt>Nomor HP</dt><dd>{user?.phone || 'Tidak tersedia'}</dd></div>
+          <div><dt>Peran</dt><dd>{user?.role || 'Tidak tersedia'}</dd></div>
+          <div><dt>Status akun</dt><dd>{user?.accountStatus || 'Aktif'}</dd></div>
+        </dl>
       </section>
 
-      <GatedNotice
-        gateId="DEMO · keamanan akun & RBAC"
-        title="Keamanan akun dan RBAC belum tersedia"
-        description="Halaman ini tidak mengubah profil, kata sandi, role, permission, atau sesi. Semua preferensi hanya state UI sementara."
-      />
+      <section className="card content-section" aria-labelledby="admin-session-title">
+        <h2 id="admin-session-title">Sesi</h2>
+        <p className="page-subtitle">
+          Sesi memakai access token backend dan disimpan selama tab browser aktif. Tombol Keluar mengakhiri sesi.
+        </p>
+      </section>
     </>
   );
 }

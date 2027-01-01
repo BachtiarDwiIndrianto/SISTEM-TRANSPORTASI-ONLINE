@@ -25,10 +25,4 @@ class DriverStubs {
     gateId: 'TD-37',
     label: '[STUB - BELUM AKTIF, MENUNGGU TD-37]',
   );
-
-  static const documentStorageStub = DriverIntegrationStub(
-    name: 'Unggah Dokumen Mitra Privat',
-    gateId: 'TD-27',
-    label: '[STUB - BELUM AKTIF, MENUNGGU TD-27]',
-  );
 }

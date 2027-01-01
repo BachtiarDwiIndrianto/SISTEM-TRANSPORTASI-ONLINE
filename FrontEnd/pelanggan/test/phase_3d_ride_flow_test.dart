@@ -177,7 +177,7 @@ void main() {
         expect(ojek.status, RideOrderStatus.searchingDriver);
         expect(ojek.paymentHandoffStatus, RidePaymentHandoffStatus.pending);
 
-        ride.cancelOrder(ojek.id);
+        await ride.cancelOrder(ojek.id);
         final mobil = await _createOrder(ride, service: RideServiceType.mobil);
 
         expect(mobil.service, RideServiceType.mobil);
@@ -232,7 +232,7 @@ void main() {
           RideOrderStatus.driverAssigned,
         );
 
-        ride.cancelOrder(notFound.id);
+        await ride.cancelOrder(notFound.id);
         final timedOut = await _createOrder(ride);
         await ride.searchDriver(
           timedOut.id,
@@ -260,16 +260,16 @@ void main() {
       final ride = _rideController();
       final order = await _preparedOrder(ride);
 
-      expect(ride.cancelOrder(order.id), isTrue);
+      expect(await ride.cancelOrder(order.id), isTrue);
       final cancelled = ride.getOrder(order.id)!;
       expect(cancelled.status, RideOrderStatus.cancelled);
       expect(cancelled.paymentHandoffStatus, RidePaymentHandoffStatus.pending);
       expect(ride.startTrip(order.id), isFalse);
 
-      ride.cancelOrder(order.id);
+      await ride.cancelOrder(order.id);
       final next = await _preparedOrder(ride);
-      ride.startTrip(next.id);
-      expect(ride.cancelOrder(next.id), isFalse);
+      await ride.startTrip(next.id);
+      expect(await ride.cancelOrder(next.id), isFalse);
       expect(ride.getOrder(next.id)!.status, RideOrderStatus.inTrip);
     });
 
@@ -341,34 +341,34 @@ void main() {
       expect(CustomerRoutes.inventory[7].path, CustomerRoutes.activity);
     });
 
-    test('Customer lib does not import external service packages', () {
-      const forbidden = [
-        'package:http/',
-        'package:dio/',
-        'firebase',
-        'supabase',
-        'google_maps_flutter',
-        'geolocator',
-        'package:url_launcher/',
-        'package:flutter_stripe',
-      ];
-      final offenders = <String>[];
-      final files = Directory('lib')
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((file) => file.path.endsWith('.dart'));
+    test(
+      'Customer API and location integrations stay in their feature layers',
+      () {
+        const integrationPackages = ['package:http/', 'package:geolocator/'];
+        const expected = {
+          'lib/core/network/api_client.dart: package:http/',
+          'lib/features/auth/presentation/location_permission_screen.dart: package:geolocator/',
+          'lib/features/orders/presentation/customer_order_screens.dart: package:geolocator/',
+        };
+        final imports = <String>{};
+        final files = Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'));
 
-      for (final file in files) {
-        final content = file.readAsStringSync().toLowerCase();
-        for (final token in forbidden) {
-          if (content.contains(token)) {
-            offenders.add('${file.path}: $token');
+        for (final file in files) {
+          final content = file.readAsStringSync().toLowerCase();
+          for (final package in integrationPackages) {
+            if (content.contains(package)) {
+              final path = file.path.replaceAll('\\', '/');
+              imports.add('$path: $package');
+            }
           }
         }
-      }
 
-      expect(offenders, isEmpty);
-    });
+        expect(imports, expected);
+      },
+    );
   });
 
   group('Ride screens', () {

@@ -20,19 +20,23 @@ class DriverAccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final driver = DriverScope.of(context);
+    final isBackend = driver.hasBackendSession;
     final profile = driver.profile;
+    final awardTitle = driver.award?['title']?.toString().trim();
     return DriverScreenShell(
       title: 'Akun',
       currentRoute: DriverRoutes.account,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const GatedNoticeBanner(
-            gateId: 'DEMO',
-            title: 'Profil lokal Driver DEMO',
-            description: 'Informasi ini berasal dari sesi contoh dan bukan identitas atau verifikasi resmi.',
-          ),
-          const SizedBox(height: AppSpacing.md),
+          if (!isBackend) ...[
+            const GatedNoticeBanner(
+              gateId: 'DEMO',
+              title: 'Profil lokal Driver DEMO',
+              description: 'Informasi ini berasal dari sesi contoh dan bukan identitas atau verifikasi resmi.',
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           AppCard(
             child: Row(
               children: [
@@ -43,25 +47,43 @@ class DriverAccountScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        profile?.name ?? 'Driver Demo',
+                        profile?.name ?? 'Driver',
                         style: AppTypography.titleLg,
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        profile?.phone ?? 'Nomor tidak tersedia',
+                        (profile?.phone.isNotEmpty == true)
+                            ? profile!.phone
+                            : 'Nomor HP tidak tersedia',
                         style: AppTypography.bodySmall,
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        profile?.email ?? 'Email tidak tersedia',
+                        (profile?.email.isNotEmpty == true)
+                            ? profile!.email
+                            : 'Email tidak tersedia',
                         style: AppTypography.bodySmall,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       StatusBadge(
-                        label: driver.verificationStatus.label,
+                        label: driver.verificationStatus.labelFor(
+                          isDemo: !isBackend,
+                        ),
                         icon: Icons.verified_user_outlined,
-                        tone: StatusTone.info,
+                        tone:
+                            driver.verificationStatus ==
+                                DriverVerificationStatus.approved
+                            ? StatusTone.success
+                            : StatusTone.info,
                       ),
+                      if (awardTitle != null && awardTitle.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        StatusBadge(
+                          label: awardTitle,
+                          icon: Icons.workspace_premium_outlined,
+                          tone: StatusTone.warning,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -74,7 +96,9 @@ class DriverAccountScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.verified_outlined),
             title: const Text('Status verifikasi & dokumen'),
-            subtitle: Text(driver.verificationStatus.label),
+            subtitle: Text(
+              driver.verificationStatus.labelFor(isDemo: !isBackend),
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(DriverRoutes.verificationStatus),
           ),
@@ -92,9 +116,13 @@ class DriverAccountScreen extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.badge_outlined),
-              title: const Text('Rincian kendaraan DEMO'),
+              title: Text(
+                isBackend
+                    ? 'Rincian kendaraan aktif'
+                    : 'Rincian kendaraan DEMO',
+              ),
               subtitle: Text(
-                '${driver.activeVehicle!.brandModel} Â· ${driver.activeVehicle!.plateNumber} (data contoh)',
+                '${driver.activeVehicle!.brandModel} · ${driver.activeVehicle!.plateNumber}${isBackend ? '' : ' (data contoh)'}',
               ),
             ),
           const Divider(),
@@ -106,23 +134,23 @@ class DriverAccountScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Tampilan aplikasi'),
-            subtitle: const Text('Urban Prestige Â· Burnished Amber'),
+            subtitle: const Text('Urban Prestige · Burnished Amber'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showDisplayPreference(context),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.notifications_none),
-            title: const Text('Notifikasi lokal'),
-            subtitle: const Text('Buka daftar in-app Â· push tidak aktif'),
+            title: Text(isBackend ? 'Notifikasi in-app' : 'Notifikasi lokal'),
+            subtitle: const Text('Buka daftar in-app · push tidak aktif'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(DriverRoutes.notifications),
           ),
           const ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.info_outline),
-            title: Text('Versi aplikasi DEMO'),
-            subtitle: Text('1.0.0+1 Â· versi pubspec lokal'),
+            title: Text('Versi aplikasi'),
+            subtitle: Text('1.0.0+1 · versi pubspec'),
           ),
           const Divider(),
           const DriverSection(
@@ -133,13 +161,13 @@ class DriverAccountScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.location_disabled_outlined),
             title: Text('Izin lokasi'),
-            subtitle: Text('Tidak diminta Â· GPS tidak dipakai pada DEMO'),
+            subtitle: Text('Pengiriman koordinat manual saat sesi aktif'),
           ),
           const ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.notifications_none),
             title: Text('Izin notifikasi Android'),
-            subtitle: Text('Tidak diminta oleh aplikasi DEMO'),
+            subtitle: Text('Notifikasi push eksternal belum diaktifkan'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -151,9 +179,9 @@ class DriverAccountScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           AppSecondaryButton(
             key: const Key('driver_logout_button'),
-            label: 'Keluar dari Akun DEMO',
+            label: isBackend ? 'Keluar dari Akun' : 'Keluar dari Akun DEMO',
             icon: Icons.logout,
-            onPressed: () => _confirmLogout(context),
+            onPressed: () => _confirmLogout(context, isBackend: isBackend),
           ),
         ],
       ),
@@ -166,7 +194,7 @@ class DriverAccountScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Tampilan aplikasi'),
         content: const Text(
-          'Tema Urban Prestige Â· Burnished Amber digunakan tetap sesuai design freeze. Tidak ada pengaturan tema atau data yang diubah.',
+          'Tema Urban Prestige · Burnished Amber digunakan tetap sesuai design freeze. Tidak ada pengaturan tema atau data yang diubah.',
         ),
         actions: [
           TextButton(
@@ -178,13 +206,20 @@ class DriverAccountScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context) async {
+  Future<void> _confirmLogout(
+    BuildContext context, {
+    required bool isBackend,
+  }) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar dari akun DEMO?'),
-        content: const Text(
-          'Pesanan, catatan bantuan DEMO, notifikasi, dan data sesi lokal akan dihapus.',
+        title: Text(
+          isBackend ? 'Keluar dari akun Driver?' : 'Keluar dari akun DEMO?',
+        ),
+        content: Text(
+          isBackend
+              ? 'Sesi Anda di server akan dicabut dan Anda harus masuk kembali.'
+              : 'Pesanan, catatan bantuan DEMO, notifikasi, dan data sesi lokal akan dihapus.',
         ),
         actions: [
           TextButton(
@@ -193,13 +228,14 @@ class DriverAccountScreen extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Keluar DEMO'),
+            child: Text(isBackend ? 'Keluar' : 'Keluar DEMO'),
           ),
         ],
       ),
     );
     if (shouldLogout == true && context.mounted) {
-      DriverScope.of(context).resetDemoSession();
+      await DriverScope.of(context).logout();
+      if (!context.mounted) return;
       context.go(DriverRoutes.login);
     }
   }
@@ -216,6 +252,20 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
   final _formKey = GlobalKey<FormState>();
   final _messageController = TextEditingController();
   DriverDemoHelpCategory _category = DriverDemoHelpCategory.order;
+  bool _supportLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_supportLoaded) return;
+    final driver = DriverScope.of(context);
+    if (driver.hasBackendSession) {
+      _supportLoaded = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) driver.loadSupportComplaints();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -226,9 +276,12 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
   @override
   Widget build(BuildContext context) {
     final driver = DriverScope.of(context);
+    final isBackend = driver.hasBackendSession;
     return DriverScreenShell(
       title: 'Bantuan & Keluhan',
-      subtitle: 'Pusat bantuan dan catatan keluhan hanya simulasi DEMO lokal.',
+      subtitle: isBackend
+          ? 'Kirim tiket ke antrean Admin dan pantau tindak lanjut.'
+          : 'Pusat bantuan dan catatan keluhan dalam mode DEMO lokal.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -242,24 +295,24 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
           const SizedBox(height: AppSpacing.sm),
           for (final topic in const [
             (
-              title: 'Pesanan DEMO',
-              question: 'Bagaimana melihat status pesanan contoh?',
-              answer: 'Buka Beranda dan pilih pesanan DEMO yang sedang aktif. Status pada aplikasi ini hanya berubah di sesi lokal.',
+              title: 'Pesanan',
+              question: 'Bagaimana melihat status pesanan aktif?',
+              answer: 'Buka Beranda untuk melihat pesanan yang sedang aktif atau penawaran masuk.',
             ),
             (
               title: 'Akun dan kendaraan',
               question: 'Di mana melihat profil dan kendaraan?',
-              answer: 'Gunakan menu Akun untuk melihat profil, status onboarding, dan kendaraan contoh.',
+              answer: 'Gunakan menu Akun untuk melihat profil, status verifikasi, dan kendaraan terdaftar.',
             ),
             (
               title: 'Aplikasi dan notifikasi',
-              question: 'Apakah notifikasi dikirim ke perangkat?',
-              answer: 'Tidak. Notifikasi Phase DEMO hanya tersimpan di dalam aplikasi dan hilang saat sesi direset.',
+              question: 'Apakah push notification dikirim ke perangkat?',
+              answer: 'Notifikasi tampil di dalam aplikasi (in-app); push eksternal belum diaktifkan.',
             ),
             (
               title: 'Keselamatan',
               question: 'Apakah tombol SOS menghubungi petugas?',
-              answer: 'Tidak. Tombol SOS hanya membuat catatan simulasi lokal; gunakan saluran resmi setempat bila membutuhkan bantuan nyata.',
+              answer: 'Pada sesi backend, SOS dicatat ke antrean internal untuk ditinjau Admin. Tombol ini tidak menghubungi layanan darurat. Pada mode DEMO, catatan hanya tersimpan di aplikasi.',
             ),
           ])
             AppCard(
@@ -289,13 +342,23 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
               ),
             ),
           const SizedBox(height: AppSpacing.lg),
-          Text('Catatan keluhan DEMO', style: AppTypography.headlineSm),
-          const SizedBox(height: AppSpacing.sm),
-          const GatedNoticeBanner(
-            gateId: 'TD-21',
-            title: 'Pengajuan keluhan resmi tetap gated',
-            description: 'Form di bawah hanya menyimpan catatan simulasi dalam memori sesi. Catatan tidak dikirim, tidak diterima tim, dan bukan laporan resmi.',
+          Text(
+            isBackend ? 'Ajukan keluhan' : 'Catatan keluhan DEMO',
+            style: AppTypography.headlineSm,
           ),
+          const SizedBox(height: AppSpacing.sm),
+          if (isBackend)
+            const GatedNoticeBanner(
+              gateId: 'TD-22',
+              title: 'Kanal darurat belum dikonfigurasi',
+              description: 'Tiket keluhan terkirim ke antrean Admin. Layanan ini belum menjanjikan SLA atau respons darurat.',
+            )
+          else
+            const GatedNoticeBanner(
+              gateId: 'TD-21',
+              title: 'Pengajuan keluhan backend belum tersedia di mode DEMO',
+              description: 'Gunakan akun backend untuk mengirim tiket. Catatan pada mode DEMO hanya tersimpan lokal.',
+            ),
           const SizedBox(height: AppSpacing.md),
           Form(
             key: _formKey,
@@ -306,8 +369,11 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
                   DropdownButtonFormField<DriverDemoHelpCategory>(
                     key: const Key('driver_help_category'),
                     initialValue: _category,
-                    decoration: const InputDecoration(
-                      labelText: 'Kategori catatan DEMO',
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: isBackend
+                          ? 'Kategori keluhan'
+                          : 'Kategori catatan DEMO',
                     ),
                     items: [
                       for (final category in DriverDemoHelpCategory.values)
@@ -328,9 +394,11 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
                     maxLines: 5,
                     maxLength: 300,
                     textInputAction: TextInputAction.newline,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan simulasi',
-                      hintText: 'Jelaskan skenario contoh (10-300 karakter)',
+                    decoration: InputDecoration(
+                      labelText: isBackend ? 'Isi keluhan' : 'Catatan simulasi',
+                      hintText: isBackend
+                          ? 'Jelaskan kendala (10-300 karakter)'
+                          : 'Jelaskan skenario contoh (10-300 karakter)',
                       alignLabelWithHint: true,
                     ),
                     validator: (value) {
@@ -348,8 +416,8 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
                   const SizedBox(height: AppSpacing.md),
                   AppPrimaryButton(
                     key: const Key('driver_help_save_demo_note'),
-                    label: 'Simpan catatan DEMO',
-                    icon: Icons.save_outlined,
+                    label: isBackend ? 'Kirim keluhan' : 'Simpan catatan DEMO',
+                    icon: isBackend ? Icons.send_outlined : Icons.save_outlined,
                     onPressed: () => _confirmSave(context, driver),
                   ),
                 ],
@@ -392,6 +460,66 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
                 ),
               ),
           ],
+          if (isBackend) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Riwayat tiket', style: AppTypography.headlineSm),
+                ),
+                IconButton(
+                  tooltip: 'Muat ulang tiket',
+                  onPressed: driver.loadSupportComplaints,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            if (driver.actionError != null)
+              Text(
+                driver.actionError!,
+                style: AppTypography.bodySmall.copyWith(color: AppColors.error),
+              ),
+            if (driver.supportComplaints.isEmpty)
+              const AppCard(
+                child: Text('Belum ada tiket keluhan dari akun ini.'),
+              )
+            else
+              for (final ticket in driver.supportComplaints) ...[
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${ticket['category'] ?? 'Keluhan'} · ${ticket['status'] ?? 'OPEN'}',
+                        style: AppTypography.titleMd,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        ticket['description']?.toString() ?? '',
+                        style: AppTypography.bodyMd,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Tiket #${ticket['id'] ?? '—'}',
+                        style: AppTypography.bodySmall,
+                      ),
+                      if ((ticket['resolutionNote']?.toString() ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Catatan tindak lanjut',
+                          style: AppTypography.titleSm,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          ticket['resolutionNote'].toString(),
+                          style: AppTypography.bodyMd,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+          ],
           const SizedBox(height: AppSpacing.lg),
           AppCard(
             backgroundColor: AppColors.errorBg,
@@ -400,14 +528,16 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SOS DEMO',
+                  isBackend ? 'SOS' : 'SOS DEMO',
                   style: AppTypography.titleLg.copyWith(
                     color: AppColors.onErrorBg,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Simulasi ini tidak menelepon, mengirim pesan, atau menghubungi petugas darurat.',
+                  isBackend
+                      ? 'Peringatan dicatat ke sistem, tetapi belum ada kanal petugas atau layanan darurat yang dikonfigurasi.'
+                      : 'Simulasi ini tidak menelepon, mengirim pesan, atau menghubungi petugas darurat.',
                   style: AppTypography.bodyMd.copyWith(
                     color: AppColors.onErrorBg,
                   ),
@@ -415,17 +545,29 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
                 const SizedBox(height: AppSpacing.md),
                 AppSecondaryButton(
                   key: const Key('driver_sos_demo'),
-                  label: 'Catat simulasi SOS lokal',
+                  label: isBackend ? 'Catat SOS' : 'Catat simulasi SOS lokal',
                   icon: Icons.sos_outlined,
-                  onPressed: () {
-                    driver.recordDemoSos();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Skenario SOS DEMO dicatat lokal. Tidak ada pihak yang dihubungi.',
+                  onPressed: () async {
+                    if (isBackend) {
+                      final error = await driver.recordSosBackend();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            error ?? 'SOS tercatat; kanal respons belum dikonfigurasi.',
+                          ),
                         ),
-                      ),
-                    );
+                      );
+                    } else {
+                      driver.recordDemoSos();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Skenario SOS DEMO dicatat lokal. Tidak ada pihak yang dihubungi.',
+                          ),
+                        ),
+                      );
+                    }
                   },
                 ),
               ],
@@ -446,9 +588,15 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Simpan catatan DEMO?'),
-        content: const Text(
-          'Catatan hanya disimpan di memori sesi ini. Ini bukan pengajuan resmi dan tidak ada pihak yang menerima atau menindaklanjuti.',
+        title: Text(
+          driver.hasBackendSession
+              ? 'Kirim tiket keluhan?'
+              : 'Simpan catatan DEMO?',
+        ),
+        content: Text(
+          driver.hasBackendSession
+              ? 'Tiket akan masuk ke antrean Admin. Kanal darurat dan waktu respons belum dikonfigurasi.'
+              : 'Catatan hanya disimpan di memori sesi ini. Ini bukan pengajuan resmi.',
         ),
         actions: [
           TextButton(
@@ -457,13 +605,28 @@ class _DriverHelpScreenState extends State<DriverHelpScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Konfirmasi DEMO'),
+            child: Text(
+              driver.hasBackendSession ? 'Kirim tiket' : 'Konfirmasi DEMO',
+            ),
           ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    if (driver.addDemoHelpNote(category: category, message: message)) {
+    if (driver.hasBackendSession) {
+      final error = await driver.submitSupportComplaint(
+        category: category.name.toUpperCase(),
+        description: message,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error ?? 'Tiket keluhan terkirim ke antrean Admin.'),
+        ),
+      );
+      if (error == null) _messageController.clear();
+      if (error == null) await driver.loadSupportComplaints();
+    } else if (driver.addDemoHelpNote(category: category, message: message)) {
       _messageController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -488,14 +651,26 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final driver = DriverScope.of(context);
+    final isBackend = driver.hasBackendSession;
     final allItems = driver.notifications;
     final items = allItems
         .where((item) => _filter == null || item.category == _filter)
         .toList();
     return DriverScreenShell(
       title: 'Notifikasi',
-      subtitle:
-          'Daftar in-app DEMO untuk sesi ini. Push eksternal tetap nonaktif.',
+      subtitle: isBackend
+          ? 'Daftar notifikasi akun dari database Supabase.'
+          : 'Daftar in-app DEMO untuk sesi ini. Push eksternal tetap nonaktif.',
+      actions: [
+        if (isBackend)
+          IconButton(
+            tooltip: 'Muat ulang notifikasi',
+            onPressed: driver.isSyncing
+                ? null
+                : () => driver.refreshBackendDashboard(),
+            icon: const Icon(Icons.refresh),
+          ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -518,16 +693,21 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           if (allItems.isEmpty)
-            const EmptyStateView(
-              title: 'Belum ada notifikasi DEMO',
-              description: 'Kabar akun dan aktivitas lokal akan muncul setelah ada simulasi di sesi ini.',
+            EmptyStateView(
+              title: isBackend
+                  ? 'Belum ada notifikasi'
+                  : 'Belum ada notifikasi DEMO',
+              description: isBackend
+                  ? 'Pembaruan akun dan pesanan dari server akan muncul di sini.'
+                  : 'Kabar akun dan aktivitas lokal akan muncul setelah ada simulasi di sesi ini.',
               icon: Icons.notifications_none,
             )
           else if (items.isEmpty)
             EmptyStateView(
               title: 'Belum ada kategori ${_filter!.label}',
-              description:
-                  'Pilih kategori lain untuk melihat notifikasi lokal DEMO.',
+              description: isBackend
+                  ? 'Pilih kategori lain untuk melihat notifikasi.'
+                  : 'Pilih kategori lain untuk melihat notifikasi lokal DEMO.',
               icon: Icons.filter_list_off,
               actionLabel: 'Tampilkan semua',
               onAction: () => setState(() => _filter = null),
@@ -537,13 +717,14 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
               _NotificationTile(
                 key: Key('driver_notification_${item.id}'),
                 item: item,
+                isBackend: isBackend,
                 onMarkRead: item.isRead
                     ? null
-                    : () => driver.markNotificationRead(item.id),
+                    : () => driver.markNotificationReadAsync(item.id),
                 onOpen: _notificationTargetFor(item, driver) == null
                     ? null
                     : () {
-                        driver.markNotificationRead(item.id);
+                        driver.markNotificationReadAsync(item.id);
                         context.push(_notificationTargetFor(item, driver)!);
                       },
               ),
@@ -557,11 +738,13 @@ class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
     super.key,
     required this.item,
+    required this.isBackend,
     required this.onMarkRead,
     required this.onOpen,
   });
 
   final DriverDemoNotification item;
+  final bool isBackend;
   final VoidCallback? onMarkRead;
   final VoidCallback? onOpen;
 
@@ -604,7 +787,9 @@ class _NotificationTile extends StatelessWidget {
                     tone: StatusTone.info,
                   ),
                   StatusBadge(
-                    label: item.isRead ? 'Sudah dibaca' : 'Baru · DEMO',
+                    label: item.isRead
+                        ? 'Sudah dibaca'
+                        : (isBackend ? 'Baru' : 'Baru · DEMO'),
                     icon: item.isRead
                         ? Icons.mark_email_read_outlined
                         : Icons.mark_email_unread_outlined,
@@ -614,7 +799,7 @@ class _NotificationTile extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'DEMO · ${_formatDemoDate(context, item.createdAt)}',
+                '${isBackend ? '' : 'DEMO · '}${_formatDemoDate(context, item.createdAt)}',
                 style: AppTypography.bodySmall,
               ),
             ],
@@ -642,9 +827,13 @@ String? _notificationTargetFor(
   if (order != null) {
     final pattern = switch (order.status) {
       DriverOrderStatus.offered => DriverRoutes.offerDetailPattern,
-      DriverOrderStatus.enRoute => DriverRoutes.tripPickupPattern,
+      DriverOrderStatus.accepted ||
+      DriverOrderStatus.enRoute ||
+      DriverOrderStatus.arrived => DriverRoutes.tripPickupPattern,
       DriverOrderStatus.inTrip => DriverRoutes.tripInTripPattern,
-      DriverOrderStatus.completed => DriverRoutes.historyDetailPattern,
+      DriverOrderStatus.completed ||
+      DriverOrderStatus.delivered ||
+      DriverOrderStatus.cancelled => DriverRoutes.historyDetailPattern,
       DriverOrderStatus.declined => null,
     };
     if (pattern == null) return null;

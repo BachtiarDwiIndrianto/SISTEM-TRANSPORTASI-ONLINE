@@ -697,7 +697,7 @@ select:disabled,
 }
 
 /* Phase 5B foundation views */
-.demo-screen-label,
+.screen-label,
 .page-actions,
 .inventory-heading,
 .login-card-header {
@@ -707,7 +707,7 @@ select:disabled,
   gap: var(--space-sm);
 }
 
-.demo-screen-label {
+.screen-label {
   margin-bottom: var(--space-sm);
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
@@ -732,12 +732,6 @@ select:disabled,
 .inventory-link {
   color: var(--color-primary);
   font-weight: 600;
-}
-
-.demo-state-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
 }
 
 .login-page,
@@ -803,7 +797,7 @@ select:disabled,
   width: 100%;
 }
 
-.login-demo-note {
+.login-backend-note {
   padding: var(--space-md);
   border: 1px solid var(--color-accent-bright);
   border-radius: var(--radius-md);
@@ -872,9 +866,7 @@ select:disabled,
   gap: var(--space-sm);
 }
 
-.notification-time,
-.notification-local-state,
-.demo-footnote {
+.notification-time {
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
 }
@@ -1057,6 +1049,145 @@ select:disabled,
   gap: var(--space-md);
 }
 
+.promo-form {
+  display: grid;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.promo-form-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.promo-form-heading p,
+.promo-rule-note,
+.field-help {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.promo-form-heading p,
+.promo-rule-note {
+  margin: 6px 0 0;
+}
+
+.promo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.promo-form-grid > * {
+  min-width: 0;
+}
+
+.promo-terms,
+.promo-services {
+  grid-column: 1 / -1;
+}
+
+.promo-terms textarea {
+  resize: vertical;
+}
+
+.promo-services {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.promo-services legend {
+  margin-bottom: 8px;
+}
+
+.promo-service-options,
+.promo-row-actions,
+.promo-form-actions,
+.promo-form-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.promo-service-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.promo-service-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.promo-form-footer {
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+}
+
+.promo-form-footer .promo-rule-note {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.promo-row-actions {
+  min-width: 190px;
+}
+
+@media (max-width: 680px) {
+  .promo-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .promo-terms,
+  .promo-services {
+    grid-column: auto;
+  }
+
+  .promo-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .promo-form-actions,
+  .promo-row-actions {
+    width: 100%;
+  }
+
+  .promo-form-actions .btn,
+  .promo-row-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.7fr) minmax(0, 1.3fr);
+  gap: var(--space-sm) var(--space-lg);
+  margin: var(--space-lg) 0 0;
+}
+
+.detail-list dt {
+  color: var(--color-text-secondary);
+}
+
+.detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .monitoring-summary-link {
   color: inherit;
   text-decoration: none;
@@ -1129,6 +1260,365 @@ select:disabled,
   align-self: flex-start;
 }
 
+/* Stitch Urban Prestige Canvas Atmosphere */
+.canvas-atmosphere,
+.web-shell,
+.login-page,
+.not-found-page {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(circle at 95% 4%, rgba(22, 43, 77, 0.045) 0%, transparent 38%),
+    radial-gradient(circle at 6% 18%, rgba(217, 119, 6, 0.05) 0%, transparent 32%),
+    linear-gradient(to right, rgba(22, 43, 77, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 43, 77, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+.stitch-brand-emblem {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stitch-brand-emblem.is-inverse {
+  background-color: var(--color-surface);
+}
+
+.web-sidebar-footer {
+  margin-top: auto;
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.web-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: var(--space-sm);
+  border-left: 1px solid var(--color-border);
+  text-decoration: none;
+  color: var(--color-text-primary);
+}
+
+.web-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.web-user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.web-user-meta strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.web-user-meta small {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+/* Stitch Split Login (ADM-001) */
+.stitch-login-shell {
+  width: min(100%, 960px);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 12px 40px rgba(22, 43, 77, 0.08);
+}
+
+.stitch-login-brand-panel {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xl);
+}
+
+.stitch-login-brand-panel h1 {
+  color: var(--color-on-primary);
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.stitch-login-brand-panel p {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.9375rem;
+}
+
+.stitch-login-panel-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.stitch-login-form-panel {
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-lg);
+}
+
+.btn-pill {
+  border-radius: var(--radius-pill);
+}
+
+.password-field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field-wrap .field-input {
+  padding-right: 48px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 4px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.password-toggle-btn:hover {
+  color: var(--color-primary);
+  background-color: var(--color-surface-well);
+}
+
+/* Stitch Dashboard KPI & 2-Column Workspace (ADM-002) */
+.stitch-kpi-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.stitch-kpi-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.stitch-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.stitch-kpi-value {
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+}
+
+.stitch-kpi-value.is-primary { color: var(--color-primary); }
+.stitch-kpi-value.is-info { color: var(--color-info); }
+.stitch-kpi-value.is-success { color: var(--color-success); }
+.stitch-kpi-value.is-warning { color: var(--color-warning); }
+
+.stitch-kpi-foot {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.stitch-dashboard-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-page);
+}
+
+.stitch-panel-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.stitch-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.stitch-panel-head h2 {
+  font-size: 1.0625rem;
+}
+
+.stitch-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.stitch-queue-item {
+  background-color: var(--color-surface-well);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.stitch-queue-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stitch-queue-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.stitch-queue-copy p {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.stitch-status-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.stitch-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.stitch-status-row:last-child {
+  border-bottom: 0;
+}
+
+.stitch-status-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.stitch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.stitch-dot.is-info { background-color: var(--color-info); }
+.stitch-dot.is-success { background-color: var(--color-success); }
+.stitch-dot.is-warning { background-color: var(--color-warning); }
+.stitch-dot.is-error { background-color: var(--color-error); }
+.stitch-dot.is-primary { background-color: var(--color-primary); }
+
+.stitch-note-box {
+  margin-top: auto;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-well);
+  border: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1180px) {
+  .stitch-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .stitch-login-shell,
+  .stitch-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .stitch-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stitch-queue-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stitch-queue-item .btn {
+    width: 100%;
+  }
+
+  .web-user-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .stitch-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
   .monitoring-filter-layout,
   .monitoring-detail-grid {
@@ -1142,4 +1632,117 @@ select:disabled,
   .monitoring-quick-links > .btn {
     width: 100%;
   }
+}
+.support-audit-list {
+  margin: 0.25rem 0;
+  padding: 0.75rem 0.75rem 0.75rem 1.75rem;
+  border-left: 2px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.support-audit-list li + li {
+  margin-top: 0.65rem;
+}
+
+.support-audit-list strong {
+  color: var(--color-text-primary);
+}
+
+/* Visual hierarchy: brand navigation, active work area, and primary metric. */
+.web-sidebar {
+  background-color: var(--color-primary);
+  border-color: #2b4162;
+}
+
+.web-sidebar-header,
+.web-sidebar-footer {
+  border-color: #2b4162;
+}
+
+.web-brand,
+.web-brand-title {
+  color: #fff;
+}
+
+.stitch-brand-emblem,
+.web-brand-mark {
+  background-color: #263f63;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.web-nav-group-label,
+.web-nav-index {
+  color: #b8c5d8;
+}
+
+.web-nav-link {
+  color: #edf2f8;
+}
+
+.web-nav-link:hover:not(.is-active) {
+  background-color: #243b5d;
+}
+
+.web-nav-link.is-active {
+  background-color: #f5eee2;
+  border-color: #d97706;
+  color: var(--color-primary);
+}
+
+.web-nav-link.is-active .web-nav-index {
+  color: var(--color-primary);
+}
+
+.web-sidebar .desktop-collapse-btn,
+.web-sidebar .mobile-close-btn {
+  color: #fff;
+  border-color: #49617f;
+  background-color: #203858;
+}
+
+.web-sidebar :focus-visible {
+  outline-color: #f2b84b;
+}
+
+.web-sidebar-footer {
+  color: #c5cfdd;
+}
+
+.web-main {
+  max-width: 1480px;
+}
+
+.page-header {
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-title {
+  font-size: clamp(1.65rem, 2vw, 2rem);
+  letter-spacing: -0.025em;
+}
+
+.stitch-kpi-card:first-child {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: 0 8px 22px rgba(22, 43, 77, 0.12);
+}
+
+.stitch-kpi-card:first-child .stitch-kpi-label,
+.stitch-kpi-card:first-child .stitch-kpi-foot,
+.stitch-kpi-card:first-child .stitch-kpi-value {
+  color: #fff;
+}
+
+.stitch-kpi-card:first-child .stitch-kpi-foot {
+  color: #d4deeb;
+}
+
+.data-table th {
+  font-size: 0.75rem;
+  letter-spacing: 0.025em;
+}
+
+.data-table tbody tr:hover td {
+  background-color: #f8f6f1;
 }

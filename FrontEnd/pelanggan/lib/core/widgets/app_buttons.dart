@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
@@ -36,7 +37,9 @@ class AppPrimaryButton extends StatelessWidget {
         elevation: 0,
         minimumSize: Size(isFullWidth ? double.infinity : 120, height),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillBorder),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         textStyle: AppTypography.labelLg.copyWith(color: AppColors.onPrimary),
       ),
       child: isLoading
@@ -104,7 +107,9 @@ class AppSecondaryButton extends StatelessWidget {
         ),
         minimumSize: Size(isFullWidth ? double.infinity : 100, height),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillBorder),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         textStyle: AppTypography.labelLg,
       ),
       child: Row(
@@ -190,6 +195,55 @@ class AppIconButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Back button that pops the router stack or navigates to [fallbackRoute].
+class AppBackButton extends StatelessWidget {
+  const AppBackButton({
+    super.key,
+    required this.fallbackRoute,
+    this.tooltip = 'Kembali',
+    this.circular = false,
+  });
+
+  final String fallbackRoute;
+  final String tooltip;
+  final bool circular;
+
+  void _handleBack(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(fallbackRoute);
+      }
+      return;
+    }
+    final navigator = Navigator.maybeOf(context);
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (circular) {
+      return Padding(
+        padding: const EdgeInsets.all(6),
+        child: AppIconButton(
+          icon: Icons.arrow_back,
+          semanticLabel: tooltip,
+          onPressed: () => _handleBack(context),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: tooltip,
+      icon: const Icon(Icons.arrow_back),
+      onPressed: () => _handleBack(context),
     );
   }
 }

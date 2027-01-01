@@ -51,12 +51,19 @@ class DriverScreenShell extends StatelessWidget {
         : child;
 
     return Scaffold(
+      backgroundColor: AppColors.warmBg,
       appBar: AppBar(
+        backgroundColor: AppColors.warmSurface,
+        surfaceTintColor: Colors.transparent,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.warmBorder),
+        ),
         automaticallyImplyLeading: showBackButton,
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: actions,
       ),
-      body: SafeArea(top: false, child: body),
+      body: StitchCanvasBackground(child: SafeArea(top: false, child: body)),
       bottomNavigationBar: currentRoute == null
           ? bottomBar
           : DriverBottomNav(

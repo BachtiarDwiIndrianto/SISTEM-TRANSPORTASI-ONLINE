@@ -8,14 +8,32 @@ import {
   requireRole,
 } from '../../middlewares/authorize.js';
 import { createCr001BlockedHandler } from '../../middlewares/gatedFeature.js';
+import { createRateLimiter } from '../../middlewares/rateLimiter.js';
 import { validateRequest } from '../../middlewares/validate.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { listFoodMerchantMenu, listFoodMerchants } from '../../services/cr001CatalogService.js';
+import {
+  createCheckoutEstimate,
+  createDeliveryOrder,
+  createFoodOrder,
+  getDeliveryOrderDetails,
+  getFoodOrderDetails,
+  saveDeliveryHandoverPhoto,
+  openDeliveryHandoverPhoto,
+} from '../../services/checkoutService.js';
+import { validateCheckoutEstimate, validateCheckoutOrder } from './checkoutValidation.js';
+import { listCustomerPromos, validatePromoEstimate } from '../../services/promoService.js';
 import {
   validatePaginationAndSort,
+  isPlainObject,
   validatePositiveIntParam,
 } from '../../utils/validators.js';
 
-export function createCr001Router({ authenticate }) {
+export function createCr001Router({ authenticate, db, storage }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
+  const checkoutLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
   const guardCustomer = [
     authenticate,
     requireClientType(CLIENT_TYPES.CUSTOMER_APP),
@@ -27,15 +45,60 @@ export function createCr001Router({ authenticate }) {
     requireRole(ROLES.ADMIN),
   ];
 
-  // EP-CAT-001 & EP-CAT-002: Food catalog (gated CR001-TBD-01, CR001-TBD-10).
+  router.post(
+    '/pricing/checkout-estimates',
+    ...guardCustomer,
+    checkoutLimiter,
+    ...(live
+      ? [validateRequest({ body: validateCheckoutEstimate }), handle(createCheckoutEstimate)]
+      : [createCr001BlockedHandler({ gateIds: ['TD-07', 'TD-11', 'TD-16'], featureName: 'estimasi checkout Makanan/Kirim' })])
+  );
+
+  // Catalog browsing is safe once Admin has activated a merchant and priced menu items.
   router.get(
     '/catalog/food/merchants',
     ...guardCustomer,
     validateRequest({ query: validatePaginationAndSort() }),
-    createCr001BlockedHandler({
+    live ? handle(listFoodMerchants) : createCr001BlockedHandler({
       gateIds: ['CR001-TBD-01', 'CR001-TBD-10'],
       featureName: 'katalog merchant Makanan',
     })
+  );
+
+  router.post(
+    '/orders/:orderId/shipment-proof',
+    authenticate,
+    requireClientType(CLIENT_TYPES.DRIVER_APP),
+    requireRole(ROLES.DRIVER),
+    validateRequest({ params: validatePositiveIntParam('orderId'), body: (body) => {
+      if (!isPlainObject(body) || typeof body.fileBase64 !== 'string' || body.fileBase64.length > 7_000_000 || !['image/jpeg', 'image/png'].includes(body.mimeType)) {
+        return { valid: false, errors: [{ field: 'photo', message: 'Kirim foto JPG atau PNG maksimal 5 MB.' }] };
+      }
+      return { valid: true, value: body };
+    } }),
+    live ? async (req, res, next) => {
+      try {
+        const result = await saveDeliveryHandoverPhoto({ db, req, storage });
+        res.status(200).json({ ...result, meta: { requestId: req.requestId } });
+      } catch (error) { next(error); }
+    } : createCr001BlockedHandler({ gateIds: ['CR001-TBD-04', 'CR001-TBD-10'], featureName: 'foto bukti serah-terima Kirim' })
+  );
+
+  router.get(
+    '/orders/:orderId/shipment-proof',
+    authenticate,
+    requireRole(ROLES.CUSTOMER, ROLES.DRIVER, ROLES.ADMIN),
+    (req, res, next) => req.auth.role === ROLES.ADMIN
+      ? requirePermission('admin.orders.read')(req, res, next)
+      : next(),
+    validateRequest({ params: validatePositiveIntParam('orderId') }),
+    live ? async (req, res, next) => {
+      try {
+        const file = await openDeliveryHandoverPhoto({ db, req, storage });
+        res.set({ 'Content-Type': file.mimeType, 'Content-Length': String(file.size), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' });
+        file.stream.on('error', next).pipe(res);
+      } catch (error) { next(error); }
+    } : createCr001BlockedHandler({ gateIds: ['CR001-TBD-04', 'CR001-TBD-10'], featureName: 'foto bukti serah-terima Kirim' })
   );
 
   router.get(
@@ -45,7 +108,7 @@ export function createCr001Router({ authenticate }) {
       params: validatePositiveIntParam('merchantId'),
       query: validatePaginationAndSort(),
     }),
-    createCr001BlockedHandler({
+    live ? handle(listFoodMerchantMenu) : createCr001BlockedHandler({
       gateIds: ['CR001-TBD-01', 'CR001-TBD-02', 'CR001-TBD-10'],
       featureName: 'menu merchant Makanan',
     })
@@ -56,10 +119,10 @@ export function createCr001Router({ authenticate }) {
     '/orders/food',
     ...guardCustomer,
     requireIdempotencyKey(),
-    createCr001BlockedHandler({
-      gateIds: ['CR001-TBD-01', 'CR001-TBD-02', 'CR001-TBD-08', 'CR001-TBD-10'],
-      featureName: 'pemesanan Makanan',
-    })
+    checkoutLimiter,
+    ...(live
+      ? [validateRequest({ body: validateCheckoutOrder }), handle(createFoodOrder)]
+      : [createCr001BlockedHandler({ gateIds: ['CR001-TBD-01', 'CR001-TBD-02', 'CR001-TBD-08', 'CR001-TBD-10'], featureName: 'pemesanan Makanan' })])
   );
 
   router.get(
@@ -74,10 +137,9 @@ export function createCr001Router({ authenticate }) {
       next();
     },
     validateRequest({ params: validatePositiveIntParam('orderId') }),
-    createCr001BlockedHandler({
-      gateIds: ['CR001-TBD-10', 'CR001-TBD-11'],
-      featureName: 'detail pesanan Makanan',
-    })
+    live
+      ? handle(getFoodOrderDetails)
+      : createCr001BlockedHandler({ gateIds: ['CR001-TBD-10', 'CR001-TBD-11'], featureName: 'detail pesanan Makanan' })
   );
 
   // EP-DEL-001 & EP-DEL-002: Delivery orders (gated CR001-TBD-02/03/04/08/10/11).
@@ -85,10 +147,10 @@ export function createCr001Router({ authenticate }) {
     '/orders/deliveries',
     ...guardCustomer,
     requireIdempotencyKey(),
-    createCr001BlockedHandler({
-      gateIds: ['CR001-TBD-02', 'CR001-TBD-03', 'CR001-TBD-04', 'CR001-TBD-08', 'CR001-TBD-10'],
-      featureName: 'pemesanan Kirim',
-    })
+    checkoutLimiter,
+    ...(live
+      ? [validateRequest({ body: validateCheckoutOrder }), handle(createDeliveryOrder)]
+      : [createCr001BlockedHandler({ gateIds: ['CR001-TBD-02', 'CR001-TBD-03', 'CR001-TBD-04', 'CR001-TBD-08', 'CR001-TBD-10'], featureName: 'pemesanan Kirim' })])
   );
 
   router.get(
@@ -103,30 +165,31 @@ export function createCr001Router({ authenticate }) {
       next();
     },
     validateRequest({ params: validatePositiveIntParam('orderId') }),
-    createCr001BlockedHandler({
-      gateIds: ['CR001-TBD-03', 'CR001-TBD-10', 'CR001-TBD-11'],
-      featureName: 'detail pengiriman Kirim',
-    })
+    live
+      ? handle(getDeliveryOrderDetails)
+      : createCr001BlockedHandler({ gateIds: ['CR001-TBD-03', 'CR001-TBD-10', 'CR001-TBD-11'], featureName: 'detail pengiriman Kirim' })
   );
 
-  // EP-PRO-001 & EP-PRO-002: Customer Promos (gated CR001-TBD-07/08/10).
+  // Promo browsing is available independently; validation requires a signed server estimate.
   router.get(
     '/promos',
     ...guardCustomer,
     validateRequest({ query: validatePaginationAndSort({ allowServiceCode: true }) }),
-    createCr001BlockedHandler({
-      gateIds: ['CR001-TBD-07', 'CR001-TBD-10'],
-      featureName: 'daftar Promo',
-    })
+    live ? handle(listCustomerPromos) : createCr001BlockedHandler({ gateIds: ['CR001-TBD-07', 'CR001-TBD-10'], featureName: 'daftar Promo' })
   );
 
   router.post(
     '/promos/validate',
     ...guardCustomer,
-    createCr001BlockedHandler({
-      gateIds: ['CR001-TBD-07', 'CR001-TBD-08'],
-      featureName: 'validasi Promo',
-    })
+    checkoutLimiter,
+    validateRequest({ body: (body) => {
+      if (!isPlainObject(body)) return { valid: false, errors: [{ field: 'body', message: 'Payload validasi Promo tidak valid.' }] };
+      const errors = [];
+      if (typeof body.promoCode !== 'string' || !/^[A-Za-z0-9_-]{3,40}$/.test(body.promoCode.trim())) errors.push({ field: 'promoCode', message: 'Kode Promo tidak valid.' });
+      if (typeof body.estimateRef !== 'string' || body.estimateRef.length < 20 || body.estimateRef.length > 16_384) errors.push({ field: 'estimateRef', message: 'estimateRef tidak valid.' });
+      return errors.length ? { valid: false, errors } : { valid: true, value: body };
+    } }),
+    live ? handle(validatePromoEstimate) : createCr001BlockedHandler({ gateIds: ['CR001-TBD-07', 'CR001-TBD-08'], featureName: 'validasi Promo' })
   );
 
   // EP-ADM-PRO-001..003: Admin Promos (default-deny TD-29 + CR001-TBD-07/10).

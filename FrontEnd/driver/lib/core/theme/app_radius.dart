@@ -4,10 +4,10 @@ class AppRadius {
   const AppRadius._();
 
   static const double sm = 8;
-  static const double input = 12;
+  static const double input = 14;
   static const double md = 14;
-  static const double lg = 16;
-  static const double xl = 20;
+  static const double lg = 18;
+  static const double xl = 22;
   static const double sheet = 24;
   static const double pill = 9999;
 

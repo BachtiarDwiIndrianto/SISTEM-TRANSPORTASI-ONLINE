@@ -1,0 +1,444 @@
+// use prisma-8
+// Schema ini mencerminkan semua tabel di src/db/schema.sql (PostgreSQL).
+
+model User {
+  id                  Int          @id @default(autoincrement())
+  publicId            String       @unique @default(uuid()) @map("public_id")
+  name                String       @db.VarChar(120)
+  phone               String?      @unique @db.VarChar(32)
+  email               String?      @unique @db.VarChar(191)
+  gender              String?      @db.Char(1)
+  phoneVerifiedAt     DateTime?    @map("phone_verified_at")
+  emailVerifiedAt     DateTime?    @map("email_verified_at")
+  passwordHash        String       @map("password_hash") @db.VarChar(255)
+  role                String       @db.VarChar(16)
+  accountStatus       String       @default("PENDING_OTP") @map("account_status") @db.VarChar(24)
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           temporal.UpdatedAt @map("updated_at")
+
+  sessions            UserSession[]
+  driver              Driver?
+  notifications       Notification[]
+  savedAddresses      SavedAddress[]
+  sosEvents           SosEvent[]
+  auditLogs           AuditLog[]
+  complaints          Complaint[]
+  promoRedemptions    PromoRedemption[]
+  orderMessages       OrderMessage[]
+
+  @@map("users")
+}
+
+model OtpChallenge {
+  id           String    @id @default(uuid()) @db.Uuid
+  identifier   String    @db.VarChar(191)
+  channel      String    @db.VarChar(16)
+  purpose      String    @db.VarChar(32)
+  codeHash     String    @map("code_hash") @db.VarChar(255)
+  expiresAt    DateTime  @map("expires_at")
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(5) @map("max_attempts")
+  consumedAt   DateTime? @map("consumed_at")
+  supersededAt DateTime? @map("superseded_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([identifier, purpose], name: "idx_otp_identifier")
+  @@map("otp_challenges")
+}
+
+model UserSession {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              Int       @map("user_id")
+  clientType          String    @map("client_type") @db.VarChar(24)
+  refreshTokenHash    String    @map("refresh_token_hash") @db.VarChar(255)
+  refreshTokenLookup  String    @map("refresh_token_lookup") @db.Char(64)
+  expiresAt           DateTime  @map("expires_at")
+  revokedAt           DateTime? @map("revoked_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([userId], name: "idx_sessions_user")
+  @@map("user_sessions")
+}
+
+model Service {
+  id                       Int      @id @default(autoincrement())
+  code                     String   @unique @db.VarChar(16)
+  name                     String   @db.VarChar(64)
+  isAvailableForNewOrders  Boolean  @default(false) @map("is_available_for_new_orders")
+  createdAt                DateTime @default(now()) @map("created_at")
+
+  @@map("services")
+}
+
+model Promo {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique @db.VarChar(40)
+  title      String    @db.VarChar(160)
+  terms      String
+  startsAt   DateTime? @map("starts_at")
+  endsAt     DateTime? @map("ends_at")
+  isActive   Boolean   @default(false) @map("is_active")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  redemptions  PromoRedemption[]
+
+  @@map("promos")
+}
+
+model Order {
+  id              Int       @id @default(autoincrement())
+  publicId        String    @unique @map("public_id") @db.VarChar(40)
+  customerId      Int       @map("customer_id")
+  driverId        Int?      @map("driver_id")
+  serviceCode     String    @map("service_code") @db.VarChar(16)
+  pickupLat       Decimal?  @map("pickup_lat") @db.Decimal(10, 7)
+  pickupLng       Decimal?  @map("pickup_lng") @db.Decimal(10, 7)
+  dropoffLat      Decimal?  @map("dropoff_lat") @db.Decimal(10, 7)
+  dropoffLng      Decimal?  @map("dropoff_lng") @db.Decimal(10, 7)
+  status          String    @default("CREATED") @db.VarChar(32)
+  version         Int       @default(1)
+  paymentStatus   String    @default("PENDING") @map("payment_status") @db.VarChar(32)
+  fareSnapshot    Json?     @map("fare_snapshot")
+  note            String?
+  idempotencyKey  String    @unique @map("idempotency_key") @db.VarChar(191)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
+
+  statusHistory    OrderStatusHistory[]
+  payment          Payment?
+  paymentAttempts  PaymentAttempt[]
+  offers           OrderOffer[]
+  messages         OrderMessage[]
+  foodItems        FoodOrderItem[]
+  shipmentDetail   ShipmentDetail?
+  promoRedemption  PromoRedemption?
+  driverEarning    DriverEarning?
+  sosEvents        SosEvent[]
+  complaints       Complaint[]
+
+  @@index([customerId, createdAt], name: "idx_orders_customer")
+  @@index([status], name: "idx_orders_status")
+  @@map("orders")
+}
+
+model OrderStatusHistory {
+  id          Int       @id @default(autoincrement())
+  orderId     Int       @map("order_id")
+  fromStatus  String?   @map("from_status") @db.VarChar(32)
+  toStatus    String    @map("to_status") @db.VarChar(32)
+  actorRole   String?   @map("actor_role") @db.VarChar(16)
+  note        String?   @db.VarChar(255)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  order  Order  @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt], name: "idx_order_history_order")
+  @@map("order_status_history")
+}
+
+model Payment {
+  id           Int       @id @default(autoincrement())
+  orderId      Int       @unique @map("order_id")
+  method       String    @db.VarChar(24)
+  paymentType  String?   @map("payment_type") @db.VarChar(32)
+  status       String    @default("PENDING") @db.VarChar(24)
+  amount       Decimal?  @db.Decimal(12, 2)
+  confirmedAt  DateTime? @map("confirmed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  providerOrderId String? @map("provider_order_id") @db.VarChar(80)
+  paymentUrl   String?   @map("payment_url") @db.Text
+
+  order  Order  @relation(fields: [orderId], references: [id])
+
+  @@map("payments")
+}
+
+model PaymentAttempt {
+  id              Int       @id @default(autoincrement())
+  orderId         Int       @map("order_id")
+  attemptNumber   Int       @map("attempt_number")
+  providerOrderId String    @unique @map("provider_order_id") @db.VarChar(100)
+  status          String    @default("CREATING") @db.VarChar(24)
+  paymentType     String?   @map("payment_type") @db.VarChar(32)
+  paymentUrl      String?   @map("payment_url") @db.Text
+  expiresAt       DateTime  @map("expires_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  confirmedAt     DateTime? @map("confirmed_at")
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@unique([orderId, attemptNumber], name: "uq_payment_attempt_order_number")
+  @@index([orderId, attemptNumber(sort: Desc)], name: "idx_payment_attempts_order_created")
+  @@map("payment_attempts")
+}
+
+model Driver {
+  id                   Int      @id @default(autoincrement())
+  userId               Int      @unique @map("user_id")
+  verificationStatus   String   @default("PENDING") @map("verification_status") @db.VarChar(24)
+  availabilityStatus   String   @default("OFFLINE") @map("availability_status") @db.VarChar(16)
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  user       User             @relation(fields: [userId], references: [id])
+  vehicles   Vehicle[]
+  documents  DriverDocument[]
+  locations  DriverLocation[]
+  earnings   DriverEarning[]
+  offers     OrderOffer[]
+
+  @@map("drivers")
+}
+
+model Vehicle {
+  id           Int      @id @default(autoincrement())
+  driverId     Int      @map("driver_id")
+  vehicleType  String   @map("vehicle_type") @db.VarChar(32)
+  brandModel   String?  @map("brand_model") @db.VarChar(120)
+  plateNumber  String   @map("plate_number") @db.VarChar(32)
+  stnkNumber   String?  @map("stnk_number") @db.VarChar(64)
+  isPrimary    Boolean  @default(false) @map("is_primary")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  driver  Driver  @relation(fields: [driverId], references: [id])
+
+  @@index([driverId], name: "idx_vehicles_driver")
+  @@map("vehicles")
+}
+
+model DriverDocument {
+  id            Int      @id @default(autoincrement())
+  driverId      Int      @map("driver_id")
+  documentType  String   @map("document_type") @db.VarChar(16)
+  status        String   @default("PENDING") @db.VarChar(24)
+  storageRef    String?  @map("storage_ref") @db.VarChar(255)
+  reviewNote    String?  @map("review_note")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  driver  Driver  @relation(fields: [driverId], references: [id])
+
+  @@unique([driverId, documentType], name: "uq_documents_driver_type")
+  @@map("driver_documents")
+}
+
+model OrderOffer {
+  id           Int       @id @default(autoincrement())
+  orderId      Int       @map("order_id")
+  driverId     Int       @map("driver_id")
+  status       String    @default("OFFERED") @db.VarChar(24)
+  offeredAt    DateTime  @default(now()) @map("offered_at")
+  respondedAt  DateTime? @map("responded_at")
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  driver  Driver  @relation(fields: [driverId], references: [id])
+
+  @@unique([orderId, driverId], name: "uq_offer_order_driver")
+  @@map("order_offers")
+}
+
+model DriverLocation {
+  id          Int      @id @default(autoincrement())
+  driverId    Int      @map("driver_id")
+  latitude    Decimal  @db.Decimal(10, 7)
+  longitude   Decimal  @db.Decimal(10, 7)
+  accuracy    Decimal? @db.Decimal(8, 2)
+  heading     Decimal? @db.Decimal(5, 2)
+  recordedAt  DateTime @default(now()) @map("recorded_at")
+
+  driver  Driver  @relation(fields: [driverId], references: [id])
+
+  @@index([driverId, recordedAt], name: "idx_locations_driver")
+  @@map("driver_locations")
+}
+
+model DriverEarning {
+  id        Int      @id @default(autoincrement())
+  driverId  Int      @map("driver_id")
+  orderId   Int      @unique @map("order_id")
+  amount    Decimal? @db.Decimal(12, 2)
+  status    String   @default("PENDING_RULE") @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  driver  Driver  @relation(fields: [driverId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id])
+
+  @@map("driver_earnings")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  type      String    @db.VarChar(48)
+  title     String    @db.VarChar(160)
+  body      String?   @db.VarChar(500)
+  payload   Json?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt], name: "idx_notifications_user")
+  @@map("notifications")
+}
+
+model SavedAddress {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  label       String   @db.VarChar(80)
+  addressLine String   @map("address_line") @db.VarChar(255)
+  latitude    Decimal? @db.Decimal(10, 7)
+  longitude   Decimal? @db.Decimal(10, 7)
+  isFavorite  Boolean  @default(false) @map("is_favorite")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([userId], name: "idx_saved_addresses_user")
+  @@map("saved_addresses")
+}
+
+model OrderMessage {
+  id          Int       @id @default(autoincrement())
+  orderId     Int       @map("order_id")
+  senderId    Int       @map("sender_id")
+  senderRole  String    @map("sender_role") @db.VarChar(16)
+  body        String    @db.VarChar(1000)
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  order   Order  @relation(fields: [orderId], references: [id])
+  sender  User   @relation(fields: [senderId], references: [id])
+
+  @@index([orderId, createdAt], name: "idx_order_messages_order")
+  @@map("order_messages")
+}
+
+model SosEvent {
+  id        Int      @id @default(autoincrement())
+  orderId   Int?     @map("order_id")
+  userId    Int      @map("user_id")
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  status    String   @default("OPEN") @db.VarChar(24)
+  resolutionNote String? @map("resolution_note")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  user   User   @relation(fields: [userId], references: [id])
+  order  Order? @relation(fields: [orderId], references: [id])
+
+  @@index([userId, createdAt], name: "idx_sos_user")
+  @@map("sos_events")
+}
+
+model SupportConfig {
+  id          Int      @id @default(autoincrement())
+  configKey   String   @unique @map("config_key") @db.VarChar(64)
+  configValue String?  @map("config_value") @db.VarChar(255)
+  updatedAt   temporal.UpdatedAt @map("updated_at")
+
+  @@map("support_configs")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int?     @map("actor_id")
+  actorRole  String?  @map("actor_role") @db.VarChar(16)
+  action     String   @db.VarChar(80)
+  targetType String?  @map("target_type") @db.VarChar(64)
+  targetId   String?  @map("target_id") @db.VarChar(64)
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor  User?  @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt], name: "idx_audit_created")
+  @@map("audit_logs")
+}
+
+model Complaint {
+  id             Int      @id @default(autoincrement())
+  orderId        Int?     @map("order_id")
+  complainantId  Int      @map("complainant_id")
+  subject        String   @db.VarChar(160)
+  body           String
+  status         String   @default("OPEN") @db.VarChar(24)
+  resolutionNote String?  @map("resolution_note")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @map("updated_at")
+
+  complainant  User   @relation(fields: [complainantId], references: [id])
+  order        Order? @relation(fields: [orderId], references: [id])
+
+  @@index([status], name: "idx_complaints_status")
+  @@map("complaints")
+}
+
+// --- CR-001 (gated) ----------------------------------------------------------
+
+model Merchant {
+  id                     Int      @id @default(autoincrement())
+  name                   String   @db.VarChar(160)
+  isActiveForNewOrders   Boolean  @default(false) @map("is_active_for_new_orders")
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  menuItems  MenuItem[]
+
+  @@map("merchants")
+}
+
+model MenuItem {
+  id          Int      @id @default(autoincrement())
+  merchantId  Int      @map("merchant_id")
+  name        String   @db.VarChar(160)
+  price       Decimal? @db.Decimal(12, 2)
+  isAvailable Boolean  @default(false) @map("is_available")
+
+  merchant    Merchant        @relation(fields: [merchantId], references: [id])
+  orderItems  FoodOrderItem[]
+
+  @@index([merchantId], name: "idx_menu_merchant")
+  @@map("menu_items")
+}
+
+model FoodOrderItem {
+  id          Int  @id @default(autoincrement())
+  orderId     Int  @map("order_id")
+  menuItemId  Int  @map("menu_item_id")
+  quantity    Int  @default(1)
+
+  order     Order     @relation(fields: [orderId], references: [id])
+  menuItem  MenuItem  @relation(fields: [menuItemId], references: [id])
+
+  @@index([orderId], name: "idx_food_items_order")
+  @@map("food_order_items")
+}
+
+model ShipmentDetail {
+  id               Int     @id @default(autoincrement())
+  orderId          Int     @unique @map("order_id")
+  recipientName    String? @map("recipient_name") @db.VarChar(120)
+  itemDescription  String? @map("item_description")
+  photoRef         String? @map("photo_ref") @db.VarChar(255)
+
+  order  Order  @relation(fields: [orderId], references: [id])
+
+  @@map("shipment_details")
+}
+
+model PromoRedemption {
+  id        Int      @id @default(autoincrement())
+  promoId   Int      @map("promo_id")
+  orderId   Int      @unique @map("order_id")
+  userId    Int      @map("user_id")
+  amount    Decimal? @db.Decimal(12, 2)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  promo  Promo  @relation(fields: [promoId], references: [id])
+  order  Order  @relation(fields: [orderId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([promoId], name: "idx_redemption_promo")
+  @@map("promo_redemptions")
+}

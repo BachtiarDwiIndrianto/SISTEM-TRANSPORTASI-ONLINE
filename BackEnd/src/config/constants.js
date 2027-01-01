@@ -67,7 +67,15 @@ export const ORDER_STATUSES = Object.freeze([
   'CREATED',
   'SEARCHING',
   'ACCEPTED',
+  'MERCHANT_ACCEPTED',
+  'PREPARING',
+  'READY_FOR_PICKUP',
+  'DRIVER_ASSIGNED',
   'DRIVER_EN_ROUTE',
+  'DRIVER_ARRIVED',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'DELIVERED',
   'IN_TRIP',
   'COMPLETED',
   'CANCELLED',
@@ -76,22 +84,46 @@ export const ORDER_STATUSES = Object.freeze([
 
 export const TRIP_EVENTS = Object.freeze([
   'START_PICKUP',
+  'DRIVER_ARRIVED',
   'START_TRIP',
   'COMPLETE_TRIP',
+  'PICKUP_PACKAGE',
+  'START_DELIVERY',
+  'COMPLETE_DELIVERY',
 ]);
 
-// DRIVER_ARRIVED remains gated by TD-13 / PRD_S:D-23.
-export const GATED_TRIP_EVENTS = Object.freeze(['DRIVER_ARRIVED']);
+export const GATED_TRIP_EVENTS = Object.freeze([]);
 
 export const PAYMENT_METHODS = Object.freeze({
   CASH: 'CASH',
+  MIDTRANS: 'MIDTRANS',
+  QRIS: 'QRIS',
+  EWALLET: 'EWALLET',
 });
+
+export const LOCAL_MOCK_PAYMENT_METHODS = Object.freeze([
+  PAYMENT_METHODS.QRIS,
+  PAYMENT_METHODS.EWALLET,
+]);
+
+export const LOCAL_MOCK_PAYMENT_RESULTS = Object.freeze([
+  'PAID',
+  'PENDING',
+  'FAILED',
+  'EXPIRED',
+  'CANCELLED',
+  'REFUNDED',
+]);
 
 export const PAYMENT_STATUSES = Object.freeze([
   'PENDING',
+  'PROCESSING',
   'UNPAID',
+  'FAILED',
   'PAID',
   'CANCELLED',
+  'EXPIRED',
+  'REFUNDED',
   'VOID',
 ]);
 
@@ -105,7 +137,7 @@ export const PHASE0_GATES = Object.freeze({
   OTP_PROVIDER: ['TD-08'],
   SESSION_STRATEGY: ['TD-09'],
   PUSH_PROVIDER: ['TD-18'],
-  DOCUMENT_STORAGE: ['TD-27'],
+  DOCUMENT_STORAGE: [],
   ROLE_MODEL: ['TD-26'],
   ADMIN_PERMISSIONS: ['TD-29'],
   MANAGER_ACCESS: ['TD-10', 'TD-23', 'TD-29'],

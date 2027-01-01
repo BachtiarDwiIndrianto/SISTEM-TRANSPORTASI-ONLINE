@@ -10,6 +10,7 @@ import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_surfaces.dart';
 import '../../../core/widgets/transport_primitives.dart';
 import '../../payment/models/payment_models.dart';
+import '../../payment/presentation/payment_method_selector.dart';
 import '../../promo/models/promo_models.dart';
 import '../../promo/presentation/promo_entry_card.dart';
 import '../models/ride_models.dart';
@@ -29,6 +30,7 @@ class RideConfirmScreen extends StatefulWidget {
 class _RideConfirmScreenState extends State<RideConfirmScreen> {
   bool _initialized = false;
   RideServiceType _selectedService = RideServiceType.ojek;
+  String _selectedPaymentMethod = 'MIDTRANS';
   PromoQuote? _promoQuote;
 
   @override
@@ -48,6 +50,7 @@ class _RideConfirmScreenState extends State<RideConfirmScreen> {
     final order = await ride.createOrder(
       promoDiscount: _promoQuote?.discount ?? 0,
       promoCode: _promoQuote?.promo.code,
+      paymentMethod: _selectedPaymentMethod,
     );
     if (!mounted || order == null) return;
     context.push('/ride/searching/${order.id}');
@@ -167,18 +170,12 @@ class _RideConfirmScreenState extends State<RideConfirmScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Tunai, dibayar setelah perjalanan selesai. '
-                  'QRIS/E-Wallet mengikuti tahap pembayaran.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.charcoalMuted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                const StatusBadge(
-                  label: 'Belum dibayar',
-                  icon: Icons.schedule,
-                  tone: StatusTone.warning,
+                PaymentMethodSelector(
+                  keyPrefix: 'ride_payment',
+                  enabled: !ride.isSubmitting,
+                  value: _selectedPaymentMethod,
+                  onChanged: (value) =>
+                      setState(() => _selectedPaymentMethod = value),
                 ),
               ],
             ),
@@ -194,10 +191,10 @@ class _RideConfirmScreenState extends State<RideConfirmScreen> {
           const SizedBox(height: AppSpacing.lg),
           const RideNoticeCard(
             icon: Icons.info_outline,
-            title: 'Batas demo',
+            title: 'Batas simulasi',
             message:
-                'Pesanan ini hanya tersimpan di memori aplikasi. Tidak ada '
-                'backend, pembayaran, atau matching Driver nyata.',
+                'Data fiktif pada server lokal. Tidak ada pembayaran nyata, '
+                'provider eksternal, atau Driver sungguhan.',
           ),
         ],
       ),

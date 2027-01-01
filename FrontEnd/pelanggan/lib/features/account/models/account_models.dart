@@ -8,6 +8,8 @@ class SavedAddress {
     required this.address,
     this.isFavorite = false,
     this.isDemo = true,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -15,6 +17,8 @@ class SavedAddress {
   final String address;
   final bool isFavorite;
   final bool isDemo;
+  final double? latitude;
+  final double? longitude;
 
   SavedAddress copyWith({String? label, String? address, bool? isFavorite}) {
     return SavedAddress(
@@ -23,6 +27,8 @@ class SavedAddress {
       address: address ?? this.address,
       isFavorite: isFavorite ?? this.isFavorite,
       isDemo: isDemo,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 }

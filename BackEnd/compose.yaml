@@ -1,0 +1,79 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in the deployment environment}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the deployment environment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS to the deployed web origins}
+      DB_ENABLED: "true"
+      ALLOW_DB_RUNTIME: "true"
+      DB_SSL: "false"
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in the deployment environment}
+      DB_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the deployment environment}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in the deployment environment}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in the deployment environment}
+      STORAGE_PROVIDER: local_private
+      LOCAL_STORAGE_DIR: /var/lib/ojek-private
+      MAP_PROVIDER: ${MAP_PROVIDER:-stub}
+      MAP_ROUTING_BASE_URL: ${MAP_ROUTING_BASE_URL:-}
+      MIDTRANS_ENVIRONMENT: ${MIDTRANS_ENVIRONMENT:-sandbox}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_NOTIFICATION_SECRET: ${MIDTRANS_NOTIFICATION_SECRET:-}
+      MIDTRANS_NOTIFICATION_URL: ${MIDTRANS_NOTIFICATION_URL:-}
+      MIDTRANS_MAX_ATTEMPTS: ${MIDTRANS_MAX_ATTEMPTS:-3}
+      OTP_PROVIDER: ${OTP_PROVIDER:-stub}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      TWILIO_MESSAGING_SERVICE_SID: ${TWILIO_MESSAGING_SERVICE_SID:-}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-stub}
+      PUSH_TOKEN_ENCRYPTION_KEY: ${PUSH_TOKEN_ENCRYPTION_KEY:-}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
+      ALLOW_CR001_PILOT_ACTIVATION: ${ALLOW_CR001_PILOT_ACTIVATION:-false}
+      ALLOW_FOOD_DELIVERY_CHECKOUT: ${ALLOW_FOOD_DELIVERY_CHECKOUT:-false}
+      ALLOW_RIDE_CHECKOUT: ${ALLOW_RIDE_CHECKOUT:-false}
+      ALLOW_LOCAL_PAYMENT_MOCK: "false"
+      ALLOW_LOCAL_RBAC: "false"
+    ports:
+      - "127.0.0.1:${BACKEND_HTTP_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - private-storage:/var/lib/ojek-private
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  postgres-data:
+  private-storage:

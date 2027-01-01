@@ -1,4 +1,5 @@
 import { AppError } from '../../middlewares/errorHandler.js';
+import { getRouteDistanceMeters } from '../../services/osrmRouteService.js';
 
 export function createMapProviderStub({ providerName = 'stub' } = {}) {
   const descriptor = Object.freeze({
@@ -23,5 +24,30 @@ export function createMapProviderStub({ providerName = 'stub' } = {}) {
     getDescriptor: () => descriptor,
     estimateRoute: async () => assertNotActive(),
     geocodeAddress: async () => assertNotActive(),
+  });
+}
+
+export function createOsrmMapProvider({ config }) {
+  const descriptor = Object.freeze({
+    name: 'maps',
+    provider: 'osrm',
+    active: true,
+    isStub: false,
+    capabilities: ['route'],
+    gate: 'TD-07',
+    statusLabel: 'OSRM aktif untuk perhitungan rute',
+  });
+
+  return Object.freeze({
+    getDescriptor: () => descriptor,
+    estimateRoute: ({ pickup, dropoff }) =>
+      getRouteDistanceMeters({ config, pickup, dropoff }),
+    geocodeAddress: async () => {
+      throw new AppError(
+        501,
+        'GEOCODING_NOT_AVAILABLE',
+        'Pencarian alamat tersedia melalui layanan tempat, bukan OSRM.',
+      );
+    },
   });
 }

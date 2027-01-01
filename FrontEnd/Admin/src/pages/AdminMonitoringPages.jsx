@@ -1,401 +1,472 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api/client';
 import { DataTable } from '../components/DataTable';
-import { FilterToolbar } from '../components/FilterToolbar';
-import { ModalDialog } from '../components/ModalDialog';
-import { EmptyState, NoResultsState } from '../components/StateViews';
 import { StatusBadge } from '../components/StatusBadge';
-import {
-  ADMIN_DEMO_CASH_PAYMENTS,
-  ADMIN_DEMO_CUSTOMERS,
-  ADMIN_DEMO_DRIVERS,
-  ADMIN_DEMO_ORDERS,
-} from '../demo/adminDemoFixtures';
 
-function ScreenHeader({ screen, description, actions }) {
-  return (
-    <header className="page-header">
-      <div>
-        <div className="demo-screen-label">
-          <StatusBadge label="Fixture sintetis lokal" tone="warning" prefix="[DEMO]" />
-          <span>{screen.matrixAlias} · {screen.stitchId || 'ID Stitch tidak dicantumkan'} · {screen.row}/17</span>
-        </div>
-        <h1 className="page-title" tabIndex={-1}>{screen.path === '/dashboard' ? 'Dashboard Operasional Admin' : screen.title.replace(/^ADM-\d+ · /, '')}</h1>
-        <p className="page-subtitle">{description}</p>
-      </div>
-      {actions ? <div className="page-actions">{actions}</div> : null}
-    </header>
-  );
+const STATUS_META = {
+  CREATED: { label: 'Dibuat (CREATED)', tone: 'neutral', dotClass: 'is-primary' },
+  SEARCHING: { label: 'Mencari Driver (SEARCHING)', tone: 'info', dotClass: 'is-info' },
+  ACCEPTED: { label: 'Diterima (ACCEPTED)', tone: 'info', dotClass: 'is-info' },
+  MERCHANT_ACCEPTED: { label: 'Merchant menerima', tone: 'info', dotClass: 'is-info' },
+  PREPARING: { label: 'Disiapkan Merchant', tone: 'info', dotClass: 'is-info' },
+  READY_FOR_PICKUP: { label: 'Siap dijemput', tone: 'info', dotClass: 'is-info' },
+  DRIVER_ASSIGNED: { label: 'Driver ditugaskan', tone: 'info', dotClass: 'is-info' },
+  DRIVER_EN_ROUTE: { label: 'Menuju Jemput (DRIVER_EN_ROUTE)', tone: 'info', dotClass: 'is-info' },
+  DRIVER_ARRIVED: { label: 'Driver Tiba (DRIVER_ARRIVED)', tone: 'info', dotClass: 'is-info' },
+  PICKED_UP: { label: 'Sudah dijemput', tone: 'info', dotClass: 'is-info' },
+  IN_TRANSIT: { label: 'Sedang diantar', tone: 'info', dotClass: 'is-info' },
+  DELIVERED: { label: 'Terkirim (DELIVERED)', tone: 'success', dotClass: 'is-success' },
+  IN_TRIP: { label: 'Dalam Perjalanan (IN_TRIP)', tone: 'info', dotClass: 'is-info' },
+  COMPLETED: { label: 'Selesai (COMPLETED)', tone: 'success', dotClass: 'is-success' },
+  CANCELLED: { label: 'Dibatalkan (CANCELLED)', tone: 'warning', dotClass: 'is-warning' },
+  NO_DRIVER: { label: 'Tanpa Driver (NO_DRIVER)', tone: 'error', dotClass: 'is-error' },
+  FAILED: { label: 'Gagal (FAILED)', tone: 'error', dotClass: 'is-error' },
+};
+
+function formatDateTime(value) {
+  if (!value) return 'Tidak tersedia';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
 }
 
-function DemoInfoButton({ title, children }) {
-  const [open, setOpen] = useState(false);
+function AdminPage({ screen, title, description, actions, children }) {
   return (
     <>
-      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
-        Batas data DEMO
-      </button>
-      <ModalDialog isOpen={open} title={title} onClose={() => setOpen(false)}>
-        <p className="page-subtitle">{children}</p>
-      </ModalDialog>
+      <header className="page-header">
+        <div>
+          <div className="screen-label">
+            <StatusBadge label="Data backend" tone="info" prefix="[API]" />
+            <span>{screen.matrixAlias} · {screen.stitchId || 'Admin'} · {screen.row}/17</span>
+          </div>
+          <h1 className="page-title" tabIndex={-1}>{title}</h1>
+          <p className="page-subtitle">{description}</p>
+        </div>
+        {actions ? <div className="page-actions">{actions}</div> : null}
+      </header>
+      {children}
     </>
   );
 }
 
-function MonitoringFilters({ config, search, onSearch, filters, onFilter, onReset }) {
+function EndpointNotAvailable({ title, endpoint }) {
   return (
-    <section className="monitoring-filter-layout" aria-label={`Filter DEMO · ${config.title}`}>
-      <FilterToolbar
-        searchId={`search-${config.id}`}
-        searchLabel={`Cari ${config.searchLabel} · DEMO`}
-        searchValue={search}
-        onSearchChange={onSearch}
-        onReset={onReset}
-        placeholder={`Cari ${config.searchLabel.toLowerCase()} demonstrasi...`}
-      />
-      {config.filterFields?.length ? (
-        <div className="card monitoring-select-filters">
-          {config.filterFields.map((field) => (
-            <label className="field-group" htmlFor={`${config.id}-${field.key}`} key={field.key}>
-              <span className="field-label">{field.label} · DEMO</span>
-              <select
-                className="field-select"
-                id={`${config.id}-${field.key}`}
-                value={filters[field.key] || 'Semua'}
-                onChange={(event) => onFilter(field.key, event.target.value)}
-              >
-                <option>Semua</option>
-                {[...new Set(config.rows.map((row) => row[field.key]))].map((value) => (
-                  <option key={value} value={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </div>
-      ) : null}
+    <section className="state-card state-gated" role="status">
+      <StatusBadge label="Endpoint belum tersedia" tone="warning" prefix="[Backend]" />
+      <h2>{title}</h2>
+      <p>Backend belum menyediakan endpoint baca khusus untuk halaman ini.</p>
+      <p><code>{endpoint}</code></p>
     </section>
   );
 }
 
-function AdminMonitoringListPage({ screen, config }) {
-  const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({});
-  const normalizedSearch = search.trim().toLocaleLowerCase('id');
-  const rows = useMemo(() => config.rows.filter((row) => {
-    const matchesSearch = !normalizedSearch || config.searchFields
-      .map((key) => row[key])
-      .join(' ')
-      .toLocaleLowerCase('id')
-      .includes(normalizedSearch);
-    const matchesFilters = config.filterFields?.every((field) =>
-      !filters[field.key] || filters[field.key] === 'Semua' || row[field.key] === filters[field.key]
-    ) ?? true;
-    return matchesSearch && matchesFilters;
-  }), [config, filters, normalizedSearch]);
-
-  function resetFilters() {
-    setSearch('');
-    setFilters({});
-  }
-
-  return (
-    <>
-      <ScreenHeader
-        screen={screen}
-        description={`${config.description} Semua isi tabel adalah fixture sintetis DEMO, bukan catatan operasional.`}
-        actions={<DemoInfoButton title={`Cakupan DEMO · ${config.title}`}>{config.boundary}</DemoInfoButton>}
-      />
-      <MonitoringFilters
-        config={config}
-        search={search}
-        onSearch={setSearch}
-        filters={filters}
-        onFilter={(key, value) => setFilters((current) => ({ ...current, [key]: value }))}
-        onReset={resetFilters}
-      />
-      <section className="inventory-section" aria-label={`Tabel ${config.title} DEMO`}>
-        <div className="inventory-heading">
-          <div>
-            <h2>{config.tableTitle}</h2>
-            <p className="page-subtitle">DEMO · Hasil berasal dari fixture lokal dan tidak dapat diubah.</p>
-          </div>
-          <StatusBadge label={`${rows.length} baris fixture`} tone="info" prefix="[DEMO]" />
-        </div>
-        {config.rows.length === 0 ? (
-          <EmptyState title="DEMO · Fixture belum tersedia" description="Daftar fixture lokal untuk screen ini kosong." />
-        ) : rows.length === 0 ? (
-          <NoResultsState query={search || Object.values(filters).filter(Boolean).join(', ')} onReset={resetFilters} />
-        ) : (
-          <DataTable
-            caption={`DEMO · ${config.tableTitle}`}
-            columns={config.columns}
-            rows={rows}
-            emptyMessage="DEMO · Tidak ada baris fixture."
-          />
-        )}
-      </section>
-    </>
-  );
-}
-
-function DetailField({ label, children }) {
-  return <div><dt>{label}</dt><dd>{children}</dd></div>;
-}
-
-function DemoDetails({ screen, title, fields, children, backTo, backLabel, description }) {
-  return (
-    <>
-      <ScreenHeader
-        screen={screen}
-        description={description}
-        actions={<Link className="btn btn-ghost" to={backTo}>{backLabel}</Link>}
-      />
-      <section className="monitoring-detail-grid">
-        <article className="card monitoring-detail-card" aria-labelledby="monitoring-detail-heading">
-          <div className="inventory-heading">
-            <h2 id="monitoring-detail-heading">{title}</h2>
-            <StatusBadge label="Informasi contoh" tone="warning" prefix="[DEMO]" />
-          </div>
-          <dl className="profile-details">{fields.map((field) => <DetailField key={field.label} label={field.label}>{field.value}</DetailField>)}</dl>
-        </article>
-        {children}
-      </section>
-      <p className="demo-footnote">DEMO · Detail ini memakai fixture lokal saja. Tidak ada aksi operasional atau data sensitif.</p>
-    </>
-  );
-}
-
-function MissingDemoRecord({ screen, parameter, backTo, backLabel }) {
-  return (
-    <>
-      <ScreenHeader screen={screen} description={`DEMO · Parameter route ${parameter} tidak memiliki fixture yang cocok.`} />
-      <EmptyState
-        title="Fixture detail tidak ditemukan"
-        description="Route tetap tersedia, tetapi parameter ini tidak mewakili record nyata dan tidak ada data detail yang ditampilkan."
-      />
-      <Link className="btn btn-ghost monitoring-back-link" to={backTo}>{backLabel}</Link>
-    </>
-  );
-}
-
-const CUSTOMER_CONFIG = {
-  id: 'customers',
-  title: 'Daftar Pelanggan',
-  tableTitle: 'Pelanggan DEMO',
-  searchLabel: 'nama atau ID pelanggan',
-  description: 'Daftar pelanggan sintetis untuk pemeriksaan layout dan filter.',
-  boundary: 'Nama dan status merupakan contoh sintetis. Tidak ada email, nomor telepon, alamat, atau data pribadi.',
-  rows: ADMIN_DEMO_CUSTOMERS,
-  searchFields: ['id', 'name', 'status'],
-  filterFields: [{ key: 'status', label: 'Status contoh' }],
-  columns: [
-    { key: 'id', label: 'ID DEMO' },
-    { key: 'name', label: 'Nama tampilan', render: (row) => <Link className="inventory-link" to={`/customers/${row.id}`}>{row.name}</Link> },
-    { key: 'status', label: 'Status contoh', render: (row) => <StatusBadge label={row.status} tone="info" prefix="[DEMO]" /> },
-    { key: 'scope', label: 'Jenis data', render: (row) => `DEMO · ${row.scope}` },
-  ],
-};
-
-const DRIVER_CONFIG = {
-  id: 'drivers',
-  title: 'Antrean Verifikasi & Driver',
-  tableTitle: 'Antrean driver DEMO',
-  searchLabel: 'nama atau ID driver',
-  description: 'Antrean sintetis untuk menunjukkan daftar dan status contoh.',
-  boundary: 'Nama dan antrean bukan data driver nyata. Berkas tidak tersedia; tidak ada unggah, pemeriksaan, keputusan, atau perubahan status.',
-  rows: ADMIN_DEMO_DRIVERS,
-  searchFields: ['id', 'name', 'queue'],
-  filterFields: [{ key: 'queue', label: 'Status antrean' }],
-  columns: [
-    { key: 'id', label: 'ID DEMO' },
-    { key: 'name', label: 'Nama tampilan', render: (row) => <Link className="inventory-link" to={`/drivers/${row.id}`}>{row.name}</Link> },
-    { key: 'queue', label: 'Antrean', render: (row) => <StatusBadge label={row.queue} tone="warning" prefix="[DEMO]" /> },
-    { key: 'documentState', label: 'Dokumen', render: () => 'DEMO · Placeholder, tanpa berkas' },
-  ],
-};
-
-const ORDER_CONFIG = {
-  id: 'orders',
-  title: 'Daftar Pemesanan & Perjalanan',
-  tableTitle: 'Pemesanan DEMO',
-  searchLabel: 'ID atau layanan pesanan',
-  description: 'Daftar pesanan sintetis dengan status contoh dan tanpa data lokasi.',
-  boundary: 'Semua ID, layanan, dan status adalah fixture DEMO. Tidak ada perubahan pesanan, GPS, peta, koordinat, atau pelacakan aktual.',
-  rows: ADMIN_DEMO_ORDERS,
-  searchFields: ['id', 'service', 'status'],
-  filterFields: [{ key: 'status', label: 'Status pesanan' }, { key: 'service', label: 'Layanan' }],
-  columns: [
-    { key: 'id', label: 'ID DEMO', render: (row) => <Link className="inventory-link" to={`/orders/${row.id}`}>{row.id}</Link> },
-    { key: 'service', label: 'Layanan contoh' },
-    { key: 'status', label: 'Status contoh', render: (row) => <StatusBadge label={row.status} tone="info" prefix="[DEMO]" /> },
-  ],
-};
-
-const PAYMENT_CONFIG = {
-  id: 'payments',
-  title: 'Daftar Pembayaran Tunai',
-  tableTitle: 'Pembayaran tunai DEMO',
-  searchLabel: 'ID pembayaran atau pesanan',
-  description: 'Daftar pembayaran tunai sintetis tanpa nilai uang atau komisi.',
-  boundary: 'ID dan status merupakan contoh. Nilai nominal tidak ditetapkan. Tidak ada pelunasan, perubahan status, komisi, atau penyelesaian transaksi.',
-  rows: ADMIN_DEMO_CASH_PAYMENTS,
-  searchFields: ['id', 'orderId', 'status'],
-  filterFields: [{ key: 'status', label: 'Status contoh' }],
-  columns: [
-    { key: 'id', label: 'ID DEMO' },
-    { key: 'orderId', label: 'ID pesanan DEMO', render: (row) => <Link className="inventory-link" to={`/orders/${row.orderId}`}>{row.orderId}</Link> },
-    { key: 'status', label: 'Status tunai', render: (row) => <StatusBadge label={row.status} tone="warning" prefix="[DEMO]" /> },
-    { key: 'amount', label: 'Nominal', render: () => 'DEMO · Tidak ditetapkan' },
-  ],
-};
-
 export function AdminDashboardPage({ screen }) {
-  const summaries = [
-    { label: 'Pelanggan sintetis', count: ADMIN_DEMO_CUSTOMERS.length, to: '/customers' },
-    { label: 'Antrean driver sintetis', count: ADMIN_DEMO_DRIVERS.length, to: '/drivers' },
-    { label: 'Pesanan sintetis', count: ADMIN_DEMO_ORDERS.length, to: '/orders' },
-    { label: 'Pembayaran tunai sintetis', count: ADMIN_DEMO_CASH_PAYMENTS.length, to: '/payments' },
-  ];
+  const today = new Date().toISOString().slice(0, 10);
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const [appliedRange, setAppliedRange] = useState([today, today]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [dashboard, setDashboard] = useState(null);
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const start = new Date(`${appliedRange[0]}T00:00:00.000Z`);
+      const end = new Date(`${appliedRange[1]}T00:00:00.000Z`);
+      end.setUTCDate(end.getUTCDate() + 1);
+      const params = new URLSearchParams({ from: start.toISOString(), to: end.toISOString() });
+      const response = await api.get(`/admin/dashboard?${params.toString()}`);
+      setDashboard(response?.data ?? null);
+    } catch (err) {
+      setError(err?.message || 'Gagal memuat ringkasan dashboard admin.');
+    } finally {
+      setLoading(false);
+    }
+  }, [appliedRange]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadDashboard();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadDashboard]);
+
+  const byStatus = dashboard?.byStatus ?? [];
+  const byService = dashboard?.byService ?? [];
+
   return (
-    <>
-      <ScreenHeader
-        screen={screen}
-        description="Ringkasan jumlah baris fixture lokal. Angka hanya menghitung contoh sintetis, bukan KPI atau performa operasional."
-        actions={<DemoInfoButton title="Cakupan dashboard DEMO">Semua angka dihitung dari fixture lokal yang terlihat pada halaman terkait. Angka tidak menggambarkan volume bisnis, performa, atau aktivitas aktual.</DemoInfoButton>}
-      />
-      <section className="stat-grid" aria-label="Jumlah fixture sintetis DEMO">
-        {summaries.map((summary) => (
-          <Link className="monitoring-summary-link" key={summary.to} to={summary.to}>
-            <article className="card monitoring-summary-card">
-              <p>{summary.label} · DEMO</p>
-              <strong>{summary.count} <span>baris fixture</span></strong>
-              <span className="inventory-link">Buka daftar DEMO</span>
+    <AdminPage
+      screen={screen}
+      title="Dashboard Operasional Admin"
+      description="Pemantauan metrik harian, antrean verifikasi mitra, dan status pesanan aktif."
+      actions={(
+        <button type="button" className="btn btn-secondary btn-pill" onClick={loadDashboard} disabled={loading}>
+          {loading ? 'Memuat...' : 'Muat Ulang'}
+        </button>
+      )}
+    >
+      {loading && !dashboard ? (
+        <section className="state-card" role="status">
+          <StatusBadge label="Memuat data" tone="info" />
+          <h2>Memuat ringkasan operasional</h2>
+          <p>Mengambil angka pesanan dan status terbaru dari backend.</p>
+        </section>
+      ) : null}
+
+      {error ? (
+        <section className="state-card state-error" role="alert">
+          <StatusBadge label="Gagal memuat" tone="error" />
+          <h2>Ringkasan dashboard tidak dapat dimuat</h2>
+          <p>{error}</p>
+          <button type="button" className="btn btn-primary" onClick={loadDashboard}>
+            Coba Lagi
+          </button>
+        </section>
+      ) : null}
+
+      {dashboard ? (
+        <>
+          <form className="card monitoring-select-filters" onSubmit={(event) => { event.preventDefault(); setAppliedRange([from, to]); }}>
+            <label className="field-group"><span className="field-label">Dari tanggal</span><input className="field-input" type="date" value={from} onChange={(event) => setFrom(event.target.value)} required /></label>
+            <label className="field-group"><span className="field-label">Sampai tanggal</span><input className="field-input" type="date" value={to} onChange={(event) => setTo(event.target.value)} required /></label>
+            <button type="submit" className="btn btn-primary" disabled={loading}>Terapkan</button>
+          </form>
+          <section className="stitch-kpi-grid" aria-label="Ringkasan metrik operasional">
+            <article className="stitch-kpi-card">
+              <span className="stitch-kpi-label">Total Pelanggan</span>
+              <span className="stitch-kpi-value tabular-nums">{dashboard.totalCustomers ?? 0}</span>
+              <span className="stitch-kpi-foot">Akun pelanggan terdaftar</span>
             </article>
-          </Link>
-        ))}
-      </section>
-      <section className="card monitoring-source-note" aria-label="Sumber ringkasan">
-        <StatusBadge label="Read-only" tone="info" prefix="[DEMO]" />
-        <p>Ringkasan ini hanya mencerminkan empat array fixture di source lokal. Tidak ada pelanggan, driver, pesanan, transaksi, atau data lokasi nyata.</p>
-      </section>
-      <div className="monitoring-quick-links" aria-label="Screen monitoring DEMO">
-        <Link className="btn btn-secondary" to="/reports">Buka laporan fixture DEMO</Link>
-        <Link className="btn btn-ghost" to="/notifications">Buka notifikasi DEMO</Link>
-      </div>
-    </>
+
+            <article className="stitch-kpi-card">
+              <span className="stitch-kpi-label">Driver Disetujui</span>
+              <span className="stitch-kpi-value is-success tabular-nums">{dashboard.approvedDrivers ?? 0}</span>
+              <span className="stitch-kpi-foot">Status verifikasi APPROVED</span>
+            </article>
+
+            <article className="stitch-kpi-card">
+              <span className="stitch-kpi-label">Driver Online</span>
+              <span className="stitch-kpi-value is-info tabular-nums">{dashboard.onlineDrivers ?? 0}</span>
+              <span className="stitch-kpi-foot">Status ketersediaan ONLINE</span>
+            </article>
+
+            <article className="stitch-kpi-card">
+              <span className="stitch-kpi-label">Antrean Verifikasi</span>
+              <span className="stitch-kpi-value is-primary tabular-nums">{dashboard.pendingVerifications ?? 0}</span>
+              <span className="stitch-kpi-foot">Driver berstatus PENDING</span>
+            </article>
+
+            <article className="stitch-kpi-card">
+              <span className="stitch-kpi-label">Tunai Pending</span>
+              <span className="stitch-kpi-value is-warning tabular-nums">{dashboard.cashPending ?? 0}</span>
+              <span className="stitch-kpi-foot">Baca-saja · endpoint belum dibuka</span>
+            </article>
+          </section>
+
+          <section className="stitch-dashboard-grid" aria-label="Antrean dan ringkasan status">
+            <div className="stitch-panel-card">
+              <div className="stitch-panel-head">
+                <h2>Antrean &amp; Akses Operasional</h2>
+                <StatusBadge label="Prioritas Harian" tone="info" />
+              </div>
+
+              <div className="stitch-queue-list">
+                <div className="stitch-queue-item">
+                  <div className="stitch-queue-copy">
+                    <div className="stitch-queue-title-row">
+                      <strong>Daftar Pemesanan &amp; Perjalanan</strong>
+                      <StatusBadge label="Tersedia" tone="success" />
+                    </div>
+                    <p>Pantau pesanan Ojek dan Mobil aktif langsung dari database backend.</p>
+                  </div>
+                  <Link className="btn btn-primary btn-pill" to="/orders">Buka Pesanan</Link>
+                </div>
+
+                <div className="stitch-queue-item">
+                  <div className="stitch-queue-copy">
+                    <div className="stitch-queue-title-row">
+                      <strong>Verifikasi Dokumen Driver</strong>
+                      <StatusBadge label={`${dashboard.pendingVerifications ?? 0} menunggu`} tone="warning" />
+                    </div>
+                    <p>Pemeriksaan status dokumen dan kendaraan melalui antrean backend.</p>
+                  </div>
+                  <Link className="btn btn-secondary btn-pill" to="/drivers">Lihat Status</Link>
+                </div>
+
+                <div className="stitch-queue-item">
+                  <div className="stitch-queue-copy">
+                    <div className="stitch-queue-title-row">
+                      <strong>Keluhan Pelanggan Terbuka</strong>
+                    <StatusBadge label="Antrean" tone="info" />
+                    </div>
+                    <p>Tindak lanjut catatan resolusi tanpa mengubah nominal transaksi.</p>
+                  </div>
+                  <Link className="btn btn-secondary btn-pill" to="/complaints">Lihat Keluhan</Link>
+                </div>
+              </div>
+            </div>
+
+            <div className="stitch-panel-card">
+              <div className="stitch-panel-head">
+                <h2>Ringkasan Status Pesanan</h2>
+                <span className="tabular-nums" style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
+                  Total: {dashboard.totalOrders ?? 0}
+                </span>
+              </div>
+
+              {byStatus.length === 0 ? (
+                <p className="page-subtitle">Belum ada pesanan tercatat di database.</p>
+              ) : (
+                <div className="stitch-status-list">
+                  {byStatus.map((row) => {
+                    const meta = STATUS_META[row.status] || {
+                      label: row.status,
+                      dotClass: 'is-primary',
+                    };
+                    return (
+                      <div className="stitch-status-row" key={row.status}>
+                        <span className="stitch-status-name">
+                          <span className={`stitch-dot ${meta.dotClass}`} aria-hidden="true" />
+                          <span>{meta.label}</span>
+                        </span>
+                        <strong className="tabular-nums">{row.total}</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {byService.length > 0 ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {byService.map((svc) => (
+                    <StatusBadge
+                      key={svc.serviceCode}
+                      label={`${svc.serviceCode}: ${svc.total}`}
+                      tone="neutral"
+                    />
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="stitch-note-box">
+                Metrik komisi perusahaan &amp; analitik strategis tersedia khusus di Portal Manajer.
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
+    </AdminPage>
   );
 }
 
 export function AdminCustomersPage({ screen }) {
-  return <AdminMonitoringListPage screen={screen} config={CUSTOMER_CONFIG} />;
+  return (
+    <AdminPage
+      screen={screen}
+      title="Daftar Pelanggan"
+      description="Data pelanggan akan ditampilkan dari daftar pengguna Admin setelah endpoint tersedia."
+    >
+      <EndpointNotAvailable title="Daftar pelanggan belum diaktifkan" endpoint="GET /api/v1/admin/users?role=customer" />
+    </AdminPage>
+  );
 }
 
 export function AdminCustomerDetailPage({ screen }) {
-  const { userId } = useParams();
-  const customer = ADMIN_DEMO_CUSTOMERS.find((item) => item.id === userId);
-  if (!customer) return <MissingDemoRecord screen={screen} parameter="userId" backTo="/customers" backLabel="Daftar pelanggan DEMO" />;
   return (
-    <DemoDetails
-      screen={screen}
-      title="Profil sintetis DEMO"
-      description="Informasi terbatas untuk contoh detail. Data kontak dan identitas pribadi tidak tersedia."
-      backTo="/customers"
-      backLabel="Kembali ke pelanggan DEMO"
-      fields={[
-        { label: 'ID fixture', value: customer.id },
-        { label: 'Nama tampilan', value: customer.name },
-        { label: 'Status contoh', value: <StatusBadge label={customer.status} tone="info" prefix="[DEMO]" /> },
-        { label: 'Cakupan', value: `DEMO · ${customer.scope}` },
-        { label: 'Kontak / alamat', value: 'Tidak disediakan pada fixture' },
-      ]}
-    />
+    <AdminPage screen={screen} title="Detail Pelanggan" description="Detail ditampilkan hanya dari data yang dikirim backend.">
+      <EndpointNotAvailable title="Detail pelanggan belum tersedia" endpoint="GET /api/v1/admin/users/:id" />
+    </AdminPage>
   );
 }
 
 export function AdminDriversPage({ screen }) {
-  return <AdminMonitoringListPage screen={screen} config={DRIVER_CONFIG} />;
+  return (
+    <AdminPage
+      screen={screen}
+      title="Antrean Verifikasi Driver"
+      description="Antrean verifikasi dimuat dari backend Admin setelah endpoint diaktifkan."
+    >
+      <EndpointNotAvailable title="Antrean verifikasi belum diaktifkan" endpoint="GET /api/v1/admin/driver-verifications" />
+    </AdminPage>
+  );
 }
 
 export function AdminDriverDetailPage({ screen }) {
-  const { driverId } = useParams();
-  const driver = ADMIN_DEMO_DRIVERS.find((item) => item.id === driverId);
-  if (!driver) return <MissingDemoRecord screen={screen} parameter="driverId" backTo="/drivers" backLabel="Antrean driver DEMO" />;
-  const documentRows = [
-    { id: 'DEMO-DOC-IDENTITY', type: 'Identitas', note: 'DEMO · Placeholder, tanpa dokumen' },
-    { id: 'DEMO-DOC-VEHICLE', type: 'Kendaraan', note: 'DEMO · Placeholder, tanpa dokumen' },
-  ];
   return (
-    <DemoDetails
-      screen={screen}
-      title="Dokumen dan kendaraan DEMO"
-      description="Metadata placeholder untuk pemeriksaan tata letak. Tidak ada foto atau dokumen identitas."
-      backTo="/drivers"
-      backLabel="Kembali ke antrean driver DEMO"
-      fields={[
-        { label: 'ID fixture', value: driver.id },
-        { label: 'Nama tampilan', value: driver.name },
-        { label: 'Antrean contoh', value: <StatusBadge label={driver.queue} tone="warning" prefix="[DEMO]" /> },
-        { label: 'Kendaraan', value: 'DEMO · Jenis dan nomor tidak ditetapkan' },
-      ]}
-    >
-      <article className="card monitoring-detail-card" aria-label="Daftar placeholder dokumen DEMO">
-        <div className="inventory-heading"><h2>Metadata dokumen</h2><StatusBadge label="Tidak ada berkas" tone="neutral" prefix="[DEMO]" /></div>
-        <DataTable caption="DEMO · Placeholder metadata dokumen" columns={[{ key: 'type', label: 'Jenis contoh' }, { key: 'note', label: 'Ketersediaan' }]} rows={documentRows} />
-      </article>
-    </DemoDetails>
+    <AdminPage screen={screen} title="Verifikasi Dokumen Driver" description="Dokumen privat hanya dapat ditampilkan melalui endpoint backend yang berizin.">
+      <EndpointNotAvailable title="Detail verifikasi belum tersedia" endpoint="GET /api/v1/admin/driver-verifications/:id" />
+    </AdminPage>
   );
 }
 
 export function AdminOrdersPage({ screen }) {
-  return <AdminMonitoringListPage screen={screen} config={ORDER_CONFIG} />;
+  const [statusFilter, setStatusFilter] = useState('');
+  const [serviceFilter, setServiceFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [orders, setOrders] = useState([]);
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ limit: '50' });
+      if (statusFilter) params.set('status', statusFilter);
+      if (serviceFilter) params.set('serviceCode', serviceFilter);
+      const response = await api.get(`/admin/orders?${params.toString()}`);
+      setOrders(Array.isArray(response?.data) ? response.data : []);
+    } catch (err) {
+      setError(err?.message || 'Gagal memuat daftar pesanan.');
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, serviceFilter]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadOrders();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadOrders]);
+
+  const columns = [
+    {
+      key: 'publicId',
+      label: 'Kode Pesanan',
+      render: (row) => <Link className="tabular-nums" to={`/orders/${row.id}`}>{row.publicId || row.id}</Link>,
+    },
+    {
+      key: 'serviceCode',
+      label: 'Layanan',
+      render: (row) => <StatusBadge label={row.serviceCode || 'Tidak tersedia'} tone="neutral" />,
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row) => {
+        const meta = STATUS_META[row.status] || { label: row.status || 'Tidak tersedia', tone: 'neutral' };
+        return <StatusBadge label={meta.label} tone={meta.tone} />;
+      },
+    },
+    {
+      key: 'route',
+      label: 'Rute',
+      render: (row) => (
+        <span>
+          {row.pickupAddress || 'Titik jemput'} -&gt; {row.destinationAddress || 'Tujuan'}
+        </span>
+      ),
+    },
+    {
+      key: 'orderedAt',
+      label: 'Waktu Pesan',
+      render: (row) => <span className="tabular-nums">{formatDateTime(row.orderedAt || row.createdAt)}</span>,
+    },
+  ];
+
+  return (
+    <AdminPage
+      screen={screen}
+      title="Daftar Pemesanan & Perjalanan"
+      description="Pemantauan pesanan langsung dari endpoint backend Admin."
+      actions={(
+        <button type="button" className="btn btn-secondary btn-pill" onClick={loadOrders} disabled={loading}>
+          {loading ? 'Memuat...' : 'Muat Ulang'}
+        </button>
+      )}
+    >
+      <section className="card" aria-label="Filter daftar pesanan">
+        <div className="monitoring-select-filters">
+          <label className="field-group" htmlFor="adm-order-status">
+            <span className="field-label">Filter Status</span>
+            <select
+              id="adm-order-status"
+              className="field-select"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="">Semua Status</option>
+              {Object.entries(STATUS_META).map(([value, meta]) => (
+                <option key={value} value={value}>{meta.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field-group" htmlFor="adm-order-service">
+            <span className="field-label">Filter Layanan</span>
+            <select
+              id="adm-order-service"
+              className="field-select"
+              value={serviceFilter}
+              onChange={(event) => setServiceFilter(event.target.value)}
+            >
+              <option value="">Semua Layanan</option>
+              <option value="OJEK">Ojek (OJEK)</option>
+              <option value="MOBIL">Mobil (MOBIL)</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      {loading ? (
+        <section className="state-card" role="status">
+          <StatusBadge label="Memuat data" tone="info" />
+          <h2>Memuat daftar pemesanan</h2>
+          <p>Menghubungi endpoint /admin/orders.</p>
+        </section>
+      ) : null}
+
+      {error ? (
+        <section className="state-card state-error" role="alert">
+          <StatusBadge label="Gagal memuat" tone="error" />
+          <h2>Daftar pesanan gagal dimuat</h2>
+          <p>{error}</p>
+          <button type="button" className="btn btn-primary" onClick={loadOrders}>
+            Coba Lagi
+          </button>
+        </section>
+      ) : null}
+
+      {!loading && !error ? (
+        <section className="card" aria-label="Tabel pemesanan">
+          <DataTable
+            caption="Daftar pemesanan dan perjalanan"
+            columns={columns}
+            rows={orders}
+            emptyMessage="Belum ada pesanan yang sesuai dengan filter saat ini."
+          />
+        </section>
+      ) : null}
+    </AdminPage>
+  );
 }
 
 export function AdminOrderDetailPage({ screen }) {
-  const { orderId } = useParams();
-  const order = ADMIN_DEMO_ORDERS.find((item) => item.id === orderId);
-  if (!order) return <MissingDemoRecord screen={screen} parameter="orderId" backTo="/orders" backLabel="Daftar pesanan DEMO" />;
-  const stages = order.stages.map((label, index) => ({ id: `${order.id}-STAGE-${index + 1}`, step: `Tahap contoh ${index + 1}`, status: `DEMO · ${label}` }));
   return (
-    <DemoDetails
-      screen={screen}
-      title="Ringkasan pesanan DEMO"
-      description="Tahapan statis untuk ilustrasi status. Tidak menggunakan GPS, peta, koordinat, atau lokasi aktual."
-      backTo="/orders"
-      backLabel="Kembali ke pesanan DEMO"
-      fields={[
-        { label: 'ID fixture', value: order.id },
-        { label: 'Layanan contoh', value: order.service },
-        { label: 'Status contoh', value: <StatusBadge label={order.status} tone="info" prefix="[DEMO]" /> },
-        { label: 'Lokasi / posisi', value: 'Tidak tersedia pada pratinjau DEMO' },
-      ]}
-    >
-      <article className="card monitoring-detail-card" aria-label="Tahapan pesanan DEMO">
-        <div className="inventory-heading"><h2>Tahapan status</h2><StatusBadge label="Ilustrasi statis" tone="warning" prefix="[DEMO]" /></div>
-        <DataTable caption="DEMO · Tahapan status pesanan sintetis" columns={[{ key: 'step', label: 'Tahap' }, { key: 'status', label: 'Keterangan' }]} rows={stages} />
-      </article>
-    </DemoDetails>
+    <AdminPage screen={screen} title="Detail Pemesanan" description="Detail dan pelacakan hanya ditampilkan dari respons backend.">
+      <EndpointNotAvailable title="Detail pemesanan belum tersedia" endpoint="GET /api/v1/admin/orders/:id" />
+    </AdminPage>
   );
 }
 
 export function AdminReportsPage({ screen }) {
-  const reportRows = [
-    { id: 'DEMO-REPORT-CUSTOMERS', area: 'DEMO · Pelanggan', count: ADMIN_DEMO_CUSTOMERS.length, source: 'ADMIN_DEMO_CUSTOMERS' },
-    { id: 'DEMO-REPORT-DRIVERS', area: 'DEMO · Driver', count: ADMIN_DEMO_DRIVERS.length, source: 'ADMIN_DEMO_DRIVERS' },
-    { id: 'DEMO-REPORT-ORDERS', area: 'DEMO · Pemesanan', count: ADMIN_DEMO_ORDERS.length, source: 'ADMIN_DEMO_ORDERS' },
-    { id: 'DEMO-REPORT-PAYMENTS', area: 'DEMO · Pembayaran tunai', count: ADMIN_DEMO_CASH_PAYMENTS.length, source: 'ADMIN_DEMO_CASH_PAYMENTS' },
-  ];
   return (
-    <>
-      <ScreenHeader screen={screen} description="Ringkasan hitungan baris dari fixture lokal. Bukan laporan bisnis atau statistik operasional." actions={<DemoInfoButton title="Metode hitung laporan DEMO">Setiap angka adalah panjang array fixture sintetis pada source. Tidak ada periode laporan, nominal, proyeksi, ekspor, atau agregasi data nyata.</DemoInfoButton>} />
-      <section className="inventory-section" aria-label="Ringkasan laporan fixture DEMO">
-        <div className="inventory-heading"><div><h2>Jumlah baris fixture</h2><p className="page-subtitle">DEMO · Angka berikut hanya menghitung isi lokal untuk screen ini.</p></div><StatusBadge label="Sumber sintetis" tone="warning" prefix="[DEMO]" /></div>
-        <DataTable caption="DEMO · Hitungan baris sumber fixture lokal" columns={[{ key: 'area', label: 'Kelompok contoh' }, { key: 'count', label: 'Jumlah fixture DEMO', numeric: true }, { key: 'source', label: 'Sumber lokal' }]} rows={reportRows} />
-      </section>
-      <p className="demo-footnote">DEMO · Tidak ada ekspor atau klaim performa bisnis.</p>
-    </>
+    <AdminPage screen={screen} title="Laporan Operasional Admin" description="Laporan diambil dari backend sesuai rentang yang disetujui.">
+      <EndpointNotAvailable title="Laporan operasional belum diaktifkan" endpoint="GET /api/v1/admin/reports/:type" />
+    </AdminPage>
   );
 }
 
 export function AdminCashPaymentsPage({ screen }) {
-  return <AdminMonitoringListPage screen={screen} config={PAYMENT_CONFIG} />;
+  return (
+    <AdminPage screen={screen} title="Pembayaran Tunai" description="Data pembayaran akan ditampilkan dari endpoint backend Admin.">
+      <EndpointNotAvailable title="Daftar pembayaran tunai belum diaktifkan" endpoint="GET /api/v1/admin/payments" />
+    </AdminPage>
+  );
 }

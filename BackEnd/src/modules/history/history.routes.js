@@ -7,9 +7,13 @@ import {
   validatePaginationAndSort,
   validatePositiveIntParam,
 } from '../../utils/validators.js';
+import { createDbHandler } from '../../utils/routeHandler.js';
+import { getOrderDetail, listOrders } from '../../services/orderService.js';
 
-export function createHistoryRouter({ authenticate }) {
+export function createHistoryRouter({ authenticate, db }) {
   const router = Router();
+  const live = db?.isEnabled?.() === true;
+  const handle = createDbHandler(db);
 
   router.get(
     '/orders',
@@ -19,8 +23,15 @@ export function createHistoryRouter({ authenticate }) {
       query: (query = {}) => {
         const base = validatePaginationAndSort({
           allowedStatuses: ORDER_STATUSES,
+          allowServiceCode: true,
         })(query);
         if (!base.valid) return base;
+        if (query.search !== undefined && (typeof query.search !== 'string' || query.search.trim().length < 1 || query.search.trim().length > 50)) {
+          return { valid: false, errors: [{ field: 'search', message: 'search harus berisi 1 sampai 50 karakter.' }] };
+        }
+        if (query.statusGroup !== undefined && !['active', 'completed', 'cancelled', 'unsuccessful'].includes(query.statusGroup)) {
+          return { valid: false, errors: [{ field: 'statusGroup', message: 'Filter kelompok status tidak valid.' }] };
+        }
         if (
           query.view !== undefined &&
           query.view !== 'orders' &&
@@ -31,10 +42,12 @@ export function createHistoryRouter({ authenticate }) {
             errors: [{ field: 'view', message: 'view harus orders atau transactions.' }],
           };
         }
-        return base;
+        return { ...base, value: { ...base.value, ...(query.search !== undefined ? { search: query.search.trim() } : {}) } };
       },
     }),
-    createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'riwayat pesanan dan transaksi' })
+    live
+      ? handle(listOrders)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'riwayat pesanan dan transaksi' })
   );
 
   router.get(
@@ -51,7 +64,9 @@ export function createHistoryRouter({ authenticate }) {
     validateRequest({
       params: validatePositiveIntParam('id'),
     }),
-    createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'detail pesanan dan riwayat status' })
+    live
+      ? handle(getOrderDetail)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'detail pesanan dan riwayat status' })
   );
 
   return router;

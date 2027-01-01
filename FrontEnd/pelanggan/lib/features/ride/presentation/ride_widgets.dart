@@ -371,13 +371,6 @@ class RideDriverCard extends StatelessWidget {
                     color: AppColors.charcoalMuted,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Rating ${driver.ratingLabel}',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.charcoalMuted,
-                  ),
-                ),
               ],
             ),
           ),

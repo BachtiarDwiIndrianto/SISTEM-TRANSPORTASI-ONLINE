@@ -3,9 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
+import 'core/router/driver_routes.dart';
+import 'core/theme/app_theme.dart';
 import 'features/driver/state/driver_app_controller.dart';
 import 'features/driver/state/driver_scope.dart';
-import 'core/theme/app_theme.dart';
 
 class DriverApp extends StatefulWidget {
   const DriverApp({
@@ -27,12 +28,10 @@ class _DriverAppState extends State<DriverApp> {
   late final bool _ownsController = widget.controller == null;
   late final DriverAppController _controller =
       widget.controller ?? DriverAppController();
-  late final GoRouter _router = widget.initialLocation != null
-      ? createDriverRouter(
-          controller: _controller,
-          initialLocation: widget.initialLocation!,
-        )
-      : createDriverRouter(controller: _controller);
+  late final GoRouter _router = createDriverRouter(
+    controller: _controller,
+    initialLocation: widget.initialLocation ?? DriverRoutes.splash,
+  );
 
   @override
   void initState() {

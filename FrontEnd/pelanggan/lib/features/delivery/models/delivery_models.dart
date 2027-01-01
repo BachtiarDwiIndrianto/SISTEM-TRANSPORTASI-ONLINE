@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Local demo lifecycle for a Kirim Barang order. Courier matching, pickup, and
-/// handover rules are CR001-TBD, so every label is explicitly a simulation and
-/// never claims that goods were truly delivered or received.
+/// Local demo lifecycle for a Kirim Barang order. Every label is explicitly a
+/// simulation and never claims that goods were truly delivered or received.
 enum DeliveryOrderStatus {
   submitted,
   courierAssigned,
@@ -48,6 +47,14 @@ class DeliveryDraft {
     this.recipientName = '',
     this.recipientPhone = '',
     this.packageDescription = '',
+    this.weightKg = '',
+    this.lengthCm = '',
+    this.widthCm = '',
+    this.heightCm = '',
+    this.pickupLatitude,
+    this.pickupLongitude,
+    this.destinationLatitude,
+    this.destinationLongitude,
   });
 
   final String pickupAddress;
@@ -55,6 +62,14 @@ class DeliveryDraft {
   final String recipientName;
   final String recipientPhone;
   final String packageDescription;
+  final String weightKg;
+  final String lengthCm;
+  final String widthCm;
+  final String heightCm;
+  final double? pickupLatitude;
+  final double? pickupLongitude;
+  final double? destinationLatitude;
+  final double? destinationLongitude;
 
   bool get isValid => DeliveryValidation.firstError(this) == null;
 
@@ -64,6 +79,16 @@ class DeliveryDraft {
     String? recipientName,
     String? recipientPhone,
     String? packageDescription,
+    String? weightKg,
+    String? lengthCm,
+    String? widthCm,
+    String? heightCm,
+    double? pickupLatitude,
+    double? pickupLongitude,
+    double? destinationLatitude,
+    double? destinationLongitude,
+    bool clearPickupLocation = false,
+    bool clearDestinationLocation = false,
   }) {
     return DeliveryDraft(
       pickupAddress: pickupAddress ?? this.pickupAddress,
@@ -71,6 +96,14 @@ class DeliveryDraft {
       recipientName: recipientName ?? this.recipientName,
       recipientPhone: recipientPhone ?? this.recipientPhone,
       packageDescription: packageDescription ?? this.packageDescription,
+      weightKg: weightKg ?? this.weightKg,
+      lengthCm: lengthCm ?? this.lengthCm,
+      widthCm: widthCm ?? this.widthCm,
+      heightCm: heightCm ?? this.heightCm,
+      pickupLatitude: clearPickupLocation ? null : pickupLatitude ?? this.pickupLatitude,
+      pickupLongitude: clearPickupLocation ? null : pickupLongitude ?? this.pickupLongitude,
+      destinationLatitude: clearDestinationLocation ? null : destinationLatitude ?? this.destinationLatitude,
+      destinationLongitude: clearDestinationLocation ? null : destinationLongitude ?? this.destinationLongitude,
     );
   }
 }
@@ -83,9 +116,19 @@ class DeliveryRecipient {
 }
 
 class DeliveryPackage {
-  const DeliveryPackage({required this.description});
+  const DeliveryPackage({
+    required this.description,
+    this.weightKg = '',
+    this.lengthCm = '',
+    this.widthCm = '',
+    this.heightCm = '',
+  });
 
   final String description;
+  final String weightKg;
+  final String lengthCm;
+  final String widthCm;
+  final String heightCm;
 }
 
 /// Local demo proof of handover. The photo is a placeholder label only; no
@@ -123,7 +166,17 @@ class DeliveryOrder {
     required this.packageDescription,
     required this.status,
     required this.createdAt,
+    this.weightKg = '',
+    this.lengthCm = '',
+    this.widthCm = '',
+    this.heightCm = '',
     this.handover,
+    this.deliveryFee,
+    this.isBackend = false,
+    this.backendStatus = '',
+    this.publicId,
+    this.paymentStatus,
+    this.paymentUrl,
   });
 
   final String id;
@@ -132,15 +185,30 @@ class DeliveryOrder {
   final String recipientName;
   final String recipientPhone;
   final String packageDescription;
+  final String weightKg;
+  final String lengthCm;
+  final String widthCm;
+  final String heightCm;
   final DeliveryOrderStatus status;
   final DateTime createdAt;
   final DeliveryHandover? handover;
+  final int? deliveryFee;
+  final bool isBackend;
+  final String backendStatus;
+  final String? publicId;
+  final String? paymentStatus;
+  final String? paymentUrl;
 
   DeliveryRecipient get recipient =>
       DeliveryRecipient(name: recipientName, phone: recipientPhone);
 
-  DeliveryPackage get package =>
-      DeliveryPackage(description: packageDescription);
+  DeliveryPackage get package => DeliveryPackage(
+    description: packageDescription,
+    weightKg: weightKg,
+    lengthCm: lengthCm,
+    widthCm: widthCm,
+    heightCm: heightCm,
+  );
 
   DeliveryProof? get proof => handover;
 
@@ -160,7 +228,17 @@ class DeliveryOrder {
       packageDescription: packageDescription,
       status: status ?? this.status,
       createdAt: createdAt,
+      weightKg: weightKg,
+      lengthCm: lengthCm,
+      widthCm: widthCm,
+      heightCm: heightCm,
       handover: handover ?? this.handover,
+      deliveryFee: deliveryFee,
+      isBackend: isBackend,
+      backendStatus: backendStatus,
+      publicId: publicId,
+      paymentStatus: paymentStatus,
+      paymentUrl: paymentUrl,
     );
   }
 }
@@ -206,13 +284,38 @@ class DeliveryValidation {
     return null;
   }
 
+  static String? packageWeight(String value) {
+    final weight = double.tryParse(value.trim().replaceAll(',', '.'));
+    if (weight == null || weight <= 0) {
+      return 'Berat paket wajib lebih dari 0 kg.';
+    }
+    if (weight > 5) return 'Batas berat pilot 5 kg.';
+    return null;
+  }
+
+  static String? packageDimensions(String length, String width, String height) {
+    final values = [length, width, height]
+        .map((value) => double.tryParse(value.trim().replaceAll(',', '.')))
+        .toList();
+    if (values.any((value) => value == null || value <= 0)) {
+      return 'Panjang, lebar, dan tinggi paket wajib diisi.';
+    }
+    final sorted = values.cast<double>()..sort((a, b) => b.compareTo(a));
+    if (sorted[0] > 40 || sorted[1] > 30 || sorted[2] > 30) {
+      return 'Batas dimensi paket 40 × 30 × 30 cm.';
+    }
+    return null;
+  }
+
   static String? firstError(DeliveryDraft draft) {
     return pickupAddress(draft.pickupAddress) ??
         destinationAddress(draft.destinationAddress) ??
         sameLocations(draft.pickupAddress, draft.destinationAddress) ??
         recipientName(draft.recipientName) ??
         recipientPhone(draft.recipientPhone) ??
-        packageDescription(draft.packageDescription);
+        packageDescription(draft.packageDescription) ??
+        packageWeight(draft.weightKg) ??
+        packageDimensions(draft.lengthCm, draft.widthCm, draft.heightCm);
   }
 
   static String? sameLocations(String pickup, String destination) {

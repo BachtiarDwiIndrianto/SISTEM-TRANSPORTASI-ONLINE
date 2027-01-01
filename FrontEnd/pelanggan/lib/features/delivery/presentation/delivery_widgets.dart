@@ -137,9 +137,14 @@ class DeliveryOrderReference extends StatelessWidget {
 }
 
 class DeliveryDetailsCard extends StatelessWidget {
-  const DeliveryDetailsCard({super.key, required this.order});
+  const DeliveryDetailsCard({
+    super.key,
+    required this.order,
+    this.isDemo = true,
+  });
 
   final DeliveryOrder order;
+  final bool isDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -147,23 +152,26 @@ class DeliveryDetailsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Detail kiriman demo', style: AppTypography.titleMd),
+          Text(
+            isDemo ? 'Detail kiriman demo' : 'Detail kiriman',
+            style: AppTypography.titleMd,
+          ),
           const SizedBox(height: AppSpacing.md),
           _DeliveryValue(
             icon: Icons.my_location,
-            label: 'Titik jemput (Demo)',
+            label: isDemo ? 'Titik jemput (Demo)' : 'Titik jemput',
             value: order.pickupAddress,
           ),
           const SizedBox(height: AppSpacing.md),
           _DeliveryValue(
             icon: Icons.place_outlined,
-            label: 'Tujuan (Demo)',
+            label: isDemo ? 'Tujuan (Demo)' : 'Tujuan',
             value: order.destinationAddress,
           ),
           const SizedBox(height: AppSpacing.md),
           _DeliveryValue(
             icon: Icons.person_outline,
-            label: 'Penerima (Demo)',
+            label: isDemo ? 'Penerima (Demo)' : 'Penerima',
             value: order.recipientName,
           ),
           const SizedBox(height: AppSpacing.md),

@@ -138,14 +138,18 @@ class RideInTripScreen extends StatelessWidget {
       ],
       bottomBar: AppPrimaryButton(
         key: const Key('ride_in_trip_complete'),
-        label: 'Selesaikan Perjalanan (Demo)',
+        label: ride.isBackendSession
+            ? 'Menunggu Driver menyelesaikan perjalanan'
+            : 'Selesaikan Perjalanan (Demo)',
         icon: Icons.flag_outlined,
-        onPressed: () {
-          final completed = ride.completeOrder(order.id);
-          if (completed) {
-            context.push('/ride/completed/${order.id}');
-          }
-        },
+        onPressed: ride.isBackendSession
+            ? null
+            : () {
+                final completed = ride.completeOrder(order.id);
+                if (completed) {
+                  context.push('/ride/completed/${order.id}');
+                }
+              },
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

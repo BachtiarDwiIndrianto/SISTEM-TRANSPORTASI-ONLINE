@@ -119,7 +119,7 @@ class CustomerAccountScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${customer.displayPhone} · Akun Demo',
+                      '${customer.email.isNotEmpty ? customer.email : customer.displayPhone} · ${customer.isDemo ? 'Akun Demo' : 'Akun database'}',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.navySoft,
                       ),
@@ -127,7 +127,7 @@ class CustomerAccountScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const DemoModeBadge(),
+              if (customer.isDemo) const DemoModeBadge(),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -143,7 +143,9 @@ class CustomerAccountScreen extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Ubah profil demo'),
+            label: Text(
+              customer.isDemo ? 'Ubah profil demo' : 'Ubah profil lokal',
+            ),
           ),
         ],
       ),
@@ -456,10 +458,17 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Ubah profil demo', style: AppTypography.headlineSm),
+            Text(
+              widget.session.effectiveCustomer.isDemo
+                  ? 'Ubah profil demo'
+                  : 'Ubah profil lokal',
+              style: AppTypography.headlineSm,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Perubahan hanya tersimpan di memori aplikasi DEMO.',
+              widget.session.effectiveCustomer.isDemo
+                  ? 'Perubahan hanya tersimpan di memori aplikasi DEMO.'
+                  : 'Perubahan profil ini belum dikirim ke database.',
               style: AppTypography.bodySmall.copyWith(
                 color: AppColors.charcoalMuted,
               ),

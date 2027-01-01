@@ -18,17 +18,19 @@ import {
 
 const CLIENT_TYPE_LIST = Object.values(CLIENT_TYPES);
 
-export function createAuthRouter({ config, authenticate, db }) {
+export function createAuthRouter({ config, authenticate, db, otpProvider }) {
   const router = Router();
   const live = db?.isEnabled?.() === true;
   const authRateLimiter = createRateLimiter({
     windowMs: config.rateLimit.windowMs,
     maxRequests: config.rateLimit.authMaxRequests,
   });
-  const liveHandler = (handler) => async (req, res, next) => {
+  const liveHandler = (handler, { successStatus = 200 } = {}) => async (req, res, next) => {
     try {
       const result = await handler({ db, config, req });
-      res.status(200).json({ ...result, meta: { requestId: req.requestId } });
+      const { status, ...payload } = result ?? {};
+      const httpStatus = typeof status === 'number' ? status : successStatus;
+      res.status(httpStatus).json({ ...payload, meta: { requestId: req.requestId } });
     } catch (error) {
       next(error);
     }
@@ -89,7 +91,7 @@ export function createAuthRouter({ config, authenticate, db }) {
       next();
     },
     live
-      ? liveHandler(({ db, config, req }) => registerUser({ db, config, body: req.body }))
+      ? liveHandler(({ db, config, req }) => registerUser({ db, config, otpProvider, body: req.body }), { successStatus: 201 })
       : createTbdFeatureHandler({ gateId: 'TD-08, TD-16, TD-17', featureName: 'registrasi akun & OTP' })
   );
 
@@ -131,7 +133,7 @@ export function createAuthRouter({ config, authenticate, db }) {
     }),
     live
       ? liveHandler(({ db, config, req }) =>
-          resendOtp({ db, config, challengeId: req.body.challengeId })
+          resendOtp({ db, config, otpProvider, challengeId: req.body.challengeId })
         )
       : createTbdFeatureHandler({ gateId: 'TD-08, TD-16', featureName: 'kirim ulang OTP' })
   );
@@ -206,7 +208,7 @@ export function createAuthRouter({ config, authenticate, db }) {
       },
     }),
     live
-      ? liveHandler(({ db, config, req }) => requestPasswordReset({ db, config, body: req.body }))
+      ? liveHandler(({ db, config, req }) => requestPasswordReset({ db, config, otpProvider, body: req.body }))
       : createTbdFeatureHandler({ gateId: 'TD-08, TD-09', featureName: 'permintaan reset kata sandi' })
   );
 

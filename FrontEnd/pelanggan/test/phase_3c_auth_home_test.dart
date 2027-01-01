@@ -23,6 +23,7 @@ CustomerSessionController _createFastController({
     ),
     initialProfile: initialProfile,
     initialLocationStatus: initialLocationStatus,
+    restoreBackendSession: () async => null,
   );
 }
 
@@ -39,7 +40,7 @@ void main() {
       );
 
       expect(find.text('OJEK ONLINE'), findsOneWidget);
-      expect(find.text('Memeriksa sesi demo...'), findsOneWidget);
+      expect(find.text('Menyiapkan aplikasi...'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();

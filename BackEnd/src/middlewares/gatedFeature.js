@@ -31,3 +31,16 @@ export function createCr001BlockedHandler({ gateIds, featureName }) {
     );
   };
 }
+
+export function createUnreleasedFeatureGate({ gateIds, featureName }) {
+  return function unreleasedFeatureGate(_req, _res, next) {
+    next(
+      new AppError(
+        501,
+        'FEATURE_GATED_TBD',
+        `Fitur ${featureName} belum tersedia untuk penggunaan operasional.`,
+        [{ gateIds, active: false }]
+      )
+    );
+  };
+}

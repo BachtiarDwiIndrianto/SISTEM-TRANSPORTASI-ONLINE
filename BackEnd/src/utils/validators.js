@@ -194,9 +194,6 @@ export function validateDocumentPayload(body) {
   if (!DOCUMENT_TYPES.includes(body.documentType)) {
     errors.push({ field: 'documentType', message: 'documentType harus KTP, SIM, atau STNK.' });
   }
-  if (typeof body.documentNumber !== 'string' || body.documentNumber.trim().length < 4) {
-    errors.push({ field: 'documentNumber', message: 'documentNumber wajib diisi.' });
-  }
   if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(body.mimeType)) {
     errors.push({
       field: 'mimeType',
@@ -213,6 +210,11 @@ export function validateDocumentPayload(body) {
       field: 'fileSizeBytes',
       message: `Ukuran file dokumen wajib berupa integer > 0 dan <= ${MAX_DOCUMENT_FILE_SIZE_BYTES} bytes.`,
     });
+  }
+  if (typeof body.fileBase64 !== 'string' || body.fileBase64.length === 0) {
+    errors.push({ field: 'fileBase64', message: 'Konten berkas dokumen wajib diunggah.' });
+  } else if (body.fileBase64.length > 7_000_000) {
+    errors.push({ field: 'fileBase64', message: 'Ukuran berkas dokumen melebihi batas.' });
   }
   // Reject client-supplied public file URLs (TD-27 enforces server-managed private storage keys).
   if (Object.hasOwn(body, 'fileUrl') || Object.hasOwn(body, 'publicUrl')) {

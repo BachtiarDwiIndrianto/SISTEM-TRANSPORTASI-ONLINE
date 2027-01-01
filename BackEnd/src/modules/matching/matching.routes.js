@@ -5,16 +5,26 @@ import {
   requireRole,
   requireVerifiedDriver,
 } from '../../middlewares/authorize.js';
-import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
+import { createUnreleasedFeatureGate, createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import { isPlainObject, validatePositiveIntParam } from '../../utils/validators.js';
 import { createDbHandler } from '../../utils/routeHandler.js';
 import { acceptOffer, listOffers, rejectOffer } from '../../services/orderService.js';
 
-export function createMatchingRouter({ authenticate, db }) {
+export function createMatchingRouter({ config, authenticate, db }) {
   const router = Router();
   const live = db?.isEnabled?.() === true;
   const handle = createDbHandler(db);
+  const matchingReleased = Boolean(
+    config?.runtime?.allowRideCheckout ||
+    (config?.runtime?.allowFoodDeliveryCheckout && (
+      (!config?.isProduction && config?.runtime?.allowLocalPaymentMock) ||
+      config?.runtime?.allowCr001PilotActivation
+    ))
+  );
+  const unreleasedFeature = matchingReleased
+    ? (_req, _res, next) => next()
+    : createUnreleasedFeatureGate({ gateIds: ['TD-12'], featureName: 'pencarian dan pencocokan Driver' });
   const guardVerifiedDriver = [
     authenticate,
     requireClientType(CLIENT_TYPES.DRIVER_APP),
@@ -25,6 +35,7 @@ export function createMatchingRouter({ authenticate, db }) {
   router.get(
     '/drivers/me/offers',
     ...guardVerifiedDriver,
+    unreleasedFeature,
     live
       ? handle(listOffers)
       : createTbdFeatureHandler({ gateId: 'TD-12, TD-16', featureName: 'daftar tawaran pesanan driver' })
@@ -33,6 +44,7 @@ export function createMatchingRouter({ authenticate, db }) {
   router.post(
     '/orders/:id/accept',
     ...guardVerifiedDriver,
+    unreleasedFeature,
     validateRequest({
       params: validatePositiveIntParam('id'),
       body: (body) => {
@@ -53,6 +65,7 @@ export function createMatchingRouter({ authenticate, db }) {
   router.post(
     '/orders/:id/reject',
     ...guardVerifiedDriver,
+    unreleasedFeature,
     validateRequest({
       params: validatePositiveIntParam('id'),
       body: (body) => {

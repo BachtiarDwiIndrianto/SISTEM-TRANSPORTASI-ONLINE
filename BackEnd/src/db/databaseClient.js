@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import mysql from 'mysql2/promise';
+import pg from 'pg';
 import { AppError } from '../middlewares/errorHandler.js';
 import { PHASE0_GATES } from '../config/constants.js';
 
+const { Pool } = pg;
 const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
 export function createDatabaseClient(config) {
@@ -24,18 +25,31 @@ export function createDatabaseClient(config) {
   function getPool() {
     assertDatabaseReady();
     if (!pool) {
-      pool = mysql.createPool({
-        host: dbConfig.host ?? '127.0.0.1',
-        port: dbConfig.port ?? 3306,
-        user: process.env.DB_USER || 'root',
-        password: process.env.DB_PASSWORD || '',
-        database: dbConfig.name ?? 'ojek_online_dev',
-        waitForConnections: true,
-        connectionLimit: 10,
-        namedPlaceholders: true,
-        multipleStatements: true,
-        charset: 'utf8mb4',
-        timezone: 'Z',
+      // Supabase (dan PostgreSQL umumnya) mendukung DATABASE_URL sebagai connection string lengkap.
+      // Jika DATABASE_URL tersedia, gunakan langsung; jika tidak, bangun dari komponen individual.
+      const connectionConfig = process.env.DATABASE_URL
+        ? {
+            connectionString: process.env.DATABASE_URL,
+            ssl: dbConfig.ssl ? { rejectUnauthorized: false } : false,
+          }
+        : {
+            host: dbConfig.host ?? '127.0.0.1',
+            port: dbConfig.port ?? 5432,
+            user: process.env.DB_USER || 'postgres',
+            password: process.env.DB_PASSWORD || '',
+            database: dbConfig.name ?? 'postgres',
+            ssl: dbConfig.ssl ? { rejectUnauthorized: false } : false,
+          };
+
+      pool = new Pool({
+        ...connectionConfig,
+        max: 10,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 5_000,
+      });
+
+      pool.on('error', (err) => {
+        console.error('[db] Unexpected pool error:', err.message);
       });
     }
     return pool;
@@ -43,42 +57,55 @@ export function createDatabaseClient(config) {
 
   return Object.freeze({
     isEnabled: () => Boolean(dbConfig.enabled),
+
     getStatus: () => ({
       active: Boolean(dbConfig.enabled),
       enabledInEnv: Boolean(dbConfig.enabled),
       host: dbConfig.host ?? '127.0.0.1',
-      port: dbConfig.port ?? 3306,
-      database: dbConfig.name ?? 'ojek_online_dev',
+      port: dbConfig.port ?? 5432,
+      database: dbConfig.name ?? 'postgres',
       gates: PHASE0_GATES.DATABASE_DDL,
       statusLabel: dbConfig.enabled
         ? '[AKTIF - RUNTIME LOKAL]'
         : '[BELUM AKTIF - MENUNGGU TD-16 & TD-17]',
     }),
+
+    // query(sql, params) — params pakai $1, $2, ... (gaya PostgreSQL)
     query: async (sql, params) => {
       const activePool = getPool();
-      if (params === undefined) return activePool.query(sql);
-      return activePool.execute(sql, params);
+      const result = await activePool.query(sql, params);
+      // Kembalikan format [rows, fields] agar kompatibel dengan pola kode saat ini:
+      //   const [rows] = await db.query(...)
+      return [result.rows, result.fields];
     },
+
     withTransaction: async (handler) => {
-      const connection = await getPool().getConnection();
+      const client = await getPool().connect();
       try {
-        await connection.beginTransaction();
+        await client.query('BEGIN');
+        // Bungkus client agar punya interface yang sama dengan pool (query + execute)
+        const connection = {
+          query:   (sql, params) => client.query(sql, params).then((r) => [r.rows, r.fields]),
+          execute: (sql, params) => client.query(sql, params).then((r) => [r.rows, r.fields]),
+        };
         const result = await handler(connection);
-        await connection.commit();
+        await client.query('COMMIT');
         return result;
       } catch (error) {
-        await connection.rollback();
+        await client.query('ROLLBACK');
         throw error;
       } finally {
-        connection.release();
+        client.release();
       }
     },
+
     runMigrations: async () => {
       const activePool = getPool();
       const schema = await readFile(SCHEMA_PATH, 'utf8');
       await activePool.query(schema);
       return { applied: true, file: 'src/db/schema.sql' };
     },
+
     close: async () => {
       if (!pool) return;
       await pool.end();

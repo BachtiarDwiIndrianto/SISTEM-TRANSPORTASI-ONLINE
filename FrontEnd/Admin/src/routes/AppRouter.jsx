@@ -1,28 +1,30 @@
 import { useEffect, useRef } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { WebShell } from '../components/WebShell';
+import { AuthProvider, useAuth } from '../state/AuthContext';
 import { AdminDashboardPage } from '../pages/AdminMonitoringPages';
 import { AdminFoundationPage } from '../pages/AdminFoundationPage';
 import { AdminLoginPage } from '../pages/AdminLoginPage';
+import {
+  AdminOrdersPage,
+} from '../pages/AdminMonitoringPages';
 import {
   AdminCashPaymentsPage,
   AdminCustomerDetailPage,
   AdminCustomersPage,
   AdminDriverDetailPage,
   AdminDriversPage,
-  AdminOrderDetailPage,
-  AdminOrdersPage,
-  AdminReportsPage,
-} from '../pages/AdminMonitoringPages';
-import { AdminNotificationsPage } from '../pages/AdminNotificationsPage';
-import { AdminProfilePage } from '../pages/AdminProfilePage';
-import {
-  AdminComplaintsPage,
   AdminMenusPage,
   AdminMerchantsPage,
+  AdminNotificationsPage,
+  AdminOrderDetailPage,
   AdminPromotionsPage,
+  AdminReportsPage,
   AdminServicesPricingPage,
-} from '../pages/AdminGatedDomainPages';
+} from '../pages/AdminOperationalPages';
+import { AdminComplaintsPage } from '../pages/AdminOperationalPages';
+import { AdminProfilePage } from '../pages/AdminProfilePage';
+import { AdminDecisionSupportPage, AdminPreSawDataPage } from '../pages/AdminDecisionSupportPage';
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from './adminRoutes';
 
 function AdminScreen({ screen, children }) {
@@ -41,17 +43,28 @@ function NotFoundPage() {
   return (
     <main className="not-found-page">
       <div className="card not-found-card">
-        <p className="page-subtitle">DEMO · Admin</p>
+        <p className="page-subtitle">Admin · halaman tidak ditemukan</p>
         <h1 className="page-title" tabIndex={-1}>Halaman tidak ditemukan</h1>
         <p className="page-subtitle">
-          Rute ini tidak termasuk dalam 17 screen produksi Admin.
+          Rute ini tidak termasuk dalam 18 screen produksi Admin.
         </p>
         <Link to="/dashboard" className="btn btn-primary">
-          Kembali ke Dashboard DEMO
+          Kembali ke Dashboard
         </Link>
       </div>
     </main>
   );
+}
+
+function RequireSession({ children }) {
+  const { session, isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated || session?.user?.role !== 'admin') {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  return children;
 }
 
 function RouteFocusManager() {
@@ -80,46 +93,54 @@ export function AppRouter() {
       case '/orders/:orderId': return <AdminOrderDetailPage screen={screen} />;
       case '/reports': return <AdminReportsPage screen={screen} />;
       case '/payments': return <AdminCashPaymentsPage screen={screen} />;
-      case '/notifications': return <AdminNotificationsPage />;
+      case '/notifications': return <AdminNotificationsPage screen={screen} />;
       case '/profile': return <AdminProfilePage />;
       case '/services-pricing': return <AdminServicesPricingPage screen={screen} />;
       case '/complaints': return <AdminComplaintsPage screen={screen} />;
       case '/merchants': return <AdminMerchantsPage screen={screen} />;
       case '/menus': return <AdminMenusPage screen={screen} />;
       case '/promotions': return <AdminPromotionsPage screen={screen} />;
+      case '/pre-saw-data': return <AdminPreSawDataPage screen={screen} />;
+      case '/decision-support': return <AdminDecisionSupportPage screen={screen} />;
       default: return null;
     }
   }
 
   return (
-    <BrowserRouter>
-      <RouteFocusManager />
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/login" element={<AdminLoginPage />} />
-        <Route
-          path="/dashboard"
-          element={
-            <AdminScreen screen={dashboard}>
-            <AdminDashboardPage screen={dashboard} />
-            </AdminScreen>
-          }
-        />
-        {ADMIN_ROUTES.filter((screen) => !['/login', '/dashboard'].includes(screen.path)).map(
-          (screen) => (
-            <Route
-              key={screen.matrixAlias}
-              path={screen.path}
-              element={
-                <AdminScreen screen={screen}>
-                  {renderScreen(screen)}
+    <AuthProvider>
+      <BrowserRouter>
+        <RouteFocusManager />
+        <Routes>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<AdminLoginPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <RequireSession>
+                <AdminScreen screen={dashboard}>
+                  <AdminDashboardPage screen={dashboard} />
                 </AdminScreen>
-              }
-            />
-          )
-        )}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </BrowserRouter>
+              </RequireSession>
+            }
+          />
+          {ADMIN_ROUTES.filter((screen) => !['/login', '/dashboard'].includes(screen.path)).map(
+            (screen) => (
+              <Route
+                key={screen.matrixAlias}
+                path={screen.path}
+                element={
+                  <RequireSession>
+                    <AdminScreen screen={screen}>
+                      {renderScreen(screen)}
+                    </AdminScreen>
+                  </RequireSession>
+                }
+              />
+            )
+          )}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

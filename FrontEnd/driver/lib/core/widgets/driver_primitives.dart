@@ -80,9 +80,9 @@ class DocumentUploadTile extends StatelessWidget {
             ),
           ),
           const StatusBadge(
-            label: 'Stub TD-27',
+            label: 'Berkas privat',
             icon: Icons.lock_outline,
-            tone: StatusTone.warning,
+            tone: StatusTone.success,
           ),
         ],
       ),

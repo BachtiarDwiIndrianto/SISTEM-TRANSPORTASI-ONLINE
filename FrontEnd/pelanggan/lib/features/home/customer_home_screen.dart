@@ -14,6 +14,7 @@ import '../../core/widgets/app_buttons.dart';
 import '../../core/widgets/app_inputs.dart';
 import '../../core/widgets/app_states.dart';
 import '../../core/widgets/app_surfaces.dart';
+import '../../core/widgets/service_status_card.dart';
 import '../../core/widgets/transport_primitives.dart';
 import '../auth/models/customer_profile.dart';
 import '../auth/models/demo_auth_models.dart';
@@ -85,6 +86,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   children: [
                     _buildTopBrandBar(context, controller, snapshot),
                     const SizedBox(height: AppSpacing.md),
+                    const ServiceStatusCard(),
+                    const SizedBox(height: AppSpacing.md),
                     _buildCustomerInfoCard(context, controller, customer),
                     const SizedBox(height: AppSpacing.md),
                     _buildPickupAndSearchCard(context, snapshot),
@@ -140,7 +143,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  const DemoModeBadge(label: 'DEMO'),
+                  DemoModeBadge(
+                    label: controller.effectiveCustomer.isDemo ? 'DEMO' : 'DB',
+                  ),
                 ],
               ),
               const Text(
@@ -202,7 +207,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${customer.displayPhone} · Akun Demo',
+                  '${customer.email.isNotEmpty ? customer.email : customer.displayPhone} · ${customer.isDemo ? 'Akun Demo' : 'Akun database'}',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.navySoft,
                   ),
@@ -268,8 +273,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final pickupAddress =
         snapshot?.pickupAddress ?? 'Jl. Jend. Sudirman Kav. 52-53 (Simulasi)';
     final paymentSummary =
-        snapshot?.paymentSummaryLabel ??
-        'Tunai (Aktif) · QRIS/E-Wallet (Mockup)';
+        snapshot?.paymentSummaryLabel ?? 'Tunai · QRIS/E-Wallet (Simulasi)';
 
     return AppCard(
       child: Column(

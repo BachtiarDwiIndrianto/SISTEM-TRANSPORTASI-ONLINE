@@ -1,5 +1,5 @@
 name: pelanggan
-description: "A new Flutter project."
+description: "Aplikasi pelanggan untuk layanan transportasi online."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,6 +35,15 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   go_router: ^18.2.0
+  http: ^1.2.2
+  flutter_secure_storage: 11.2.0
+  geolocator: 14.2.0
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+  url_launcher: ^6.3.3
+  firebase_core: ^4.15.2
+  firebase_messaging: ^16.7.1
+  flutter_local_notifications: ^19.5.0
 
 dev_dependencies:
   flutter_test:

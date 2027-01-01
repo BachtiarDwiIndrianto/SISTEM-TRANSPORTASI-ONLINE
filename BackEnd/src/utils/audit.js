@@ -25,6 +25,7 @@ const SENSITIVE_KEYS = new Set([
   'accesstoken',
   'access_token',
   'documentnumber',
+  'filebase64',
   'nomor_dokumen',
   'nomor_ktp',
   'nomor_sim',

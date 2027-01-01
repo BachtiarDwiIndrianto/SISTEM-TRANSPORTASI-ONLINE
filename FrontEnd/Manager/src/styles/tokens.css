@@ -9,10 +9,10 @@
   --color-accent-on-tint: #78350f;
 
   /* Surfaces & Borders */
-  --color-background: #faf8f5;
+  --color-background: #f4f1eb;
   --color-surface: #ffffff;
-  --color-surface-well: #f3f0ea;
-  --color-border: #e5e1d8;
+  --color-surface-well: #eeeae1;
+  --color-border: #ded9ce;
   --color-outline: #7a828e;
 
   /* Typography Colors */

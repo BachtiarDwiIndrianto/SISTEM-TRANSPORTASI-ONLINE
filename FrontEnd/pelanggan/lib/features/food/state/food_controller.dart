@@ -1,26 +1,41 @@
 import 'package:flutter/foundation.dart';
 
+import 'dart:math';
+
+import '../../../core/services/api_service.dart';
 import '../data/demo_food_repository.dart';
 import '../models/food_models.dart';
 
-/// App-level local state for the Phase 3E Makanan demo flow.
-///
-/// Merchant, menu, price, cart, and order data stay in memory. No merchant API,
-/// backend, map, or payment service is contacted.
+/// Holds the active merchant catalog and an in-memory preview cart.
 class FoodController extends ChangeNotifier {
-  FoodController({DemoFoodRepository? repository})
-    : _repository = repository ?? LocalDemoFoodRepository();
+  FoodController({
+    DemoFoodRepository? repository,
+    bool Function()? hasBackendSession,
+  }) : _repository = repository ?? LocalDemoFoodRepository(),
+       _hasBackendSession = hasBackendSession ?? _noBackendSession;
+
+  static bool _noBackendSession() => false;
 
   final DemoFoodRepository _repository;
+  final bool Function() _hasBackendSession;
   final Map<String, FoodCartItem> _cart = <String, FoodCartItem>{};
   final Map<String, FoodOrder> _orders = <String, FoodOrder>{};
+  final Map<String, List<FoodMenuItem>> _backendMenus = {};
+  final Set<String> _loadingMenus = {};
+  final Map<String, String> _menuErrors = {};
 
   List<FoodMerchant> _merchants = const [];
   bool _isLoading = false;
   bool _hasLoaded = false;
+  bool? _loadedBackendCatalog;
   String? _loadError;
   String? _actionError;
   bool _isSubmitting = false;
+  bool _isQuoting = false;
+  Map<String, Object?>? _backendQuote;
+  String? _quoteError;
+  String? _submissionKey;
+  String? _checkoutPromoCode;
   String _searchQuery = '';
   String? _selectedCategory;
   String? _cartMerchantId;
@@ -29,17 +44,27 @@ class FoodController extends ChangeNotifier {
 
   List<FoodMerchant> get merchants =>
       List<FoodMerchant>.unmodifiable(_merchants);
-  List<String> get categories => _repository.categories;
+  List<String> get categories => isBackendCatalog
+      ? (_merchants.map((merchant) => merchant.category).toSet().toList()
+          ..sort())
+      : _repository.categories;
   bool get isLoading => _isLoading;
-  bool get hasLoaded => _hasLoaded;
+  bool get hasLoaded => _hasLoaded && _loadedBackendCatalog == isBackendCatalog;
   String? get loadError => _loadError;
   String? get actionError => _actionError;
   bool get isSubmitting => _isSubmitting;
+  bool get isQuoting => _isQuoting;
+  Map<String, Object?>? get backendQuote => _backendQuote;
+  String? get quoteError => _quoteError;
+  String? get checkoutPromoCode => _checkoutPromoCode;
   String get searchQuery => _searchQuery;
   String? get selectedCategory => _selectedCategory;
   String? get cartMerchantId => _cartMerchantId;
   FoodCheckoutDraft get checkoutDraft => _checkoutDraft;
   bool get hasOrders => _orders.isNotEmpty;
+  bool get isBackendCatalog => _hasBackendSession();
+  bool isMenuLoading(String merchantId) => _loadingMenus.contains(merchantId);
+  String? menuError(String merchantId) => _menuErrors[merchantId];
 
   FoodCart get cart {
     final lines = _cart.values.toList(growable: false);
@@ -71,34 +96,61 @@ class FoodController extends ChangeNotifier {
   }
 
   FoodMerchant? findMerchant(String merchantId) {
-    for (final merchant in _repository.merchants) {
-      if (merchant.id == merchantId) return merchant;
-    }
-    // The loaded list may hold a future backend snapshot; check it too.
     for (final merchant in _merchants) {
       if (merchant.id == merchantId) return merchant;
+    }
+    if (!isBackendCatalog) {
+      for (final merchant in _repository.merchants) {
+        if (merchant.id == merchantId) return merchant;
+      }
     }
     return null;
   }
 
   List<FoodMenuItem> menuFor(String merchantId) {
-    return _repository.menuFor(merchantId);
+    return isBackendCatalog
+        ? _backendMenus[merchantId] ?? const []
+        : _repository.menuFor(merchantId);
+  }
+
+  Future<void> loadMenu(String merchantId) async {
+    if (!isBackendCatalog ||
+        _backendMenus.containsKey(merchantId) ||
+        !_loadingMenus.add(merchantId)) {
+      return;
+    }
+    _menuErrors.remove(merchantId);
+    notifyListeners();
+    try {
+      _backendMenus[merchantId] = await ApiService.instance.foodCatalog
+          .listMenu(merchantId);
+    } catch (error) {
+      _menuErrors[merchantId] = error.toString().replaceFirst(
+        'Exception: ',
+        '',
+      );
+    } finally {
+      _loadingMenus.remove(merchantId);
+      notifyListeners();
+    }
   }
 
   Future<void> loadMerchants({bool simulateError = false}) async {
     if (_isLoading) return;
     final generation = _resetGeneration;
+    final backendCatalog = isBackendCatalog;
     _isLoading = true;
     _loadError = null;
     notifyListeners();
 
     try {
-      final merchants = await _repository.fetchMerchants(
-        simulateError: simulateError,
-      );
+      final merchants = backendCatalog
+          ? await ApiService.instance.foodCatalog.listMerchants()
+          : await _repository.fetchMerchants(simulateError: simulateError);
       if (generation == _resetGeneration) {
         _merchants = merchants;
         _hasLoaded = true;
+        _loadedBackendCatalog = backendCatalog;
       }
     } catch (error) {
       if (generation == _resetGeneration) {
@@ -136,6 +188,7 @@ class FoodController extends ChangeNotifier {
     }
 
     _cartMerchantId = item.merchantId;
+    _clearCheckoutQuote();
     _actionError = null;
     final current = _cart[item.id];
     if (current == null) {
@@ -151,6 +204,7 @@ class FoodController extends ChangeNotifier {
     final current = _cart[itemId];
     if (current == null || current.quantity >= 99) return false;
     _cart[itemId] = current.copyWith(quantity: current.quantity + 1);
+    _clearCheckoutQuote();
     notifyListeners();
     return true;
   }
@@ -164,6 +218,7 @@ class FoodController extends ChangeNotifier {
       return removeItem(itemId);
     }
     _cart[itemId] = current.copyWith(quantity: current.quantity - 1);
+    _clearCheckoutQuote();
     notifyListeners();
     return true;
   }
@@ -174,12 +229,14 @@ class FoodController extends ChangeNotifier {
       return false;
     }
     _cart[itemId] = current.copyWith(quantity: quantity);
+    _clearCheckoutQuote();
     notifyListeners();
     return true;
   }
 
   bool removeItem(String itemId) {
     if (_cart.remove(itemId) == null) return false;
+    _clearCheckoutQuote();
     if (_cart.isEmpty) _cartMerchantId = null;
     notifyListeners();
     return true;
@@ -187,27 +244,135 @@ class FoodController extends ChangeNotifier {
 
   void clearCart() {
     if (_cart.isEmpty && _cartMerchantId == null) return;
+    _resetGeneration++;
     _cart.clear();
     _cartMerchantId = null;
+    _checkoutPromoCode = null;
+    _clearCheckoutQuote();
     _actionError = null;
     notifyListeners();
   }
 
-  void setCheckoutAddress(String value) {
-    _checkoutDraft = _checkoutDraft.copyWith(address: value);
+  void setCheckoutAddress(String value, {double? latitude, double? longitude}) {
+    _clearCheckoutQuote();
+    _checkoutDraft = _checkoutDraft.copyWith(
+      address: value,
+      latitude: latitude,
+      longitude: longitude,
+      clearLocation: latitude == null || longitude == null,
+    );
     notifyListeners();
   }
 
   void setCheckoutNote(String value) {
+    _clearCheckoutQuote();
     _checkoutDraft = _checkoutDraft.copyWith(note: value);
     notifyListeners();
   }
 
+  void _clearCheckoutQuote() {
+    _backendQuote = null;
+    _quoteError = null;
+    _submissionKey = null;
+  }
+
+  String _newSubmissionKey(String service) =>
+      '$service-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+
+  Future<void> loadCheckoutEstimate({String? promoCode}) async {
+    if (!isBackendCatalog || _isQuoting) return;
+    if (promoCode != null) {
+      final normalized = promoCode.trim().toUpperCase();
+      _checkoutPromoCode = normalized.isEmpty ? null : normalized;
+    }
+    final cart = this.cart;
+    if (cart.isEmpty) {
+      _quoteError = 'Keranjang masih kosong.';
+      notifyListeners();
+      return;
+    }
+    if (_checkoutDraft.address.trim().length < 5 ||
+        _checkoutDraft.latitude == null ||
+        _checkoutDraft.longitude == null) {
+      _quoteError = 'Pilih alamat tersimpan yang memiliki koordinat.';
+      notifyListeners();
+      return;
+    }
+    _isQuoting = true;
+    _quoteError = null;
+    notifyListeners();
+    final generation = _resetGeneration;
+    try {
+      final quote = await ApiService.instance.checkout.quoteFood(
+        merchantId: cart.merchantId ?? '',
+        items: cart.items
+            .map(
+              (line) => <String, Object?>{
+                'menuItemId': line.item.id,
+                'quantity': line.quantity,
+              },
+            )
+            .toList(growable: false),
+        dropoffAddress: _checkoutDraft.address.trim(),
+        dropoffLatitude: _checkoutDraft.latitude!,
+        dropoffLongitude: _checkoutDraft.longitude!,
+        note: _checkoutDraft.note,
+        promoCode: _checkoutPromoCode,
+      );
+      if (generation == _resetGeneration) {
+        _backendQuote = quote;
+        _submissionKey = _newSubmissionKey('food');
+      }
+    } catch (error) {
+      if (generation == _resetGeneration) {
+        _quoteError = error.toString().replaceFirst('Exception: ', '');
+      }
+    } finally {
+      if (generation == _resetGeneration) {
+        _isQuoting = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<bool> applyCheckoutPromo(String code) async {
+    final estimateRef = _backendQuote?['estimateRef']?.toString();
+    if (estimateRef == null || estimateRef.isEmpty) {
+      _quoteError = 'Hitung estimasi terlebih dahulu sebelum memeriksa Promo.';
+      notifyListeners();
+      return false;
+    }
+    try {
+      await ApiService.instance.promos.validatePromo(
+        code: code,
+        estimateRef: estimateRef,
+      );
+    } catch (error) {
+      _quoteError = error.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+    await loadCheckoutEstimate(promoCode: code);
+    final promo = _backendQuote?['promo'];
+    return promo is Map &&
+        promo['code']?.toString() == code.trim().toUpperCase();
+  }
+
+  Future<void> removeCheckoutPromo() async {
+    _checkoutPromoCode = null;
+    _clearCheckoutQuote();
+    notifyListeners();
+    await loadCheckoutEstimate();
+  }
+
   /// Creates one local demo order. Re-entrant calls are ignored so a double tap
   /// cannot create duplicate food orders.
-  Future<FoodOrder?> createOrder({int discount = 0, String? promoCode}) async {
+  Future<FoodOrder?> createOrder({
+    int discount = 0,
+    String? promoCode,
+    String paymentMethod = 'QRIS',
+  }) async {
     if (_isSubmitting) return null;
-
     final cart = this.cart;
     if (cart.isEmpty) {
       _actionError = 'Keranjang demo masih kosong.';
@@ -228,6 +393,17 @@ class FoodController extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+    if (isBackendCatalog &&
+        (_checkoutDraft.latitude == null || _checkoutDraft.longitude == null)) {
+      _actionError = 'Pilih alamat tersimpan yang memiliki koordinat.';
+      notifyListeners();
+      return null;
+    }
+    if (isBackendCatalog && _backendQuote == null) {
+      _actionError = 'Hitung ongkir dan total sebelum membuat pesanan.';
+      notifyListeners();
+      return null;
+    }
 
     _isSubmitting = true;
     _actionError = null;
@@ -235,6 +411,66 @@ class FoodController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (isBackendCatalog) {
+        final estimateRef = _backendQuote?['estimateRef']?.toString();
+        if (estimateRef == null || estimateRef.isEmpty) {
+          _actionError = 'Estimasi sudah tidak tersedia. Hitung ulang ongkir.';
+          return null;
+        }
+        final submissionKey = _submissionKey ??= _newSubmissionKey('food');
+        final response = await ApiService.instance.checkout.createFoodOrder(
+          estimateRef: estimateRef,
+          idempotencyKey: submissionKey,
+          paymentMethod: paymentMethod,
+        );
+        if (generation != _resetGeneration) return null;
+        final snapshot = response['fareSnapshot'];
+        final fare = snapshot is Map
+            ? Map<String, Object?>.from(snapshot)
+            : const <String, Object?>{};
+        final merchant = findMerchant(cart.merchantId ?? '');
+        final order = FoodOrder(
+          id: response['id']?.toString() ?? '',
+          merchantId: cart.merchantId ?? '',
+          merchantName: merchant?.name ?? 'Merchant',
+          lines: List.unmodifiable(
+            cart.items.map(
+              (line) => FoodOrderLine(
+                name: line.item.name,
+                quantity: line.quantity,
+                unitPrice: line.item.price,
+              ),
+            ),
+          ),
+          address: _checkoutDraft.address.trim(),
+          note: _checkoutDraft.note.trim(),
+          subtotal:
+              _asInt(fare['subtotal']) ??
+              _asInt(_backendQuote?['subtotal']) ??
+              0,
+          status: FoodOrderStatus.received,
+          createdAt: DateTime.now(),
+          deliveryFee:
+              _asInt(fare['deliveryFare']) ??
+              _asInt(_backendQuote?['deliveryFee']),
+          totalAmount:
+              _asInt(fare['payableTotal']) ?? _asInt(_backendQuote?['total']),
+          promoCode: fare['promoCode']?.toString(),
+          discount: _asInt(fare['promoDiscount']) ?? 0,
+          isBackend: true,
+          backendStatus: response['status']?.toString() ?? 'CREATED',
+          publicId: response['publicId']?.toString(),
+          paymentStatus: response['paymentStatus']?.toString(),
+          paymentUrl: response['paymentUrl']?.toString(),
+        );
+        _orders[order.id] = order;
+        _cart.clear();
+        _cartMerchantId = null;
+        _checkoutPromoCode = null;
+        _checkoutDraft = const FoodCheckoutDraft();
+        _clearCheckoutQuote();
+        return order;
+      }
       if (_repository.delay > Duration.zero) {
         await Future<void>.delayed(_repository.delay);
       }
@@ -302,15 +538,26 @@ class FoodController extends ChangeNotifier {
     _merchants = const [];
     _isLoading = false;
     _hasLoaded = false;
+    _loadedBackendCatalog = null;
     _loadError = null;
     _actionError = null;
     _isSubmitting = false;
+    _isQuoting = false;
+    _backendQuote = null;
+    _quoteError = null;
+    _submissionKey = null;
     _searchQuery = '';
     _selectedCategory = null;
     _cart.clear();
     _cartMerchantId = null;
     _checkoutDraft = const FoodCheckoutDraft();
     _orders.clear();
+    _backendMenus.clear();
+    _loadingMenus.clear();
+    _menuErrors.clear();
     notifyListeners();
   }
+
+  int? _asInt(Object? value) =>
+      value is num ? value.round() : int.tryParse(value?.toString() ?? '');
 }

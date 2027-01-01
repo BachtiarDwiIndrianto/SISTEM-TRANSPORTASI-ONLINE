@@ -1,0 +1,24 @@
+services:
+  osrm-prepare:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    profiles: [prepare]
+    entrypoint: []
+    command:
+      - /bin/sh
+      - -ec
+      - >-
+        test -f /data/java-latest.osrm || osrm-extract -p /opt/car.lua /data/java-latest.osm.pbf;
+        test -f /data/java-latest.osrm.cells || osrm-partition /data/java-latest.osrm;
+        osrm-customize /data/java-latest.osrm
+    volumes:
+      - ./data:/data
+    restart: "no"
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: ["osrm-routed", "--algorithm", "mld", "--ip", "0.0.0.0", "/data/java-latest.osrm"]
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "127.0.0.1:5000:5000"
+    restart: unless-stopped

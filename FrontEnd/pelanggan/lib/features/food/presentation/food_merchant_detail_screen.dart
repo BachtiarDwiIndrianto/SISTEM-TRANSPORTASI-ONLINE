@@ -15,22 +15,42 @@ import '../state/food_scope.dart';
 import 'food_widgets.dart';
 
 /// Screen 18: Pelanggan Makanan Menu & Keranjang (CUS-18).
-class FoodMerchantDetailScreen extends StatelessWidget {
+class FoodMerchantDetailScreen extends StatefulWidget {
   const FoodMerchantDetailScreen({super.key, required this.merchantId});
 
   final String merchantId;
 
   @override
+  @override
+  State<FoodMerchantDetailScreen> createState() =>
+      _FoodMerchantDetailScreenState();
+}
+
+class _FoodMerchantDetailScreenState extends State<FoodMerchantDetailScreen> {
+  bool _requestedMenu = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_requestedMenu) return;
+    _requestedMenu = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) FoodScope.of(context).loadMenu(widget.merchantId);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final food = FoodScope.of(context);
-    final merchant = food.findMerchant(merchantId);
+    final merchant = food.findMerchant(widget.merchantId);
+    final isBackend = food.isBackendCatalog;
 
     if (merchant == null) {
       return FlowScreenShell(
         spec: CustomerRoutes.inventory[17],
         headline: 'Menu & Keranjang',
         child: EmptyStateView(
-          title: 'Merchant demo tidak ditemukan',
+          title: 'Merchant tidak ditemukan',
           description:
               'ID merchant ini tidak ada di katalog demo lokal. Kembali ke '
               'daftar merchant untuk memilih merchant lain.',
@@ -50,12 +70,14 @@ class FoodMerchantDetailScreen extends StatelessWidget {
     return FlowScreenShell(
       spec: CustomerRoutes.inventory[17],
       headline: 'Menu & Keranjang',
-      subtitle:
-          'Pilih menu demo, atur jumlah, lalu lanjut ke konfirmasi. Harga dan '
-          'ketersediaan masih data simulasi.',
+      subtitle: isBackend
+          ? 'Menu dan harga diambil dari katalog merchant aktif.'
+          : 'Pilih menu demo dan atur jumlah. Data hanya simulasi.',
       bottomBar: AppPrimaryButton(
         key: const Key('food_cart_checkout'),
-        label: canCheckout
+        label: isBackend
+            ? 'Lanjut ke Konfirmasi'
+            : canCheckout
             ? 'Lanjut ke Konfirmasi · ${formatDemoRupiah(cart.subtotal)}'
             : 'Lanjut ke Konfirmasi',
         icon: Icons.arrow_forward,
@@ -96,10 +118,16 @@ class FoodMerchantDetailScreen extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(merchant.name, style: AppTypography.titleMd),
-                          const StatusBadge(
-                            label: 'MERCHANT DEMO',
-                            icon: Icons.science_outlined,
-                            tone: StatusTone.info,
+                          StatusBadge(
+                            label: isBackend
+                                ? 'MERCHANT AKTIF'
+                                : 'MERCHANT DEMO',
+                            icon: isBackend
+                                ? Icons.storefront_outlined
+                                : Icons.science_outlined,
+                            tone: isBackend
+                                ? StatusTone.success
+                                : StatusTone.info,
                           ),
                         ],
                       ),
@@ -141,14 +169,26 @@ class FoodMerchantDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
-          Text('Menu demo', style: AppTypography.headlineSm),
+          Text(
+            isBackend ? 'Menu tersedia' : 'Menu demo',
+            style: AppTypography.headlineSm,
+          ),
           const SizedBox(height: AppSpacing.sm),
-          if (menu.isEmpty)
-            const EmptyStateView(
-              title: 'Menu demo belum tersedia',
-              description:
-                  'Merchant demo ini belum memiliki menu lokal. Tidak ada '
-                  'data menu rekaan yang dimuat.',
+          if (food.isMenuLoading(merchant.id))
+            const LoadingStateView(message: 'Memuat menu merchant...')
+          else if (food.menuError(merchant.id) != null)
+            ErrorStateView(
+              title: 'Menu tidak dapat dimuat',
+              message: food.menuError(merchant.id)!,
+            )
+          else if (menu.isEmpty)
+            EmptyStateView(
+              title: isBackend
+                  ? 'Menu belum tersedia'
+                  : 'Menu demo belum tersedia',
+              description: isBackend
+                  ? 'Merchant belum memasang menu aktif dengan harga.'
+                  : 'Merchant demo ini belum memiliki menu lokal.',
               icon: Icons.menu_book_outlined,
             )
           else
@@ -178,19 +218,20 @@ class FoodMerchantDetailScreen extends StatelessWidget {
           if (food.actionError != null) ...[
             const SizedBox(height: AppSpacing.md),
             ErrorStateView(
-              title: 'Keranjang demo',
+              title: isBackend
+                  ? 'Keranjang tidak dapat diperbarui'
+                  : 'Keranjang demo',
               message: food.actionError!,
               onRetry: food.clearActionError,
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          const FlowNoticeCard(
+          FlowNoticeCard(
             icon: Icons.info_outline,
-            title: 'Batas demo Makanan',
-            message:
-                'Keranjang dan subtotal hanya tersimpan di memori aplikasi. '
-                'Ongkos kirim, biaya layanan, dan aturan merchant belum '
-                'ditetapkan (CR001-TBD-02).',
+            title: isBackend ? 'Pemesanan Makanan' : 'Katalog Makanan',
+            message: isBackend
+                ? 'Harga menu dan ongkir dihitung server. Pesanan dikirim ke sistem.'
+                : 'Keranjang dan subtotal hanya tersimpan di memori aplikasi.',
           ),
         ],
       ),

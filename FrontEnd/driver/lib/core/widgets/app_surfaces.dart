@@ -12,6 +12,9 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.backgroundColor = AppColors.warmSurface,
     this.borderColor = AppColors.warmBorder,
+    this.borderWidth = 1,
+    this.elevated = false,
+    this.radius = AppRadius.lg,
     this.onTap,
   });
 
@@ -19,17 +22,30 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color backgroundColor;
   final Color borderColor;
+  final double borderWidth;
+  final bool elevated;
+  final double radius;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.all(Radius.circular(radius));
     final content = Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: AppRadius.cardBorder,
-        border: Border.all(color: borderColor),
+        borderRadius: borderRadius,
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: elevated
+            ? const [
+                BoxShadow(
+                  color: Color(0x14162B4D),
+                  blurRadius: 20,
+                  offset: Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       child: child,
     );
@@ -38,14 +54,105 @@ class AppCard extends StatelessWidget {
 
     return Material(
       color: Colors.transparent,
-      borderRadius: AppRadius.cardBorder,
+      borderRadius: borderRadius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.cardBorder,
+        borderRadius: borderRadius,
         child: content,
       ),
     );
   }
+}
+
+/// Warm Urban Prestige canvas background matching Stitch's `.canvas-atmosphere`.
+class StitchCanvasBackground extends StatelessWidget {
+  const StitchCanvasBackground({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _StitchAtmospherePainter(),
+      child: child,
+    );
+  }
+}
+
+class _StitchAtmospherePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = AppColors.warmBg,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Geometric OJEK ONLINE emblem aligned with Stitch Master Design System.
+class OjekBrandMark extends StatelessWidget {
+  const OjekBrandMark({super.key, this.size = 44, this.elevated = false});
+
+  final double size;
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.navyPrimary,
+        borderRadius: BorderRadius.all(
+          Radius.circular(size >= 64 ? AppRadius.xl : AppRadius.md),
+        ),
+        boxShadow: elevated
+            ? const [
+                BoxShadow(
+                  color: Color(0x2E162B4D),
+                  blurRadius: 32,
+                  offset: Offset(0, 12),
+                ),
+              ]
+            : null,
+      ),
+      child: CustomPaint(painter: _BrandChevronPainter()),
+    );
+  }
+}
+
+class _BrandChevronPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final whitePaint = Paint()
+      ..color = AppColors.onPrimary
+      ..style = PaintingStyle.fill;
+
+    final amberPaint = Paint()
+      ..color = AppColors.accentBright
+      ..style = PaintingStyle.fill;
+
+    final w = size.width;
+    final h = size.height;
+
+    final path = Path()
+      ..moveTo(w * 0.21, h * 0.71)
+      ..lineTo(w * 0.50, h * 0.17)
+      ..lineTo(w * 0.79, h * 0.71)
+      ..lineTo(w * 0.63, h * 0.71)
+      ..lineTo(w * 0.50, h * 0.45)
+      ..lineTo(w * 0.37, h * 0.71)
+      ..close();
+
+    canvas.drawPath(path, whitePaint);
+    canvas.drawCircle(Offset(w * 0.50, h * 0.73), w * 0.105, amberPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class SectionHeader extends StatelessWidget {

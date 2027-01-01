@@ -1,8 +1,13 @@
+import 'dotenv/config';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
+import { startWarehouseRefreshScheduler } from './services/warehouseScheduler.js';
+import { startOrderLifecycleScheduler } from './services/orderLifecycleService.js';
 
 const config = loadEnv();
 const app = createApp(config);
+const warehouseScheduler = startWarehouseRefreshScheduler({ db: app.locals.db });
+const orderLifecycleScheduler = startOrderLifecycleScheduler({ db: app.locals.db });
 
 const server = app.listen(config.port, () => {
   console.info(
@@ -18,6 +23,8 @@ const server = app.listen(config.port, () => {
 });
 
 function shutdown(signal) {
+  warehouseScheduler.stop();
+  orderLifecycleScheduler.stop();
   console.info(
     JSON.stringify({
       level: 'info',
@@ -26,7 +33,10 @@ function shutdown(signal) {
       timestamp: new Date().toISOString(),
     })
   );
-  server.close(() => process.exit(0));
+  server.close(async () => {
+    await app.locals.db.close();
+    process.exit(0);
+  });
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));

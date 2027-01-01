@@ -1,23 +1,24 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/customer_routes.dart';
+import '../../../core/state/customer_session_controller.dart';
 import '../../../core/state/customer_session_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_buttons.dart';
-import '../../../core/widgets/app_inputs.dart';
 import '../../../core/widgets/app_surfaces.dart';
-import '../data/demo_auth_repository.dart';
-import '../models/demo_auth_models.dart';
+import '../../common/legal_documents_sheet.dart';
 import '../widgets/brand_mark.dart';
 
-/// Screen 2: Pelanggan Masuk & Verifikasi OTP (single route /auth/login).
+enum _AuthEntryMode { login, register, forgotPassword }
+
 class LoginOtpScreen extends StatefulWidget {
   const LoginOtpScreen({super.key});
 
@@ -26,696 +27,881 @@ class LoginOtpScreen extends StatefulWidget {
 }
 
 class _LoginOtpScreenState extends State<LoginOtpScreen> {
-  final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _nameController = TextEditingController();
-  final List<TextEditingController> _otpControllers = List.generate(
-    LocalDemoAuthRepository.otpLength,
-    (_) => TextEditingController(),
-  );
-  final List<FocusNode> _otpFocusNodes = List.generate(
-    LocalDemoAuthRepository.otpLength,
-    (_) => FocusNode(),
-  );
+  final _identityController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _registerNameController = TextEditingController();
+  final _registerIdentityController = TextEditingController();
+  final _registerPasswordController = TextEditingController();
+  final _resetIdentityController = TextEditingController();
+  final _resetNewPasswordController = TextEditingController();
+  final _otpController = TextEditingController();
+  final _otpFocusNode = FocusNode();
 
-  Timer? _resendTimer;
-  int _secondsRemaining = 0;
+  _AuthEntryMode _entryMode = _AuthEntryMode.login;
+  bool _obscurePassword = true;
+  bool _obscureRegisterPassword = true;
+  bool _obscureResetPassword = true;
+  Timer? _cooldownTimer;
+  int _resendSeconds = 0;
 
   @override
   void dispose() {
-    _resendTimer?.cancel();
-    _phoneController.dispose();
-    _nameController.dispose();
-    for (final c in _otpControllers) {
-      c.dispose();
-    }
-    for (final f in _otpFocusNodes) {
-      f.dispose();
-    }
+    _cooldownTimer?.cancel();
+    _identityController.dispose();
+    _passwordController.dispose();
+    _registerNameController.dispose();
+    _registerIdentityController.dispose();
+    _registerPasswordController.dispose();
+    _resetIdentityController.dispose();
+    _resetNewPasswordController.dispose();
+    _otpController.dispose();
+    _otpFocusNode.dispose();
     super.dispose();
   }
 
-  String get _currentOtp => _otpControllers.map((c) => c.text).join();
-
-  void _startResendCooldown([int seconds = 30]) {
-    _resendTimer?.cancel();
-    setState(() => _secondsRemaining = seconds);
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+  void _startCooldown([int seconds = 60]) {
+    _cooldownTimer?.cancel();
+    setState(() => _resendSeconds = seconds);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      if (_secondsRemaining <= 1) {
+      if (_resendSeconds <= 1) {
         timer.cancel();
-        setState(() => _secondsRemaining = 0);
+        setState(() => _resendSeconds = 0);
       } else {
-        setState(() => _secondsRemaining -= 1);
+        setState(() => _resendSeconds -= 1);
       }
     });
   }
 
-  void _clearOtpInputs() {
-    for (final controller in _otpControllers) {
-      controller.clear();
-    }
+  String _formatCountdown(int seconds) {
+    final m = (seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
-  void _fillOtpCode(String code) {
-    final digits = code.replaceAll(RegExp(r'[^0-9]'), '');
-    for (var i = 0; i < _otpControllers.length; i++) {
-      _otpControllers[i].text = i < digits.length ? digits[i] : '';
-    }
-    setState(() {});
-  }
-
-  Future<void> _handlePhoneSubmit() async {
-    final controller = CustomerSessionScope.of(context);
-    final ok = await controller.submitPhoneForOtp(
-      phoneInput: _phoneController.text,
-      customerName: _nameController.text,
-    );
-    if (!mounted || !ok) return;
-
-    _clearOtpInputs();
-    _startResendCooldown(controller.otpChallenge?.resendCooldownSeconds ?? 30);
-    _otpFocusNodes.first.requestFocus();
-  }
-
-  Future<void> _handleOtpVerify() async {
-    final controller = CustomerSessionScope.of(context);
-    final ok = await controller.verifyDemoOtp(_currentOtp);
-    if (!mounted || !ok) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Verifikasi OTP demo berhasil.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  String _postLoginDestination({bool isNewRegistration = false}) {
+    if (isNewRegistration) return CustomerRoutes.locationPermission;
     final requestedLocation = GoRouterState.of(context)
         .uri
         .queryParameters['from'];
-    final nextLocation =
-        CustomerRoutes.isProtectedLocation(requestedLocation ?? '')
+    return CustomerRoutes.isProtectedLocation(requestedLocation ?? '')
         ? requestedLocation!
-        : CustomerRoutes.locationPermission;
-    context.go(nextLocation);
+        : CustomerRoutes.home;
   }
 
-  Future<void> _handleResendOtp() async {
-    final controller = CustomerSessionScope.of(context);
-    await controller.resendDemoOtp();
-    if (!mounted) return;
-    _startResendCooldown(30);
+  Future<void> _submitLogin() async {
+    final session = CustomerSessionScope.of(context);
+    final signedIn = await session.loginWithBackend(
+      identity: _identityController.text,
+      password: _passwordController.text,
+    );
+    if (!mounted || !signedIn) return;
+
+    _passwordController.clear();
+    context.go(_postLoginDestination());
   }
 
-  void _handleOtpDigitChanged(int index, String value) {
-    final controller = CustomerSessionScope.of(context);
-    controller.clearAuthError();
+  Future<void> _submitRegister() async {
+    final session = CustomerSessionScope.of(context);
+    final ok = await session.registerCustomerWithBackend(
+      name: _registerNameController.text,
+      identity: _registerIdentityController.text,
+      password: _registerPasswordController.text,
+    );
+    if (!mounted || !ok) return;
 
-    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length > 1) {
-      for (var offset = 0; offset < digits.length; offset++) {
-        final targetIndex = index + offset;
-        if (targetIndex >= _otpControllers.length) break;
-        _otpControllers[targetIndex].text = digits[offset];
-      }
-      final nextIndex = (index + digits.length).clamp(
-        0,
-        _otpControllers.length - 1,
+    _otpController.clear();
+    _startCooldown(session.otpResendCooldownSeconds);
+  }
+
+  Future<void> _submitForgotPasswordRequest() async {
+    final session = CustomerSessionScope.of(context);
+    final ok = await session.requestBackendPasswordReset(
+      identity: _resetIdentityController.text,
+    );
+    if (!mounted || !ok) return;
+
+    _otpController.clear();
+    _resetNewPasswordController.clear();
+    _startCooldown(session.otpResendCooldownSeconds);
+  }
+
+  Future<void> _submitOtp() async {
+    final session = CustomerSessionScope.of(context);
+    if (session.backendOtpPurpose == 'PASSWORD_RESET') {
+      final ok = await session.confirmBackendPasswordReset(
+        code: _otpController.text,
+        newPassword: _resetNewPasswordController.text,
       );
-      _otpFocusNodes[nextIndex].requestFocus();
-      setState(() {});
+      if (!mounted || !ok) return;
+      _otpController.clear();
+      _resetNewPasswordController.clear();
+      _cooldownTimer?.cancel();
+      setState(() {
+        _resendSeconds = 0;
+        _entryMode = _AuthEntryMode.login;
+        _identityController.text = _resetIdentityController.text.trim();
+      });
       return;
     }
 
-    if (digits.isNotEmpty) {
-      _otpControllers[index].text = digits;
-      _otpControllers[index].selection = const TextSelection.collapsed(
-        offset: 1,
-      );
-      if (index + 1 < _otpFocusNodes.length) {
-        _otpFocusNodes[index + 1].requestFocus();
+    final ok = await session.verifyBackendRegistrationOtp(_otpController.text);
+    if (!mounted) return;
+    if (!ok) {
+      // OTP verification clears the challenge before attempting auto-login.
+      // If that login fails, leave registration and let the verified user sign in.
+      if (_entryMode == _AuthEntryMode.register &&
+          !session.hasPendingBackendOtp) {
+        _otpController.clear();
+        _registerPasswordController.clear();
+        setState(() {
+          _entryMode = _AuthEntryMode.login;
+          _identityController.text = _registerIdentityController.text.trim();
+          _resendSeconds = 0;
+        });
       }
-    } else if (index > 0) {
-      _otpFocusNodes[index - 1].requestFocus();
+      return;
     }
-    setState(() {});
+
+    _otpController.clear();
+    _registerPasswordController.clear();
+    _cooldownTimer?.cancel();
+    if (session.isAuthenticated) {
+      context.go(_postLoginDestination(isNewRegistration: true));
+    } else {
+      setState(() => _entryMode = _AuthEntryMode.login);
+    }
   }
 
-  void _showDemoLegalSheet(String title, String body) {
-    AppBottomSheet.show<void>(
-      context: context,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, style: AppTypography.headlineSm),
-          const SizedBox(height: AppSpacing.sm),
-          Text(body, style: AppTypography.bodyMd),
-          const SizedBox(height: AppSpacing.lg),
-          AppPrimaryButton(
-            label: 'Tutup',
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    );
+  Future<void> _resendOtp() async {
+    final session = CustomerSessionScope.of(context);
+    if (_resendSeconds > 0 || session.isAuthLoading) return;
+    final ok = session.backendOtpPurpose == 'PASSWORD_RESET'
+        ? await session.requestBackendPasswordReset(
+            identity: _resetIdentityController.text,
+          )
+        : await session.resendBackendOtp();
+    if (!mounted || !ok) return;
+    _startCooldown(session.otpResendCooldownSeconds);
+  }
+
+  void _backToEntryStep(CustomerSessionController session) {
+    _cooldownTimer?.cancel();
+    _otpController.clear();
+    session.clearBackendOtpState();
+    session.clearAuthError();
+    setState(() => _resendSeconds = 0);
+  }
+
+  void _switchMode(_AuthEntryMode mode, CustomerSessionController session) {
+    session.clearAuthError();
+    if (mode == _AuthEntryMode.forgotPassword &&
+        _resetIdentityController.text.trim().isEmpty &&
+        _identityController.text.trim().isNotEmpty) {
+      _resetIdentityController.text = _identityController.text.trim();
+    }
+    setState(() => _entryMode = mode);
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = CustomerSessionScope.of(context);
-    final isOtpStep = controller.authStep == AuthFlowStep.otpVerification;
+    final session = CustomerSessionScope.of(context);
+    final isOtpStep = session.hasPendingBackendOtp;
 
     return Scaffold(
       backgroundColor: AppColors.warmBg,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.pageMargin,
-                vertical: AppSpacing.lg,
-              ),
+      body: StitchCanvasBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.pageMargin),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - AppSpacing.xl,
+                  minHeight: constraints.maxHeight - AppSpacing.pageMargin * 2,
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Column(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildBrandHeader(),
+                        Row(
+                          children: [
+                            const OjekBrandMark(size: 42),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'OJEK ONLINE',
+                                    style: AppTypography.titleLg.copyWith(
+                                      color: AppColors.navyPrimary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Aplikasi Pelanggan',
+                                    style: AppTypography.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: AppSpacing.lg),
-                        _buildStepSwitcher(controller, isOtpStep),
+                        _StepIndicatorBar(
+                          isOtpStep: isOtpStep,
+                          onSelectEntry: isOtpStep
+                              ? () => _backToEntryStep(session)
+                              : null,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        AppCard(
+                          padding: const EdgeInsets.all(AppSpacing.pageMargin),
+                          child: isOtpStep
+                              ? _buildOtpStep(session)
+                              : _buildEntryStep(session),
+                        ),
                         const SizedBox(height: AppSpacing.lg),
-                        if (!isOtpStep)
-                          _buildPhoneStepCard(controller)
-                        else
-                          _buildOtpStepCard(controller),
+                        _LegalFooter(
+                          onOpenTerms: () => showLegalDocumentsSheet(
+                            context,
+                            initialTab: LegalDocumentTab.terms,
+                          ),
+                          onOpenPrivacy: () => showLegalDocumentsSheet(
+                            context,
+                            initialTab: LegalDocumentTab.privacy,
+                          ),
+                        ),
                       ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.section),
-                      child: _buildLegalFooter(),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildBrandHeader() {
-    return Row(
+  Widget _buildEntryStep(CustomerSessionController session) {
+    return switch (_entryMode) {
+      _AuthEntryMode.login => _buildLoginForm(session),
+      _AuthEntryMode.register => _buildRegisterForm(session),
+      _AuthEntryMode.forgotPassword => _buildForgotPasswordForm(session),
+    };
+  }
+
+  Widget _buildLoginForm(CustomerSessionController session) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const OjekBrandMark(size: 42),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'OJEK ONLINE',
-                style: AppTypography.titleLg.copyWith(
-                  color: AppColors.navyPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Text('Aplikasi Pelanggan', style: AppTypography.bodySmall),
-            ],
+        const Text('Masuk ke OJEK ONLINE', style: AppTypography.headlineLg),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Masukkan nomor ponsel atau email terdaftar untuk melanjutkan pemesanan.',
+          style: AppTypography.bodyMd.copyWith(color: AppColors.charcoalMuted),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        TextField(
+          key: const Key('database_login_identity'),
+          controller: _identityController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          enabled: !session.isAuthLoading,
+          onChanged: (_) => session.clearAuthError(),
+          decoration: const InputDecoration(
+            labelText: 'Nomor HP atau Email',
+            hintText: '08xx, +628xx, atau nama@email.com',
+            prefixIcon: Icon(Icons.alternate_email),
           ),
         ),
-        const DemoModeBadge(),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          key: const Key('database_login_password'),
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          textInputAction: TextInputAction.done,
+          enabled: !session.isAuthLoading,
+          onChanged: (_) => session.clearAuthError(),
+          onSubmitted: (_) => _submitLogin(),
+          decoration: InputDecoration(
+            labelText: 'Kata sandi',
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              tooltip: _obscurePassword
+                  ? 'Tampilkan kata sandi'
+                  : 'Sembunyikan kata sandi',
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          children: [
+            TextButton(
+              key: const Key('forgot_password_link'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: session.isAuthLoading
+                  ? null
+                  : () => _switchMode(_AuthEntryMode.forgotPassword, session),
+              child: const Text('Lupa kata sandi?'),
+            ),
+            TextButton(
+              key: const Key('register_mode_link'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: session.isAuthLoading
+                  ? null
+                  : () => _switchMode(_AuthEntryMode.register, session),
+              child: const Text('Pelanggan baru? Daftar otomatis'),
+            ),
+          ],
+        ),
+        if (session.authNotice != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _AuthNoticeBanner(message: session.authNotice!),
+        ],
+        if (session.authError != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _LoginError(message: session.authError!),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        AppPrimaryButton(
+          key: const Key('database_login_submit'),
+          label: 'Masuk',
+          icon: Icons.login,
+          isLoading: session.isAuthLoading,
+          onPressed: _submitLogin,
+        ),
       ],
     );
   }
 
-  Widget _buildStepSwitcher(dynamic controller, bool isOtpStep) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.warmWell,
-        borderRadius: AppRadius.pillBorder,
-        border: Border.all(color: AppColors.warmBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _StepTabButton(
-              label: '1. Masuk',
-              selected: !isOtpStep,
-              onTap: controller.isAuthLoading
-                  ? null
-                  : () {
-                      _resendTimer?.cancel();
-                      controller.switchToPhoneStep();
-                    },
-            ),
+  Widget _buildRegisterForm(CustomerSessionController session) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Daftar Pelanggan Baru', style: AppTypography.headlineLg),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Akun baru akan diverifikasi menggunakan kode OTP 6 digit sebelum masuk ke aplikasi.',
+          style: AppTypography.bodyMd.copyWith(color: AppColors.charcoalMuted),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        TextField(
+          key: const Key('register_name_input'),
+          controller: _registerNameController,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          enabled: !session.isAuthLoading,
+          onChanged: (_) => session.clearAuthError(),
+          decoration: const InputDecoration(
+            labelText: 'Nama lengkap',
+            hintText: 'Masukkan nama Anda',
+            prefixIcon: Icon(Icons.person_outline),
           ),
-          Expanded(
-            child: _StepTabButton(
-              label: '2. Verifikasi OTP',
-              selected: isOtpStep,
-              onTap: controller.isAuthLoading
-                  ? null
-                  : () {
-                      if (controller.pendingPhone.isNotEmpty) return;
-                      _handlePhoneSubmit();
-                    },
-            ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          key: const Key('register_identity_input'),
+          controller: _registerIdentityController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          enabled: !session.isAuthLoading,
+          onChanged: (_) => session.clearAuthError(),
+          decoration: const InputDecoration(
+            labelText: 'Nomor HP atau Email',
+            hintText: '0812xxxx atau nama@email.com',
+            prefixIcon: Icon(Icons.alternate_email),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPhoneStepCard(dynamic controller) {
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.pageMargin),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Masuk ke OJEK ONLINE', style: AppTypography.headlineLg),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Masukkan nomor telepon aktif untuk masuk menggunakan simulasi autentikasi demo lokal.',
-            style: AppTypography.bodyMd.copyWith(
-              color: AppColors.charcoalMuted,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppTextField(
-            key: const Key('login_phone_input'),
-            label: 'Nomor Telepon',
-            controller: _phoneController,
-            hintText: 'Contoh: 081234567890',
-            helperText: 'Format nomor HP Indonesia: 08xx atau +628xx',
-            keyboardType: TextInputType.phone,
-            prefixIcon: Icons.phone_android_outlined,
-            enabled: !controller.isAuthLoading,
-            onChanged: (_) => controller.clearAuthError(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AppTextField(
-            key: const Key('login_name_input'),
-            label: 'Nama Pelanggan (Opsional)',
-            controller: _nameController,
-            hintText: 'Contoh: Nadia Pratama',
-            helperText: 'Jika dikosongkan, memakai nama demo Nadia Pratama.',
-            keyboardType: TextInputType.name,
-            prefixIcon: Icons.person_outline,
-            enabled: !controller.isAuthLoading,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              AppChip(
-                label: 'Isi Nomor Demo',
-                selected:
-                    _phoneController.text.trim() ==
-                    LocalDemoAuthRepository.defaultDemoPhone,
-                onTap: controller.isAuthLoading
-                    ? null
-                    : () {
-                        setState(() {
-                          _phoneController.text =
-                              LocalDemoAuthRepository.defaultDemoPhone;
-                          if (_nameController.text.trim().isEmpty) {
-                            _nameController.text =
-                                LocalDemoAuthRepository.defaultDemoName;
-                          }
-                        });
-                        controller.clearAuthError();
-                      },
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          key: const Key('register_password_input'),
+          controller: _registerPasswordController,
+          obscureText: _obscureRegisterPassword,
+          textInputAction: TextInputAction.done,
+          enabled: !session.isAuthLoading,
+          onChanged: (_) => session.clearAuthError(),
+          onSubmitted: (_) => _submitRegister(),
+          decoration: InputDecoration(
+            labelText: 'Kata sandi (minimal 8 karakter)',
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              tooltip: _obscureRegisterPassword
+                  ? 'Tampilkan kata sandi'
+                  : 'Sembunyikan kata sandi',
+              onPressed: () => setState(
+                () => _obscureRegisterPassword = !_obscureRegisterPassword,
               ),
-            ],
+              icon: Icon(
+                _obscureRegisterPassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+            ),
           ),
-          if (controller.authError != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            _AuthInlineError(message: controller.authError!),
-          ],
-          if (controller.authNotice != null &&
-              controller.authError == null) ...[
-            const SizedBox(height: AppSpacing.md),
-            _AuthNoticeCard(message: controller.authNotice!),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          AppPrimaryButton(
-            key: const Key('login_submit_button'),
-            label: 'Lanjut ke Verifikasi OTP',
-            icon: Icons.arrow_forward,
-            isLoading: controller.isAuthLoading,
-            onPressed: _handlePhoneSubmit,
-          ),
+        ),
+        if (session.authError != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          _LoginError(message: session.authError!),
         ],
-      ),
+        const SizedBox(height: AppSpacing.lg),
+        AppPrimaryButton(
+          key: const Key('register_submit_button'),
+          label: 'Lanjut & Kirim Kode',
+          icon: Icons.arrow_forward,
+          isLoading: session.isAuthLoading,
+          onPressed: _submitRegister,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextButton(
+          label: 'Sudah punya akun? Masuk',
+          onPressed: session.isAuthLoading
+              ? null
+              : () => _switchMode(_AuthEntryMode.login, session),
+        ),
+      ],
     );
   }
 
-  Widget _buildOtpStepCard(dynamic controller) {
-    final challenge = controller.otpChallenge;
-    final maskedPhone = challenge?.maskedPhone ?? controller.pendingPhone;
-    final formattedTimer = '00:${_secondsRemaining.toString().padLeft(2, '0')}';
-
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.pageMargin),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Masukkan Kode Verifikasi',
-            style: AppTypography.headlineLg,
+  Widget _buildForgotPasswordForm(CustomerSessionController session) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Pulihkan Kata Sandi', style: AppTypography.headlineLg),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Masukkan nomor HP atau email terdaftar untuk menerima kode OTP 6 digit pemulihan sandi.',
+          style: AppTypography.bodyMd.copyWith(color: AppColors.charcoalMuted),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        TextField(
+          key: const Key('reset_identity_input'),
+          controller: _resetIdentityController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          enabled: !session.isAuthLoading,
+          onChanged: (_) => session.clearAuthError(),
+          onSubmitted: (_) => _submitForgotPasswordRequest(),
+          decoration: const InputDecoration(
+            labelText: 'Nomor HP atau Email terdaftar',
+            hintText: '0812xxxx atau nama@email.com',
+            prefixIcon: Icon(Icons.alternate_email),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Simulasi OTP lokal untuk nomor $maskedPhone. Tidak ada SMS atau WhatsApp yang dikirim.',
-            style: AppTypography.bodyMd.copyWith(
-              color: AppColors.charcoalMuted,
-            ),
-          ),
+        ),
+        if (session.authError != null) ...[
           const SizedBox(height: AppSpacing.md),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.accentTint,
-              borderRadius: AppRadius.inputBorder,
-              border: Border.all(color: AppColors.accentBright),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.info_outline,
-                  color: AppColors.accentOnTint,
-                  size: 18,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Kode OTP Demo untuk pengujian: ${LocalDemoAuthRepository.demoOtpCode}',
-                    style: AppTypography.labelMd.copyWith(
-                      color: AppColors.accentOnTint,
-                      fontWeight: FontWeight.w600,
+          _LoginError(message: session.authError!),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        AppPrimaryButton(
+          key: const Key('reset_request_button'),
+          label: 'Kirim Kode OTP',
+          icon: Icons.mark_email_read_outlined,
+          isLoading: session.isAuthLoading,
+          onPressed: _submitForgotPasswordRequest,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextButton(
+          label: 'Kembali ke Masuk',
+          onPressed: session.isAuthLoading
+              ? null
+              : () => _switchMode(_AuthEntryMode.login, session),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOtpStep(CustomerSessionController session) {
+    final isReset = session.backendOtpPurpose == 'PASSWORD_RESET';
+    final maskedTarget = session.backendOtpIdentifier ?? 'kontak terdaftar';
+    final devCode = session.backendOtpDevCode;
+    final digits = _otpController.text.padRight(6).split('');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          isReset ? 'Verifikasi Reset Sandi' : 'Masukkan kode verifikasi',
+          style: AppTypography.headlineLg,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Kode OTP 6 digit dikirim ke $maskedTarget.',
+          style: AppTypography.bodyMd.copyWith(color: AppColors.charcoalMuted),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        GestureDetector(
+          onTap: () => _otpFocusNode.requestFocus(),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(6, (index) {
+              final char = index < digits.length ? digits[index].trim() : '';
+              final isFocused =
+                  _otpFocusNode.hasFocus &&
+                  (_otpController.text.length == index ||
+                      (_otpController.text.length == 6 && index == 5));
+              return Expanded(
+                child: Container(
+                  height: 52,
+                  margin: EdgeInsets.only(right: index == 5 ? 0 : 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.warmWell,
+                    borderRadius: AppRadius.inputBorder,
+                    border: Border.all(
+                      color: isFocused
+                          ? AppColors.navyPrimary
+                          : AppColors.warmBorder,
+                      width: isFocused ? 2 : 1,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text('Kode OTP (6 Digit)', style: AppTypography.titleSm),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: List.generate(LocalDemoAuthRepository.otpLength, (index) {
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: index == LocalDemoAuthRepository.otpLength - 1
-                        ? 0
-                        : 6,
-                  ),
-                  child: Semantics(
-                    label: 'Digit OTP ${index + 1} dari 6',
-                    child: SizedBox(
-                      height: 54,
-                      child: TextField(
-                        key: Key('otp_digit_$index'),
-                        controller: _otpControllers[index],
-                        focusNode: _otpFocusNodes[index],
-                        enabled: !controller.isAuthLoading,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        maxLength: index == 0 ? 6 : 1,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        style: AppTypography.headlineMd.copyWith(
-                          color: AppColors.navyPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          counterText: '',
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 0,
-                            vertical: 12,
-                          ),
-                          filled: true,
-                          fillColor: AppColors.warmSurface,
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: AppRadius.inputBorder,
-                            borderSide: BorderSide(
-                              color: _otpControllers[index].text.isNotEmpty
-                                  ? AppColors.navyPrimary
-                                  : AppColors.outline,
-                              width: _otpControllers[index].text.isNotEmpty
-                                  ? 1.5
-                                  : 1,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: AppRadius.inputBorder,
-                            borderSide: const BorderSide(
-                              color: AppColors.navyPrimary,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        onChanged: (value) =>
-                            _handleOtpDigitChanged(index, value),
-                      ),
+                  child: Text(
+                    char.isEmpty ? '•' : char,
+                    style: AppTypography.headlineSm.copyWith(
+                      color: char.isEmpty
+                          ? AppColors.charcoalMuted
+                          : AppColors.navyPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
               );
             }),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              AppChip(
-                label: 'Gunakan Kode 123456',
-                selected: _currentOtp == LocalDemoAuthRepository.demoOtpCode,
-                onTap: controller.isAuthLoading
-                    ? null
-                    : () {
-                        controller.clearAuthError();
-                        _fillOtpCode(LocalDemoAuthRepository.demoOtpCode);
-                      },
-              ),
-            ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          key: const Key('otp_code_input'),
+          controller: _otpController,
+          focusNode: _otpFocusNode,
+          keyboardType: TextInputType.number,
+          textInputAction: isReset
+              ? TextInputAction.next
+              : TextInputAction.done,
+          maxLength: 6,
+          enabled: !session.isAuthLoading,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) {
+            session.clearAuthError();
+            setState(() {});
+          },
+          onSubmitted: isReset ? null : (_) => _submitOtp(),
+          decoration: const InputDecoration(
+            labelText: 'Kode OTP 6 digit',
+            hintText: 'Masukkan 6 angka OTP',
+            counterText: '',
+            prefixIcon: Icon(Icons.pin_outlined),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            children: [
-              if (_secondsRemaining > 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+        ),
+        if (devCode != null && devCode.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.infoBg,
+              borderRadius: AppRadius.inputBorder,
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline, size: 18, color: AppColors.info),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
                   child: Text(
-                    'Kirim ulang simulasi dalam $formattedTimer',
+                    'Kode OTP server dev: $devCode',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.charcoalMuted,
+                      color: AppColors.info,
                     ),
                   ),
-                )
-              else
-                AppTextButton(
-                  label: 'Kirim Ulang Kode Demo',
-                  onPressed: controller.isAuthLoading ? null : _handleResendOtp,
                 ),
-              AppTextButton(
-                label: 'Ubah Nomor',
-                onPressed: controller.isAuthLoading
-                    ? null
-                    : () {
-                        _resendTimer?.cancel();
-                        _clearOtpInputs();
-                        controller.switchToPhoneStep();
-                      },
-              ),
-            ],
-          ),
-          if (controller.authError != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            _AuthInlineError(message: controller.authError!),
-          ] else if (controller.authNotice != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            _AuthNoticeCard(message: controller.authNotice!),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          AppPrimaryButton(
-            key: const Key('otp_verify_button'),
-            label: 'Verifikasi & Masuk',
-            isLoading: controller.isAuthLoading,
-            onPressed: _handleOtpVerify,
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  onPressed: () {
+                    setState(() => _otpController.text = devCode);
+                  },
+                  child: Text('Isi $devCode'),
+                ),
+              ],
+            ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildLegalFooter() {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Text('Mode demo lokal: ', style: AppTypography.bodySmall),
-        TextButton(
-          onPressed: () => _showDemoLegalSheet(
-            'Syarat & Ketentuan (Mode Demo)',
-            'Autentikasi, kode OTP, lokasi, dan layanan pada Tahap 3C menggunakan simulasi data dummy lokal tanpa transaksi nyata.',
+        if (isReset) ...[
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            key: const Key('reset_new_password_input'),
+            controller: _resetNewPasswordController,
+            obscureText: _obscureResetPassword,
+            textInputAction: TextInputAction.done,
+            enabled: !session.isAuthLoading,
+            onChanged: (_) => session.clearAuthError(),
+            onSubmitted: (_) => _submitOtp(),
+            decoration: InputDecoration(
+              labelText: 'Kata sandi baru (minimal 8 karakter)',
+              prefixIcon: const Icon(Icons.lock_reset_outlined),
+              suffixIcon: IconButton(
+                tooltip: _obscureResetPassword
+                    ? 'Tampilkan kata sandi'
+                    : 'Sembunyikan kata sandi',
+                onPressed: () => setState(
+                  () => _obscureResetPassword = !_obscureResetPassword,
+                ),
+                icon: Icon(
+                  _obscureResetPassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
           ),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(44, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-          ),
-          child: const Text('Syarat & Ketentuan'),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          children: [
+            if (_resendSeconds > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  'Kirim ulang dalam ${_formatCountdown(_resendSeconds)}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.charcoalMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              )
+            else
+              TextButton(
+                key: const Key('otp_resend_button'),
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                onPressed: session.isAuthLoading ? null : _resendOtp,
+                child: const Text('Kirim ulang OTP'),
+              ),
+            TextButton(
+              key: const Key('otp_change_identity_button'),
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              onPressed: session.isAuthLoading
+                  ? null
+                  : () => _backToEntryStep(session),
+              child: const Text('Ubah nomor'),
+            ),
+          ],
         ),
-        const Text('dan', style: AppTypography.bodySmall),
-        TextButton(
-          onPressed: () => _showDemoLegalSheet(
-            'Kebijakan Privasi (Mode Demo)',
-            'Tidak ada kata sandi, SMS OTP, atau pelacakan GPS perangkat yang dikirim atau disimpan ke server eksternal pada mode demo.',
-          ),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(44, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-          ),
-          child: const Text('Kebijakan Privasi'),
+        if (session.authNotice != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _AuthNoticeBanner(message: session.authNotice!),
+        ],
+        if (session.authError != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _LoginError(message: session.authError!),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        AppPrimaryButton(
+          key: const Key('otp_verify_button'),
+          label: isReset ? 'Simpan Kata Sandi Baru' : 'Verifikasi & Masuk',
+          icon: Icons.verified_user_outlined,
+          isLoading: session.isAuthLoading,
+          onPressed: _submitOtp,
         ),
       ],
     );
   }
 }
 
-class _StepTabButton extends StatelessWidget {
-  const _StepTabButton({
+class _StepIndicatorBar extends StatelessWidget {
+  const _StepIndicatorBar({required this.isOtpStep, this.onSelectEntry});
+
+  final bool isOtpStep;
+  final VoidCallback? onSelectEntry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _StepPill(
+            label: '1. Masuk / Daftar',
+            active: !isOtpStep,
+            onTap: onSelectEntry,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _StepPill(
+            label: '2. Verifikasi OTP',
+            active: isOtpStep,
+            onTap: null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepPill extends StatelessWidget {
+  const _StepPill({
     required this.label,
-    required this.selected,
+    required this.active,
     required this.onTap,
   });
 
   final String label;
-  final bool selected;
+  final bool active;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.navyPrimary : Colors.transparent,
-      borderRadius: AppRadius.pillBorder,
-      child: InkWell(
-        onTap: onTap,
+    final child = Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: active ? AppColors.navyPrimary : AppColors.warmSurface,
         borderRadius: AppRadius.pillBorder,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelMd.copyWith(
-              color: selected ? AppColors.onPrimary : AppColors.charcoalMuted,
-              fontWeight: FontWeight.w600,
+        border: Border.all(
+          color: active ? AppColors.navyPrimary : AppColors.warmBorder,
+        ),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.labelMd.copyWith(
+          color: active ? AppColors.onPrimary : AppColors.charcoalMuted,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+        ),
+      ),
+    );
+    if (onTap == null) return child;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.pillBorder,
+      child: child,
+    );
+  }
+}
+
+class _LegalFooter extends StatelessWidget {
+  const _LegalFooter({required this.onOpenTerms, required this.onOpenPrivacy});
+
+  final VoidCallback onOpenTerms;
+  final VoidCallback onOpenPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        style: AppTypography.bodySmall.copyWith(color: AppColors.charcoalMuted),
+        children: [
+          const TextSpan(text: 'Dengan masuk, Anda menyetujui '),
+          TextSpan(
+            text: 'Syarat & Ketentuan',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.navyPrimary,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
             ),
+            recognizer: TapGestureRecognizer()..onTap = onOpenTerms,
           ),
-        ),
+          const TextSpan(text: ' serta '),
+          TextSpan(
+            text: 'Kebijakan Privasi',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.navyPrimary,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
+            ),
+            recognizer: TapGestureRecognizer()..onTap = onOpenPrivacy,
+          ),
+          const TextSpan(text: ' OJEK ONLINE.'),
+        ],
       ),
+      textAlign: TextAlign.center,
     );
   }
 }
 
-class _AuthInlineError extends StatelessWidget {
-  const _AuthInlineError({required this.message});
+class _AuthNoticeBanner extends StatelessWidget {
+  const _AuthNoticeBanner({required this.message});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: AppColors.errorBg,
-          borderRadius: AppRadius.inputBorder,
-          border: Border.all(color: AppColors.error),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: 18,
-              color: AppColors.onErrorBg,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                message,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.onErrorBg,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AuthNoticeCard extends StatelessWidget {
-  const _AuthNoticeCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.infoBg,
-        borderRadius: AppRadius.inputBorder,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.info),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.check_circle_outline,
-            size: 18,
-            color: AppColors.info,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.info,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        message,
+        style: AppTypography.bodySmall.copyWith(
+          color: AppColors.info,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+class _LoginError extends StatelessWidget {
+  const _LoginError({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.errorBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.error),
+      ),
+      child: Text(
+        message,
+        style: AppTypography.bodySmall.copyWith(
+          color: AppColors.onErrorBg,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+  );
 }

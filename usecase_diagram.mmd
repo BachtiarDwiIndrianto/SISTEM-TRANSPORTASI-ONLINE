@@ -1,0 +1,131 @@
+flowchart LR
+    %% Aktor Utama
+    Pelanggan(["👤 Pelanggan<br/>(App Flutter)"])
+    Driver(["👤 Driver<br/>(App Flutter)"])
+    Admin(["👤 Admin<br/>(Web React)"])
+    Manajer(["👤 Manajer<br/>(Web React - Read Only)"])
+
+    %% Aktor Eksternal
+    Midtrans(["🔌 Payment Gateway<br/>(Midtrans)"])
+    OTP(["🔌 Layanan OTP<br/>(SMS / WA / Email)"])
+    FCM(["🔌 Push Notification<br/>(FCM)"])
+    MapSvc(["🔌 Layanan Peta & Rute<br/>(OSRM / Map Provider)"])
+
+    subgraph Sistem["Sistem Transportasi Online"]
+        direction TB
+
+        subgraph Auth["Autentikasi & Profil"]
+            UC_Reg(["Registrasi & Verifikasi OTP"])
+            UC_Login(["Login, Sesi & Reset Password"])
+            UC_Profil(["Kelola Profil, Alamat & Award"])
+            UC_Notif(["Lihat & Kelola Notifikasi"])
+        end
+
+        subgraph Order["Pemesanan & Layanan"]
+            UC_Cari(["Cari Lokasi & Estimasi Tarif"])
+            UC_Ride(["Pesan Ojek / Mobil"])
+            UC_Food(["Pesan Makanan & Menu Merchant"])
+            UC_Kirim(["Pesan Kirim Barang"])
+            UC_Promo(["Lihat & Validasi Promo"])
+            UC_Batal(["Batalkan Pesanan"])
+        end
+
+        subgraph Trip["Eksekusi & Pelacakan Perjalanan"]
+            UC_DriverOn(["Atur Status Online/Offline & Lokasi"])
+            UC_Offer(["Terima / Tolak Tawaran Pesanan"])
+            UC_Track(["Lacak Perjalanan & Update Status"])
+            UC_Chat(["Chat Pesanan"])
+            UC_Proof(["Unggah/Lihat Bukti Serah-Terima"])
+            UC_History(["Lihat Riwayat & Beri Rating"])
+        end
+
+        subgraph Pay["Pembayaran & Pendapatan"]
+            UC_Pay(["Bayar Pesanan<br/>(Tunai / QRIS / E-Wallet)"])
+            UC_CashConfirm(["Konfirmasi Pembayaran Tunai"])
+            UC_Earning(["Lihat Pendapatan & Dompet"])
+        end
+
+        subgraph Support["Bantuan & Keamanan"]
+            UC_Complaint(["Ajukan Keluhan"])
+            UC_SOS(["Kirim Sinyal Darurat (SOS)"])
+        end
+
+        subgraph AdminOps["Operasional Admin"]
+            UC_AdminDash(["Pantau Dashboard & Activity Flags"])
+            UC_VerifDriver(["Verifikasi Dokumen & Kendaraan Driver"])
+            UC_ManageUser(["Kelola Status Pengguna & Driver"])
+            UC_ManageCatalog(["Kelola Layanan, Tarif, Merchant, Menu & Promo"])
+            UC_HandleSupport(["Tangani Keluhan, Audit & Event SOS"])
+            UC_AdminOrderPay(["Pantau Pesanan, Status Food & Pembayaran"])
+            UC_AdminSPK(["Lihat Laporan Operasional & SPK"])
+        end
+
+        subgraph ManagerBI["Analisis & Pelaporan Manajer"]
+            UC_MgrDash(["Lihat Dashboard & Data Warehouse"])
+            UC_MgrReport(["Analisis Laporan Transaksi, Pendapatan & Kinerja"])
+            UC_MgrExport(["Ekspor Laporan CSV"])
+            UC_MgrMonitor(["Pantau Notifikasi, Keluhan & SOS (Read-Only)"])
+        end
+    end
+
+    %% Relasi Pelanggan
+    Pelanggan --- UC_Reg
+    Pelanggan --- UC_Login
+    Pelanggan --- UC_Profil
+    Pelanggan --- UC_Notif
+    Pelanggan --- UC_Cari
+    Pelanggan --- UC_Ride
+    Pelanggan --- UC_Food
+    Pelanggan --- UC_Kirim
+    Pelanggan --- UC_Promo
+    Pelanggan --- UC_Batal
+    Pelanggan --- UC_Track
+    Pelanggan --- UC_Chat
+    Pelanggan --- UC_Proof
+    Pelanggan --- UC_History
+    Pelanggan --- UC_Pay
+    Pelanggan --- UC_Earning
+    Pelanggan --- UC_Complaint
+    Pelanggan --- UC_SOS
+
+    %% Relasi Driver
+    Driver --- UC_Reg
+    Driver --- UC_Login
+    Driver --- UC_Profil
+    Driver --- UC_Notif
+    Driver --- UC_DriverOn
+    Driver --- UC_Offer
+    Driver --- UC_Track
+    Driver --- UC_Chat
+    Driver --- UC_Proof
+    Driver --- UC_History
+    Driver --- UC_CashConfirm
+    Driver --- UC_Earning
+    Driver --- UC_SOS
+
+    %% Relasi Admin
+    Admin --- UC_Login
+    Admin --- UC_Notif
+    Admin --- UC_AdminDash
+    Admin --- UC_VerifDriver
+    Admin --- UC_ManageUser
+    Admin --- UC_ManageCatalog
+    Admin --- UC_HandleSupport
+    Admin --- UC_AdminOrderPay
+    Admin --- UC_AdminSPK
+
+    %% Relasi Manajer
+    Manajer --- UC_Login
+    Manajer --- UC_MgrDash
+    Manajer --- UC_MgrReport
+    Manajer --- UC_MgrExport
+    Manajer --- UC_MgrMonitor
+
+    %% Relasi Sistem Eksternal
+    UC_Reg --- OTP
+    UC_Login --- OTP
+    UC_Notif --- FCM
+    UC_Cari --- MapSvc
+    UC_Track --- MapSvc
+    UC_Pay --- Midtrans
+    UC_AdminOrderPay --- Midtrans

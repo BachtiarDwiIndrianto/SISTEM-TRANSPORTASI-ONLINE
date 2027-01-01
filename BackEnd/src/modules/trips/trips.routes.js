@@ -11,7 +11,7 @@ import {
   requireRole,
   requireVerifiedDriver,
 } from '../../middlewares/authorize.js';
-import { createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
+import { createUnreleasedFeatureGate, createTbdFeatureHandler } from '../../middlewares/gatedFeature.js';
 import { validateRequest } from '../../middlewares/validate.js';
 import {
   isPlainObject,
@@ -21,10 +21,20 @@ import {
 import { createDbHandler } from '../../utils/routeHandler.js';
 import { recordTripEvent } from '../../services/orderService.js';
 
-export function createTripsRouter({ authenticate, db }) {
+export function createTripsRouter({ config, authenticate, db }) {
   const router = Router();
   const live = db?.isEnabled?.() === true;
   const handle = createDbHandler(db);
+  const transitionsReleased = Boolean(
+    config?.runtime?.allowRideCheckout ||
+    (config?.runtime?.allowFoodDeliveryCheckout && (
+      (!config?.isProduction && config?.runtime?.allowLocalPaymentMock) ||
+      config?.runtime?.allowCr001PilotActivation
+    ))
+  );
+  const unreleasedFeature = transitionsReleased
+    ? (_req, _res, next) => next()
+    : createUnreleasedFeatureGate({ gateIds: ['TD-13'], featureName: 'transisi status perjalanan' });
 
   router.post(
     '/orders/:id/events',
@@ -32,6 +42,7 @@ export function createTripsRouter({ authenticate, db }) {
     requireClientType(CLIENT_TYPES.DRIVER_APP),
     requireRole(ROLES.DRIVER),
     requireVerifiedDriver(),
+    unreleasedFeature,
     validateRequest({
       params: validatePositiveIntParam('id'),
       body: (body) => {
@@ -68,7 +79,7 @@ export function createTripsRouter({ authenticate, db }) {
           new AppError(
             501,
             'FEATURE_GATED_TBD',
-            'Event DRIVER_ARRIVED belum diaktifkan dan menunggu keputusan TD-13 (PRD_S:D-23).',
+            `Event ${req.body.event} belum diaktifkan dan menunggu keputusan TD-13.`,
             [{ gateId: 'TD-13', event: req.body.event, active: false }]
           )
         );

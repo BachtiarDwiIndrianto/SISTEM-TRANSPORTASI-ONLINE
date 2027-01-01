@@ -34,58 +34,22 @@ void main() {
     }
   }
 
-  testWidgets('splash routes to validated local DEMO login', (tester) async {
-    await tester.pumpWidget(const DriverApp());
-    await tester.pumpAndSettle();
+  testWidgets(
+    'splash routes to backend login and validates empty credentials',
+    (tester) async {
+      await tester.pumpWidget(const DriverApp());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Masuk Driver'), findsOneWidget);
-    expect(DriverRoutes.inventory.length, 18);
-    await tester.tap(find.byKey(const Key('driver_login_submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Masukkan ID akun DEMO.'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('driver_login_identity')),
-      'DRIVER-DEMO-01',
-    );
-    await tester.enterText(
-      find.byKey(const Key('driver_login_password')),
-      'bad-password',
-    );
-    await tester.tap(find.byKey(const Key('driver_login_submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('ID atau sandi DEMO tidak cocok.'), findsOneWidget);
-    expect(find.text('Masuk Driver'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('driver_login_password')),
-      'demo1234',
-    );
-    await tester.tap(find.byKey(const Key('driver_login_submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Nara Demo'), findsOneWidget);
-    expect(find.text('OFFLINE · simulasi lokal'), findsOneWidget);
-    await tester.drag(
-      find.byKey(const Key('driver_home_content')),
-      const Offset(0, -1800),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('driver_home_empty_orders')), findsOneWidget);
-    await tester.drag(
-      find.byKey(const Key('driver_home_content')),
-      const Offset(0, 1800),
-    );
-    await tester.pumpAndSettle();
-    final availability = find.byKey(const Key('driver_online_demo_switch'));
-    await tester.tap(availability);
-    await tester.pumpAndSettle();
-    expect(find.text('ONLINE · simulasi lokal'), findsOneWidget);
-    await tester.tap(availability);
-    await tester.pumpAndSettle();
-    expect(find.text('OFFLINE · simulasi lokal'), findsOneWidget);
-  });
-
-  testWidgets('registration and OTP continue into profile documents', (
+      expect(find.text('Masuk Driver'), findsOneWidget);
+      expect(DriverRoutes.inventory.length, 18);
+      expect(find.byKey(const Key('driver_login_identity')), findsOneWidget);
+      expect(find.byKey(const Key('driver_login_password')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('driver_login_submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Masukkan email atau nomor HP akun.'), findsOneWidget);
+    },
+  );
+  testWidgets('registration requires consent before sending backend request', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -93,40 +57,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Nama fiktif DEMO'),
-      'Nama Demo',
+    expect(find.byKey(const Key('driver_register_name')), findsOneWidget);
+    expect(find.byKey(const Key('driver_register_phone')), findsOneWidget);
+    expect(find.byKey(const Key('driver_register_email')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('driver_register_submit')));
+    final button = find.descendant(
+      of: find.byKey(const Key('driver_register_submit')),
+      matching: find.byType(ElevatedButton),
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Kata sandi sementara DEMO'),
-      'demo1234',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Konfirmasi sandi sementara DEMO'),
-      'demo1234',
-    );
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
     await tester.tap(find.byType(CheckboxListTile));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('driver_register_submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Kode OTP DEMO: 123456'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('driver_otp_code')), '000000');
-    await tester.tap(find.text('Verifikasi DEMO'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kode DEMO tidak cocok.'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('driver_otp_resend_demo')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('tidak ada pesan yang dikirim'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('driver_otp_code')), '123456');
-    await tester.tap(find.text('Verifikasi DEMO'));
-    await tester.pumpAndSettle();
-    expect(find.text('Profil & Dokumen'), findsOneWidget);
-    expect(find.textContaining('TD-27'), findsOneWidget);
+    await tester.pump();
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNotNull);
   });
-
   testWidgets('login links to registration and local password recovery', (
     tester,
   ) async {
@@ -139,11 +82,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lupa kata sandi?'));
     await tester.pumpAndSettle();
-    expect(find.text('Pemulihan sandi DEMO'), findsOneWidget);
-    expect(
-      find.textContaining('Tidak ada email atau OTP yang dikirim'),
-      findsOneWidget,
-    );
+    expect(find.text('Atur ulang kata sandi'), findsOneWidget);
+    expect(find.text('Kirim OTP'), findsOneWidget);
   });
 
   testWidgets('route guard redirects private screens before DEMO login', (
@@ -176,7 +116,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Penyimpanan dokumen privat belum aktif'), findsOneWidget);
+    expect(
+      find.text(
+        'Pilih status contoh. Tidak ada unggahan atau pemeriksaan dokumen.',
+      ),
+      findsOneWidget,
+    );
 
     for (final document in ['KTP', 'SIM', 'STNK']) {
       if (document != 'KTP') {
@@ -326,7 +271,7 @@ void main() {
       final offerId = controller.offers.single.id;
       expect(find.text('Permintaan Order'), findsOneWidget);
       expect(find.text('Alya Demo'), findsOneWidget);
-      expect(find.textContaining('fixture DEMO lokal'), findsOneWidget);
+      expect(find.text('fixture DEMO lokal'), findsOneWidget);
       expect(controller.offers.single.service, DriverService.ojek);
 
       final accept = find.byKey(const Key('driver_offer_accept'));
@@ -344,7 +289,10 @@ void main() {
       expect(controller.orderById(offerId)?.status, DriverOrderStatus.enRoute);
       expect(find.text('Menuju Penjemputan'), findsOneWidget);
       expect(find.text('Menuju penjemputan · DEMO'), findsOneWidget);
-      expect(find.textContaining('Tidak ada aksi Driver tiba'), findsOneWidget);
+      expect(
+        find.textContaining('Status lokal tidak dikirim ke backend'),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('driver_arrived')), findsNothing);
       expect(find.byKey(const Key('driver_cancel_order')), findsNothing);
 
@@ -581,13 +529,13 @@ void main() {
         .gateStatus;
 
     expect(gateFor('SCR-DRV-009'), contains('TD-12'));
-    expect(gateFor('SCR-DRV-010'), contains('TD-13'));
+    expect(gateFor('SCR-DRV-010'), contains('konfirmasi tiba'));
     expect(gateFor('SCR-DRV-011'), contains('TD-11'));
     expect(gateFor('SCR-DRV-012'), contains('TD-14'));
-    expect(gateFor('SCR-DRV-015'), contains('TD-15'));
+    expect(gateFor('SCR-DRV-015'), contains('Settlement terkonfirmasi'));
     expect(gateFor('SCR-DRV-018'), contains('TD-18'));
     expect(gateFor('SCR-DRV-017'), contains('TD-21'));
-    expect(gateFor('SCR-DRV-005'), contains('TD-27'));
+    expect(gateFor('SCR-DRV-005'), contains('unggah privat'));
     expect(gateFor('SCR-DRV-006'), contains('TD-36'));
     expect(gateFor('SCR-DRV-008'), contains('TD-37'));
   });
@@ -985,13 +933,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Pengajuan keluhan resmi tetap gated'), findsOneWidget);
+    expect(
+      find.text('Pengajuan keluhan backend belum tersedia di mode DEMO'),
+      findsOneWidget,
+    );
     expect(find.text('Catatan keluhan DEMO'), findsOneWidget);
     expect(find.byKey(const Key('driver_help_message')), findsOneWidget);
-    await tester.tap(find.text('Pesanan DEMO'));
+    final helpToggle = find.widgetWithText(ExpansionTile, 'Pesanan');
+    expect(helpToggle, findsOneWidget);
+    await tester.tap(helpToggle);
     await tester.pumpAndSettle();
     expect(
-      find.text('Bagaimana melihat status pesanan contoh?'),
+      find.text('Bagaimana melihat status pesanan aktif?'),
       findsOneWidget,
     );
     final helpRoute = DriverRoutes.inventory.singleWhere(
@@ -1077,10 +1030,10 @@ void main() {
       final vehicleDetails = find.textContaining('B DEMO 01 (data contoh)');
       await scrollToVisible(tester, vehicleDetails);
       expect(vehicleDetails, findsOneWidget);
-      await scrollToVisible(tester, find.text('Versi aplikasi DEMO'));
+      await scrollToVisible(tester, find.text('Versi aplikasi'));
       expect(find.textContaining('1.0.0+1'), findsOneWidget);
       expect(
-        find.textContaining('Tidak diminta oleh aplikasi DEMO'),
+        find.textContaining('Notifikasi push eksternal belum diaktifkan'),
         findsOneWidget,
       );
       expect(find.textContaining('KTP'), findsNothing);
@@ -1370,21 +1323,15 @@ void main() {
       expect(find.text('Masuk Driver'), findsOneWidget, reason: '$viewport');
       expect(tester.takeException(), isNull, reason: 'login $viewport');
 
-      await tester.enterText(
-        find.byKey(const Key('driver_login_identity')),
-        'DRIVER-DEMO-01',
+      final controller = DriverAppController()..loginDemo(name: 'Nara Demo');
+      await tester.pumpWidget(
+        DriverApp(
+          key: ValueKey('home-${viewport.width}-${viewport.height}'),
+          controller: controller,
+          initialLocation: DriverRoutes.home,
+        ),
       );
-      await tester.enterText(
-        find.byKey(const Key('driver_login_password')),
-        'demo1234',
-      );
-      final login = find.byKey(const Key('driver_login_submit'));
-      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(login);
-      await tester.tap(login);
-      await tester.pumpAndSettle();
-
       final onlineSwitch = find.byKey(const Key('driver_online_demo_switch'));
       for (var attempt = 0; attempt < 8; attempt++) {
         if (onlineSwitch.evaluate().isNotEmpty &&

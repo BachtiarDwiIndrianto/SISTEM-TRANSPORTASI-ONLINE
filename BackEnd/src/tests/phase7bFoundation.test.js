@@ -61,10 +61,12 @@ describe('Phase 7B health, readiness, environment, and observability', () => {
     assert.equal(body.data.checks.database.active, false);
     assert.deepEqual(body.data.checks.database.gates, ['TD-16', 'TD-17']);
 
-    assert.equal(body.data.checks.integrations.active, 0);
+    assert.equal(body.data.checks.integrations.active, 1);
     assert.equal(body.data.checks.integrations.total, 4);
-    assert.ok(body.data.checks.integrations.providers.every((provider) => provider.active === false));
-    assert.ok(body.data.checks.integrations.providers.every((provider) => provider.isStub === true));
+    assert.ok(body.data.checks.integrations.providers.filter((provider) => provider.name !== 'storage').every((provider) => provider.active === false));
+    assert.equal(body.data.checks.integrations.providers.find((provider) => provider.name === 'storage')?.active, true);
+    assert.ok(body.data.checks.integrations.providers.filter((provider) => provider.name !== 'storage').every((provider) => provider.isStub === true));
+    assert.equal(body.data.checks.integrations.providers.find((provider) => provider.name === 'storage')?.isStub, false);
 
     assert.equal(body.data.checks.migration.toolConfigured, false);
     assert.equal(body.data.checks.migration.executionAvailable, false);
@@ -104,7 +106,7 @@ describe('Phase 7B health, readiness, environment, and observability', () => {
     const res = await fetch(`${baseUrl}/api/v1/health`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: 'x'.repeat(200 * 1024) }),
+      body: JSON.stringify({ data: 'x'.repeat(8 * 1024 * 1024) }),
     });
     const body = await res.json();
 
@@ -200,8 +202,13 @@ describe('Phase 7B health, readiness, environment, and observability', () => {
     assert.throws(() => loadEnv({ DB_PORT: '70000' }), /Invalid DB_PORT value/);
     assert.throws(() => loadEnv({ JWT_ACCESS_SECRET: 'short-secret' }), /JWT_ACCESS_SECRET/);
     assert.throws(() => loadEnv({ MAP_PROVIDER: 'google' }), /MAP_PROVIDER="google" is not allowed/);
-    assert.throws(() => loadEnv({ OTP_PROVIDER: 'twilio' }), /OTP_PROVIDER="twilio" is not allowed/);
-    assert.throws(() => loadEnv({ PUSH_PROVIDER: 'fcm' }), /PUSH_PROVIDER="fcm" is not allowed/);
+    assert.throws(
+      () => loadEnv({ OTP_PROVIDER: 'twilio' }),
+      /Twilio OTP requires a valid account SID, auth token, and sender or messaging service SID/
+    );
+    const fcmConfig = loadEnv({ PUSH_PROVIDER: 'fcm' });
+    assert.equal(fcmConfig.integrations.pushProvider, 'fcm');
+    assert.equal(fcmConfig.integrations.fcmProjectId, '');
     assert.throws(
       () => loadEnv({ STORAGE_PROVIDER: 's3' }),
       /STORAGE_PROVIDER="s3" is not allowed/
@@ -224,7 +231,7 @@ describe('Phase 7B health, readiness, environment, and observability', () => {
       DB_USER: 'should-not-be-read',
       DB_PASSWORD: 'should-not-be-read',
     });
-    assert.deepEqual(Object.keys(config.db), ['enabled', 'host', 'port', 'name']);
+    assert.deepEqual(Object.keys(config.db), ['enabled', 'ssl', 'host', 'port', 'name']);
     assert.equal(JSON.stringify(config).includes('should-not-be-read'), false);
     assert.equal(config.db.enabled, false);
   });

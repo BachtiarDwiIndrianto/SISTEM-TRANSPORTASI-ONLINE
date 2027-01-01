@@ -40,13 +40,12 @@ class _FoodMerchantsScreenState extends State<FoodMerchantsScreen> {
   Widget build(BuildContext context) {
     final food = FoodScope.of(context);
     final visible = food.filteredMerchants;
+    final isBackend = food.isBackendCatalog;
 
     return FlowScreenShell(
       spec: CustomerRoutes.inventory[16],
       headline: 'Makanan',
-      subtitle:
-          'Katalog merchant demo dengan data lokal. Tidak ada Merchant API, '
-          'backend, atau transaksi nyata.',
+      subtitle: isBackend ? 'Merchant dan menu aktif dari katalog backend.' : 'Katalog merchant demo dengan data lokal. Tidak ada transaksi nyata.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -77,21 +76,28 @@ class _FoodMerchantsScreenState extends State<FoodMerchantsScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
           if (food.isLoading)
-            const LoadingStateView(message: 'Memuat merchant demo...')
+            LoadingStateView(
+              message: isBackend
+                  ? 'Memuat merchant...'
+                  : 'Memuat merchant demo...',
+            )
           else if (food.loadError != null)
             ErrorStateView(
-              title: 'Gagal memuat merchant demo',
+              title: 'Gagal memuat merchant',
               message: food.loadError!,
               onRetry: () => food.loadMerchants(),
             )
           else if (visible.isEmpty)
             EmptyStateView(
               title: food.merchants.isEmpty
-                  ? 'Merchant demo belum tersedia'
+                  ? (isBackend
+                        ? 'Belum ada merchant aktif'
+                        : 'Merchant demo belum tersedia')
                   : 'Tidak ada merchant yang cocok',
               description: food.merchants.isEmpty
-                  ? 'Katalog lokal belum dimuat. Muat ulang data demo untuk '
-                        'mencoba alur Makanan.'
+                  ? (isBackend
+                        ? 'Admin perlu mengaktifkan merchant dan menu berharga di portal.'
+                        : 'Katalog lokal belum dimuat. Muat ulang data demo untuk mencoba alur Makanan.')
                   : 'Ubah kata kunci atau filter kategori untuk melihat '
                         'merchant demo lainnya.',
               icon: Icons.storefront_outlined,
@@ -107,7 +113,7 @@ class _FoodMerchantsScreenState extends State<FoodMerchantsScreen> {
             )
           else ...[
             Text(
-              'Merchant demo (${visible.length})',
+              '${isBackend ? 'Merchant aktif' : 'Merchant demo'} (${visible.length})',
               style: AppTypography.headlineSm,
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -121,13 +127,12 @@ class _FoodMerchantsScreenState extends State<FoodMerchantsScreen> {
             ],
           ],
           const SizedBox(height: AppSpacing.lg),
-          const FlowNoticeCard(
-            icon: Icons.science_outlined,
-            title: 'Katalog demo lokal',
-            message:
-                'Nama merchant, menu, dan harga adalah data simulasi. '
-                'Operasi merchant dan tarif Makanan masih NEEDS CLARIFICATION '
-                '(CR001-TBD-01/02); tidak ada portal Merchant terpisah.',
+          FlowNoticeCard(
+            icon: Icons.info_outline,
+            title: isBackend ? 'Pemesanan Makanan' : 'Katalog Makanan',
+            message: isBackend
+                ? 'Nama merchant dan harga menu berasal dari katalog. Checkout menghitung ongkir dan menyimpan pesanan.'
+                : 'Nama merchant, menu, dan harga adalah data simulasi. Tidak ada transaksi nyata.',
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
@@ -135,13 +140,16 @@ class _FoodMerchantsScreenState extends State<FoodMerchantsScreen> {
             runSpacing: AppSpacing.sm,
             children: [
               AppTextButton(
-                label: 'Muat ulang data demo',
+                label: isBackend
+                    ? 'Muat ulang katalog'
+                    : 'Muat ulang data demo',
                 onPressed: () => food.loadMerchants(),
               ),
-              AppTextButton(
-                label: 'Simulasi error',
-                onPressed: () => food.loadMerchants(simulateError: true),
-              ),
+              if (!isBackend)
+                AppTextButton(
+                  label: 'Simulasi error',
+                  onPressed: () => food.loadMerchants(simulateError: true),
+                ),
             ],
           ),
         ],

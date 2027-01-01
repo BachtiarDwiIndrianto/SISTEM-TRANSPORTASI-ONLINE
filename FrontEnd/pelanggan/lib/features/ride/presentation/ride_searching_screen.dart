@@ -98,12 +98,13 @@ class _RideSearchingScreenState extends State<RideSearchingScreen> {
   }
 
   Widget _buildSearching(BuildContext context, RideOrder order) {
+    final ride = RideScope.of(context);
     return RideScreenShell(
       spec: CustomerRoutes.inventory[4],
       headline: 'Mencari Driver',
-      subtitle:
-          'Matching Driver disimulasikan secara lokal. Tidak ada Driver atau '
-          'backend nyata yang dihubungi.',
+      subtitle: ride.isBackendSession
+          ? 'Matching memakai Driver fiktif pada backend simulasi lokal.'
+          : 'Matching Driver disimulasikan secara lokal. Tidak ada Driver atau backend bersama yang dihubungi.',
       actions: [
         IconButton(
           icon: const Icon(Icons.help_outline),
@@ -121,8 +122,10 @@ class _RideSearchingScreenState extends State<RideSearchingScreen> {
         children: [
           RideStatusStepper(status: order.status),
           const SizedBox(height: AppSpacing.lg),
-          const LoadingStateView(
-            message: 'Mencari Driver terdekat (simulasi)...',
+          LoadingStateView(
+            message: ride.isBackendSession
+                ? 'Menunggu Driver fiktif yang berstatus Online...'
+                : 'Mencari Driver terdekat (simulasi)...',
           ),
           const SizedBox(height: AppSpacing.lg),
           RideRouteSummary(
@@ -130,48 +133,53 @@ class _RideSearchingScreenState extends State<RideSearchingScreen> {
             destination: order.destination,
           ),
           const SizedBox(height: AppSpacing.lg),
-          RideNoticeCard(
-            icon: Icons.science_outlined,
-            title: 'Kontrol simulasi',
-            message:
-                'Pilih salah satu hasil simulasi untuk menguji pemulihan '
-                'pencarian tanpa Driver.',
-            tone: StatusTone.info,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              AppChip(
-                label: 'Simulasi tidak ditemukan',
-                selected: false,
-                onTap: () =>
-                    RideScope.of(context)
-                        .failSearch(order.id, DemoDriverSearchOutcome.notFound),
-              ),
-              AppChip(
-                label: 'Simulasi timeout',
-                selected: false,
-                onTap: () =>
-                    RideScope.of(context)
-                        .failSearch(order.id, DemoDriverSearchOutcome.timedOut),
-              ),
-            ],
-          ),
+          if (!ride.isBackendSession) ...[
+            RideNoticeCard(
+              icon: Icons.science_outlined,
+              title: 'Kontrol simulasi',
+              message: 'Pilih salah satu hasil simulasi untuk menguji pemulihan pencarian tanpa Driver.',
+              tone: StatusTone.info,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                AppChip(
+                  label: 'Simulasi tidak ditemukan',
+                  selected: false,
+                  onTap: () => ride.failSearch(
+                    order.id,
+                    DemoDriverSearchOutcome.notFound,
+                  ),
+                ),
+                AppChip(
+                  label: 'Simulasi timeout',
+                  selected: false,
+                  onTap: () => ride.failSearch(
+                    order.id,
+                    DemoDriverSearchOutcome.timedOut,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildDriverFound(BuildContext context, RideOrder order) {
+    final ride = RideScope.of(context);
     final isAssigned = order.status == RideOrderStatus.driverAssigned;
     final driver = order.driver;
 
     return RideScreenShell(
       spec: CustomerRoutes.inventory[4],
       headline: 'Mencari Driver',
-      subtitle: 'Driver demo ditemukan. Lanjutkan ke pelacakan perjalanan.',
+      subtitle: ride.isBackendSession
+          ? 'Driver simulasi telah menerima pesanan.'
+          : 'Driver demo ditemukan. Lanjutkan ke pelacakan perjalanan.',
       actions: [
         IconButton(
           icon: const Icon(Icons.help_outline),
@@ -199,7 +207,9 @@ class _RideSearchingScreenState extends State<RideSearchingScreen> {
           const SizedBox(height: AppSpacing.lg),
           RideNoticeCard(
             icon: Icons.check_circle_outline,
-            title: 'Driver ditemukan (Demo)',
+            title: ride.isBackendSession
+                ? 'Driver simulasi ditemukan'
+                : 'Driver ditemukan (Demo)',
             message: isAssigned
                 ? 'Driver demo menerima pesanan dan bersiap menuju titik '
                       'jemput.'
@@ -230,9 +240,9 @@ class _RideSearchingScreenState extends State<RideSearchingScreen> {
     return RideScreenShell(
       spec: CustomerRoutes.inventory[4],
       headline: 'Mencari Driver',
-      subtitle:
-          'Pencarian berakhir tanpa Driver. Pemulihan mengikuti alur demo '
-          'lokal.',
+      subtitle: ride.isBackendSession
+          ? 'Pencarian simulasi selesai setelah batas waktu tanpa Driver fiktif.'
+          : 'Pencarian berakhir tanpa Driver. Pemulihan mengikuti alur demo lokal.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -241,18 +251,23 @@ class _RideSearchingScreenState extends State<RideSearchingScreen> {
             title: timedOut
                 ? 'Batas waktu pencarian'
                 : 'Driver tidak ditemukan',
-            message: timedOut
-                ? 'Pencarian demo berakhir karena batas waktu simulasi. '
-                      'Batas waktu nyata mengikuti keputusan D-13/D-23.'
+            message: ride.isBackendSession
+                ? 'Tidak ada Driver simulasi Online yang menerima pesanan dalam 10 menit.'
+                : timedOut
+                ? 'Pencarian demo berakhir karena batas waktu simulasi. Batas waktu nyata mengikuti keputusan D-13/D-23.'
                 : 'Tidak ada Driver demo yang menerima pesanan ini.',
             tone: StatusTone.warning,
           ),
           const SizedBox(height: AppSpacing.lg),
           AppPrimaryButton(
             key: const Key('ride_searching_retry'),
-            label: 'Cari Driver Lagi',
+            label: ride.isBackendSession
+                ? 'Buat Pesanan Baru'
+                : 'Cari Driver Lagi',
             icon: Icons.refresh,
-            onPressed: () => ride.retrySearch(widget.orderId),
+            onPressed: ride.isBackendSession
+                ? () => context.go(CustomerRoutes.rideDestination)
+                : () => ride.retrySearch(widget.orderId),
           ),
           const SizedBox(height: AppSpacing.sm),
           AppSecondaryButton(

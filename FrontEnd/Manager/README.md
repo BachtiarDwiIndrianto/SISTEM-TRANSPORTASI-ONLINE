@@ -1,16 +1,17 @@
-# React + Vite
+# Portal Manager OJEK ONLINE
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Menjalankan aplikasi lokal
 
-Currently, two official plugins are available:
+1. Siapkan backend dan database sesuai `BackEnd/.env.example`, lalu jalankan backend pada port `3000`.
+2. Salin `.env.example` menjadi `.env` di folder ini. Atur `VITE_API_BASE_URL` bila backend berjalan di alamat lain.
+3. Jalankan `npm ci` lalu `npm run dev` dari folder `FrontEnd/Manager` (Vite port `5174`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Login menggunakan `POST /api/v1/auth/sessions` dengan `clientType: MANAGER_WEB`. Access/refresh token disimpan pada `sessionStorage` dan access token diperbarui bila kedaluwarsa. Portal membatasi sesi ke role `manager` serta tetap read-only. Tombol Keluar mencabut sesi pada backend.
 
-## React Compiler
+## Ketersediaan data
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Dashboard dan halaman laporan memanggil endpoint `/api/v1/manager`. Data contoh statis sudah dihapus. Endpoint metrik masih mengikuti gate TD/CR backend; halaman menampilkan status gate atau respons data langsung dari server. Beberapa halaman tanpa endpoint baca menampilkan status endpoint yang belum tersedia. Koneksi frontend tidak membuka gate backend.
 
-## Expanding the ESLint configuration
+SPK Prioritas Wilayah tersedia pada menu Analisis dan memakai metode SAW pada agregat pesanan berdasarkan grid 0,05 derajat dari koordinat titik jemput. Skor memakai jumlah pesanan (25%), tingkat selesai (25%), tingkat batal/tanpa Driver (20%), waktu sampai Driver menerima (15%), dan jumlah Driver unik yang melayani (15%). Hasil adalah rekomendasi baca-saja; zona bukan batas kecamatan dan waktu tunggu hanya memakai pesanan dengan status penerimaan Driver.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Akun Manager harus sudah dibuat dan aktif di database. Koneksi database runtime memerlukan pengaturan eksplisit backend (`DB_ENABLED=true` dan `ALLOW_DB_RUNTIME=true`); tanpa database, backend tidak dapat membuat sesi login.

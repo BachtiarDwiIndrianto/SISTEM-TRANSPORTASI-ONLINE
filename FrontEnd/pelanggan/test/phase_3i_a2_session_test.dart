@@ -39,6 +39,7 @@ CustomerSessionController _session({bool authenticated = false}) {
       simulatedDelay: Duration.zero,
     ),
     initialProfile: authenticated ? _profile : null,
+    restoreBackendSession: () async => null,
   );
 }
 

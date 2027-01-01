@@ -4,11 +4,21 @@ import { AppError } from './errorHandler.js';
 
 export function createSecurityMiddleware(allowedOrigins) {
   const originSet = new Set(allowedOrigins);
+  const isDev = process.env.NODE_ENV !== 'production';
 
   const corsMiddleware = cors({
     origin(origin, callback) {
       // Allow non-browser clients (curl, mobile apps, health probes) without Origin header.
-      if (!origin || originSet.has(origin)) {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      // Di development, izinkan semua localhost dengan port berapapun
+      if (isDev && /^https?:\/\/(?:localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+        callback(null, true);
+        return;
+      }
+      if (originSet.has(origin)) {
         callback(null, true);
         return;
       }

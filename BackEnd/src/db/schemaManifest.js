@@ -8,8 +8,10 @@ export const CORE_TABLES = Object.freeze([
   'services',
   'promos',
   'orders',
+  'order_ratings',
   'driver_locations',
   'payments',
+  'payment_attempts',
   'driver_earnings',
   'complaints',
 ]);
@@ -37,21 +39,19 @@ export const PROPOSED_CR001_TABLES = Object.freeze([
 
 // Deferred tables are excluded from CORE_TABLES and from executable batches until their TD gates close.
 export const DEFERRED_TABLES = Object.freeze([
-  Object.freeze({ name: 'ratings', status: 'INACTIVE_MVP', gate: 'TD-21' }),
   Object.freeze({ name: 'activity_flags', status: 'TBD', gate: 'TD-32' }),
-  Object.freeze({ name: 'payment_attempts', status: 'TBD_PHASE_2', gate: 'TD-34' }),
   Object.freeze({ name: 'manager_reports', status: 'PROPOSED_OPTIONAL', gate: 'TD-23' }),
   Object.freeze({ name: 'service_pricing_versions', status: 'PROPOSED_OPTIONAL', gate: 'TD-11' }),
 ]);
 
 export const DB_CONVENTIONS = Object.freeze({
-  rdbms: 'mysql',
-  recommendedVersions: ['8.0', '8.4'],
-  engine: 'InnoDB',
-  charset: 'utf8mb4',
-  collation: 'utf8mb4_unicode_ci',
-  timestampFormat: 'DATETIME(3) UTC',
-  primaryKeyCandidate: 'BIGINT UNSIGNED AUTO_INCREMENT',
+  rdbms: 'postgresql',
+  recommendedVersions: ['15', '16', '17'],
+  engine: 'default',
+  charset: 'UTF8',
+  collation: 'database_default',
+  timestampFormat: 'TIMESTAMPTZ UTC',
+  primaryKeyCandidate: 'BIGINT GENERATED ALWAYS AS IDENTITY',
   moneyType: 'DECIMAL(12,2)',
   coordinateType: 'DECIMAL(10,7)',
   statusColumnApproach: 'VARCHAR(32) + CHECK',

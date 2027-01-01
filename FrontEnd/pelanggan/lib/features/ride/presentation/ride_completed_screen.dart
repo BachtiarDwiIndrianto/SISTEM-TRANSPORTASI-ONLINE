@@ -11,6 +11,7 @@ import '../../../core/widgets/app_surfaces.dart';
 import '../../common/flow_screen_shell.dart';
 import '../../payment/state/payment_scope.dart';
 import '../../payment/models/payment_models.dart';
+import '../../orders/presentation/customer_order_rating_card.dart';
 import '../models/ride_models.dart';
 import '../state/ride_scope.dart';
 import 'ride_widgets.dart';
@@ -105,6 +106,10 @@ class RideCompletedScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           RideFareCard(fare: order.fare, totalLabel: 'Total biaya'),
+          if (customerCanRate(context)) ...[
+            const SizedBox(height: AppSpacing.md),
+            CustomerOrderRatingCard(orderId: order.id),
+          ],
           if (order.promoDiscount > 0) ...[
             const SizedBox(height: AppSpacing.sm),
             FlowValueRow(

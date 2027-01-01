@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/customer_routes.dart';
+import '../../../core/services/api_service.dart';
+import '../../../core/state/customer_session_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -16,8 +20,8 @@ import '../../common/flow_screen_shell.dart';
 
 /// Screen 13: Pelanggan Bantuan & Keluhan (CUS-13).
 ///
-/// The help articles are static demo copy. The complaint form records a local
-/// DEMO ticket only: there is no support backend, SLA, or official channel yet.
+/// Help articles remain informational; complaint records use the backend for
+/// authenticated sessions and local state for offline demo sessions.
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key, this.orderId});
 
@@ -32,6 +36,12 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   ComplaintCategory _category = ComplaintCategory.order;
   String? _orderId;
   bool _showValidation = false;
+  bool _sessionChecked = false;
+  bool _isBackend = false;
+  bool _isLoadingComplaints = false;
+  bool _isSubmitting = false;
+  String? _backendError;
+  List<Map<String, Object?>> _backendComplaints = const [];
 
   @override
   void initState() {
@@ -40,12 +50,84 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_sessionChecked) return;
+    _sessionChecked = true;
+    _isBackend =
+        CustomerSessionScope.maybeOf(context)?.hasBackendSession ?? false;
+    if (_isBackend) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_loadBackendComplaints());
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _message.dispose();
     super.dispose();
   }
 
-  void _submit(CustomerAccountController account) {
+  Future<void> _loadBackendComplaints() async {
+    setState(() => _isLoadingComplaints = true);
+    try {
+      final rows = await ApiService.instance.support.listComplaints();
+      if (!mounted) return;
+      setState(() {
+        _backendComplaints = rows;
+        _backendError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _backendError = error.toString());
+    } finally {
+      if (mounted) setState(() => _isLoadingComplaints = false);
+    }
+  }
+
+  Future<void> _submit(CustomerAccountController account) async {
+    if (_isBackend) {
+      final description = _message.text.trim();
+      if (description.length < 5) {
+        setState(() {
+          _showValidation = true;
+          _backendError = 'Isi pengaduan minimal 5 karakter.';
+        });
+        return;
+      }
+      setState(() {
+        _isSubmitting = true;
+        _backendError = null;
+      });
+      try {
+        final response = await ApiService.instance.support.submitComplaint(
+          category: _category.id,
+          description: description,
+          orderId: _orderId,
+        );
+        if (!mounted) return;
+        _message.clear();
+        await _loadBackendComplaints();
+        if (!mounted) return;
+        final id = response['id']?.toString();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              id == null
+                  ? 'Pengaduan terkirim.'
+                  : 'Pengaduan terkirim · tiket #$id.',
+            ),
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _backendError = error.toString());
+      } finally {
+        if (mounted) setState(() => _isSubmitting = false);
+      }
+      return;
+    }
     final success = account.submitComplaint(
       category: _category,
       message: _message.text,
@@ -66,24 +148,29 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   @override
   Widget build(BuildContext context) {
     final account = CustomerAccountScope.of(context);
+    final isBackend =
+        CustomerSessionScope.maybeOf(context)?.hasBackendSession ?? false;
     final spec = CustomerRoutes.inventory[12];
 
     return FlowScreenShell(
       spec: spec,
       headline: 'Bantuan & Keluhan',
-      subtitle: 'Kanal resmi dan SLA masih belum ditetapkan',
+      subtitle: isBackend
+          ? 'Kirim dan pantau tiket bantuan dari akun Anda.'
+          : 'Mode demo lokal; tiket tidak dikirim ke tim dukungan.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const FlowNoticeCard(
-            icon: Icons.science_outlined,
-            title: 'Mode DEMO lokal',
-            message:
-                'Pengaduan, status penanganan, dan notifikasi pada layar ini '
-                'disimpan hanya di memori aplikasi. Tidak ada tiket yang '
-                'dikirim ke tim dukungan dan tidak ada SLA resmi.',
-            tone: StatusTone.warning,
-          ),
+          if (!isBackend)
+            const FlowNoticeCard(
+              icon: Icons.science_outlined,
+              title: 'Mode DEMO lokal',
+              message:
+                  'Pengaduan, status penanganan, dan notifikasi pada layar ini '
+                  'disimpan hanya di memori aplikasi. Tidak ada tiket yang '
+                  'dikirim ke tim dukungan dan tidak ada SLA resmi.',
+              tone: StatusTone.warning,
+            ),
           const SizedBox(height: AppSpacing.section),
           const SectionHeader(title: 'Bantuan cepat'),
           const SizedBox(height: AppSpacing.sm),
@@ -110,12 +197,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 'Layar Kirim hanya memperagakan alur antarmuka.',
           ),
           const SizedBox(height: AppSpacing.section),
-          _buildComplaintForm(account),
+          _buildComplaintForm(account, isBackend),
           const SizedBox(height: AppSpacing.section),
           SectionHeader(
             title: 'Riwayat pengaduan',
-            actionLabel: account.complaints.isEmpty ? null : 'Bersihkan isian',
-            onAction: account.complaints.isEmpty
+            actionLabel: isBackend
+                ? 'Muat ulang'
+                : (account.complaints.isEmpty ? null : 'Bersihkan isian'),
+            onAction: isBackend
+                ? _loadBackendComplaints
+                : account.complaints.isEmpty
                 ? null
                 : () {
                     _message.clear();
@@ -123,7 +214,58 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                   },
           ),
           const SizedBox(height: AppSpacing.sm),
-          if (account.complaints.isEmpty)
+          if (_backendError != null) ...[
+            Text(
+              _backendError!,
+              style: AppTypography.bodySmall.copyWith(color: AppColors.error),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (isBackend && _isLoadingComplaints)
+            const Center(child: CircularProgressIndicator())
+          else if (isBackend && _backendComplaints.isEmpty)
+            const AppCard(
+              backgroundColor: AppColors.warmWell,
+              child: Text('Belum ada tiket pengaduan untuk akun ini.'),
+            )
+          else if (isBackend)
+            for (final complaint in _backendComplaints) ...[
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${complaint['category'] ?? 'Pengaduan'} · ${complaint['status'] ?? 'OPEN'}',
+                      style: AppTypography.titleSm,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      complaint['description']?.toString() ?? '',
+                      style: AppTypography.bodyMd,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Tiket #${complaint['id'] ?? '—'} · ${complaint['createdAt'] ?? ''}',
+                      style: AppTypography.bodySmall,
+                    ),
+                    if ((complaint['resolutionNote']?.toString() ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Catatan tindak lanjut',
+                        style: AppTypography.titleSm,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        complaint['resolutionNote'].toString(),
+                        style: AppTypography.bodyMd,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ]
+          else if (account.complaints.isEmpty)
             const AppCard(
               backgroundColor: AppColors.warmWell,
               child: Text(
@@ -155,16 +297,23 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     );
   }
 
-  Widget _buildComplaintForm(CustomerAccountController account) {
+  Widget _buildComplaintForm(
+    CustomerAccountController account,
+    bool isBackend,
+  ) {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Ajukan pengaduan (Demo)', style: AppTypography.titleMd),
+          Text(
+            isBackend ? 'Ajukan pengaduan' : 'Ajukan pengaduan (Demo)',
+            style: AppTypography.titleMd,
+          ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Kategori, isi, dan status penanganan di bawah adalah simulasi. '
-            'Aturan pengaduan resmi masih NEEDS CLARIFICATION.',
+            isBackend
+                ? 'Tiket dikirim ke backend dan dapat ditinjau oleh tim Admin. Waktu penyelesaian belum dijanjikan.'
+                : 'Kategori, isi, dan status penanganan di bawah adalah simulasi lokal.',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.charcoalMuted,
             ),
@@ -190,13 +339,17 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             key: const Key('complaint_message'),
             label: 'Isi pengaduan',
             controller: _message,
-            hintText: 'Jelaskan kendala demo Anda (minimal 10 karakter)',
+            hintText: isBackend
+                ? 'Jelaskan kendala Anda (minimal 5 karakter)'
+                : 'Jelaskan kendala demo Anda (minimal 10 karakter)',
             maxLines: 4,
             minLines: 3,
             helperText: _orderId == null
                 ? 'Tidak terhubung ke pesanan tertentu'
-                : 'Terkait pesanan demo $_orderId',
-            errorText: _showValidation ? account.error : null,
+                : '${isBackend ? 'Terkait pesanan' : 'Terkait pesanan demo'} $_orderId',
+            errorText: _showValidation
+                ? (account.error ?? _backendError)
+                : null,
           ),
           if (_showValidation && _orderId != null) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -209,8 +362,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           const SizedBox(height: AppSpacing.md),
           AppPrimaryButton(
             key: const Key('complaint_submit'),
-            label: 'Kirim pengaduan demo',
+            label: _isSubmitting
+                ? 'Mengirim…'
+                : (isBackend ? 'Kirim pengaduan' : 'Kirim pengaduan demo'),
             icon: Icons.send_outlined,
+            isLoading: _isSubmitting,
             onPressed: () => _submit(account),
           ),
         ],

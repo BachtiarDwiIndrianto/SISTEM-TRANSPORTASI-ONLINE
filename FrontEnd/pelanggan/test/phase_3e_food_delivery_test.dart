@@ -107,6 +107,12 @@ void _seedDeliveryDraft(DeliveryController delivery) {
   delivery.setRecipientName('Rina Demo');
   delivery.setRecipientPhone('081234567890');
   delivery.setPackageDescription('Dokumen dalam amplop cokelat');
+  delivery.setPackageMeasurements(
+    weightKg: '1',
+    lengthCm: '20',
+    widthCm: '15',
+    heightCm: '10',
+  );
 }
 
 Future<DeliveryOrder> _seedDeliveryOrder(
@@ -280,6 +286,10 @@ void main() {
         recipientName: 'Rina Demo',
         recipientPhone: '081234567890',
         packageDescription: 'Dokumen dalam amplop cokelat',
+        weightKg: '1',
+        lengthCm: '20',
+        widthCm: '15',
+        heightCm: '10',
       );
 
       expect(DeliveryValidation.firstError(const DeliveryDraft()), isNotNull);
@@ -440,7 +450,7 @@ void main() {
         location: CustomerRoutes.foodMerchants,
         food: failing,
       );
-      expect(find.text('Gagal memuat merchant demo'), findsOneWidget);
+      expect(find.text('Gagal memuat merchant'), findsOneWidget);
       expect(find.textContaining('Simulasi gagal memuat'), findsWidgets);
 
       final filtering = _foodController();
@@ -671,6 +681,22 @@ void main() {
           find.byKey(const Key('delivery_package_input')),
           'Dokumen dalam amplop cokelat',
         );
+        await tester.enterText(
+          find.byKey(const Key('delivery_weight_input')),
+          '1',
+        );
+        await tester.enterText(
+          find.byKey(const Key('delivery_length_input')),
+          '20',
+        );
+        await tester.enterText(
+          find.byKey(const Key('delivery_width_input')),
+          '15',
+        );
+        await tester.enterText(
+          find.byKey(const Key('delivery_height_input')),
+          '10',
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('delivery_create_continue')));
@@ -778,36 +804,34 @@ void main() {
       expect(inventory[22].path, CustomerRoutes.deliveryOrderStatusPattern);
     });
 
-    test('Customer lib does not import external service packages', () {
-      const forbidden = [
-        'package:http/',
-        'package:dio/',
-        'firebase',
-        'supabase',
-        'google_maps_flutter',
-        'geolocator',
-        'package:url_launcher/',
-        'package:flutter_stripe',
-        'package:image_picker/',
-        'package:camera/',
-      ];
-      final offenders = <String>[];
-      final files = Directory('lib')
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((file) => file.path.endsWith('.dart'));
+    test(
+      'Customer API and location integrations stay in their feature layers',
+      () {
+        const integrationPackages = ['package:http/', 'package:geolocator/'];
+        const expected = {
+          'lib/core/network/api_client.dart: package:http/',
+          'lib/features/auth/presentation/location_permission_screen.dart: package:geolocator/',
+          'lib/features/orders/presentation/customer_order_screens.dart: package:geolocator/',
+        };
+        final imports = <String>{};
+        final files = Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'));
 
-      for (final file in files) {
-        final content = file.readAsStringSync().toLowerCase();
-        for (final token in forbidden) {
-          if (content.contains(token)) {
-            offenders.add('${file.path}: $token');
+        for (final file in files) {
+          final content = file.readAsStringSync().toLowerCase();
+          for (final package in integrationPackages) {
+            if (content.contains(package)) {
+              final path = file.path.replaceAll('\\', '/');
+              imports.add('$path: $package');
+            }
           }
         }
-      }
 
-      expect(offenders, isEmpty);
-    });
+        expect(imports, expected);
+      },
+    );
   });
 
   group('Phase 3E responsive layout', () {

@@ -1,0 +1,9 @@
+﻿Kelompok,Item,Status,Jumlah,Nilai (Rp)
+Ringkasan,Total pesanan,,2,
+Ringkasan,Selesai,,2,
+Ringkasan,Dibatalkan,,0,
+Layanan,DELIVERY,,1,
+Layanan,FOOD,,1,
+Pembayaran,MIDTRANS,FAILED,1,10000
+Pembayaran,MIDTRANS,PAID,1,10000
+Status pesanan,COMPLETED,,2,

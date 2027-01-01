@@ -20,10 +20,12 @@ export function createEarningsRouter({ authenticate, db }) {
     validateRequest({
       query: validatePaginationAndSort(),
     }),
-    createTbdFeatureHandler({
-      gateId: 'TD-15, TD-16',
-      featureName: 'riwayat pendapatan dan komisi driver',
-    })
+    live
+      ? handle(listEarnings)
+      : createTbdFeatureHandler({
+          gateId: 'TD-16, TD-17',
+          featureName: 'riwayat pendapatan dan komisi driver',
+        })
   );
 
   return router;

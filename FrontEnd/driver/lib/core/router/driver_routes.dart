@@ -91,7 +91,7 @@ class DriverRoutes {
       code: 'SCR-DRV-005',
       name: 'Lengkapi Profil & Dokumen',
       path: profileDocuments,
-      gateStatus: 'Aktif MVP (storage privat stub TD-27)',
+      gateStatus: 'Aktif (unggah privat JPG, PNG, PDF)',
       nextRoute: vehicles,
       nextLabel: 'Lanjut ke Data Kendaraan',
     ),
@@ -134,7 +134,8 @@ class DriverRoutes {
       code: 'SCR-DRV-010',
       name: 'Menuju Penjemputan',
       path: tripPickupPattern,
-      gateStatus: 'Aktif MVP (DRIVER_ARRIVED & batal gated TD-13)',
+      gateStatus:
+          'Backend aktif: konfirmasi tiba dan pembatalan pra-perjalanan',
       nextRoute: '/trips/order-001/in-trip',
       nextLabel: 'Lihat Perjalanan Berlangsung',
     ),
@@ -176,8 +177,9 @@ class DriverRoutes {
       code: 'SCR-DRV-015',
       name: 'Pendapatan Driver',
       path: earnings,
-      gateStatus: 'Gated TD-15 (komisi & pendapatan bersih null)',
-      isGated: true,
+      gateStatus:
+          'Settlement terkonfirmasi; pembayaran yang menunggu tetap pending',
+      isGated: false,
     ),
     DriverScreenSpec(
       index: 16,

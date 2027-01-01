@@ -26,6 +26,7 @@ CustomerSessionController _controller({bool authenticated = true}) {
     ),
     initialProfile: authenticated ? _demoprofile : null,
     initialLocationStatus: DemoLocationStatus.allowedDemo,
+    restoreBackendSession: () async => null,
   );
 }
 
@@ -96,7 +97,7 @@ void main() {
         settle: false,
       );
       await tester.pump();
-      expect(find.text('Memeriksa sesi demo...'), findsOneWidget);
+      expect(find.text('Menyiapkan aplikasi...'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 80));
       await tester.pumpAndSettle();
 

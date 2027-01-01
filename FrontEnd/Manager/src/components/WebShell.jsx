@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import { OfflineState } from './StateViews';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { StatusBadge } from './StatusBadge';
+import { BackendConnectionStatus } from './BackendConnectionStatus';
+import { useAuth } from '../state/AuthContext';
 
 function getVisibleDrawerControls(drawer) {
   return Array.from(drawer?.querySelectorAll('a[href], button:not([disabled])') || []).filter(
@@ -9,13 +10,40 @@ function getVisibleDrawerControls(drawer) {
   );
 }
 
-export function WebShell({ brandTitle, brandShort, navGroups, children }) {
+function getInitials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'MG';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function OjekBrandEmblem({ inverse = false }) {
+  return (
+    <span className={`stitch-brand-emblem ${inverse ? 'is-inverse' : ''}`} aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path
+          d="M5 17L12 4L19 17H15.2L12 10.8L8.8 17H5Z"
+          fill={inverse ? '#162B4D' : '#FFFFFF'}
+        />
+        <circle cx="12" cy="17.5" r="2.5" fill="#D97706" />
+      </svg>
+    </span>
+  );
+}
+
+export function WebShell({ brandTitle, navGroups, children }) {
+  const navigate = useNavigate();
+  const { session, logout } = useAuth();
+  const userName = session?.user?.name || 'Manajer Bisnis';
+  const initials = getInitials(userName);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => window.matchMedia('(max-width: 1023px)').matches
   );
-  const [offlineDemo, setOfflineDemo] = useState(false);
   const drawerRef = useRef(null);
   const closeDrawerRef = useRef(null);
   const menuBtnRef = useRef(null);
@@ -24,6 +52,11 @@ export function WebShell({ brandTitle, brandShort, navGroups, children }) {
   const pendingFocusRef = useRef(null);
   const lastResponsiveFocusRef = useRef(null);
   const isModalOpen = isMobileViewport && mobileOpen;
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 1023px)');
@@ -161,9 +194,7 @@ export function WebShell({ brandTitle, brandShort, navGroups, children }) {
       >
         <div className="web-sidebar-header">
           <div className="web-brand">
-            <span className="web-brand-mark" aria-hidden="true">
-              {brandShort}
-            </span>
+            <OjekBrandEmblem />
             {!collapsed ? <span className="web-brand-title">{brandTitle}</span> : null}
           </div>
 
@@ -219,6 +250,12 @@ export function WebShell({ brandTitle, brandShort, navGroups, children }) {
             </section>
           ))}
         </nav>
+
+        {!collapsed ? (
+          <div className="web-sidebar-footer">
+            <span>Data Agregat Non-PII</span>
+          </div>
+        ) : null}
       </aside>
 
       <div className="web-main-wrap">
@@ -235,28 +272,27 @@ export function WebShell({ brandTitle, brandShort, navGroups, children }) {
               Menu
             </button>
             <StatusBadge label="Mode Baca (Read-Only)" tone="info" prefix="[Read-Only]" />
-            <StatusBadge label="Pratinjau lokal" tone="neutral" prefix="[DEMO]" />
+            {session?.simulationMode ? <StatusBadge label="Data simulasi lokal" tone="warning" prefix="[Lokal]" /> : null}
           </div>
 
           <div className="web-topbar-right">
-            <button
-              type="button"
-              className={`btn-chip ${offlineDemo ? 'is-selected' : ''}`}
-              aria-pressed={offlineDemo}
-              onClick={() => setOfflineDemo((previous) => !previous)}
-            >
-              {offlineDemo ? 'DEMO · Simulasi offline aktif' : 'DEMO · Simulasikan offline'}
-            </button>
             <NavLink to="/notifications" className="btn btn-ghost">Notifikasi</NavLink>
-            <NavLink to="/profile" className="btn btn-ghost">Profil</NavLink>
+            <NavLink to="/profile" className="web-user-pill" aria-label={`Profil ${userName}`}>
+              <span className="web-user-avatar" aria-hidden="true">{initials}</span>
+              <span className="web-user-meta">
+                <strong>{userName}</strong>
+                <small>Manajer Bisnis</small>
+              </span>
+            </NavLink>
+            <button type="button" className="btn btn-ghost" onClick={handleLogout}>Keluar</button>
           </div>
         </header>
 
-        {offlineDemo ? (
-          <OfflineState message="DEMO · Simulasi state offline lokal aktif. Tidak ada koneksi backend atau data live." />
-        ) : null}
 
-        <main className="web-main">{children}</main>
+        <main className="web-main">
+          <BackendConnectionStatus />
+          {children}
+        </main>
       </div>
     </div>
   );

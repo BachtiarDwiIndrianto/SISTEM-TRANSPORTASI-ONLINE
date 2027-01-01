@@ -1,10 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../state/customer_session_controller.dart';
-import '../../features/account/presentation/account_screen.dart';
-import '../../features/account/models/account_models.dart';
-import '../../features/activity/presentation/activity_detail_screen.dart';
-import '../../features/activity/presentation/activity_screen.dart';
+import '../../features/account/presentation/customer_account_backend_screen.dart';
 import '../../features/auth/presentation/location_permission_screen.dart';
 import '../../features/auth/presentation/login_otp_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
@@ -15,20 +12,11 @@ import '../../features/food/presentation/food_checkout_screen.dart';
 import '../../features/food/presentation/food_merchant_detail_screen.dart';
 import '../../features/food/presentation/food_merchants_screen.dart';
 import '../../features/food/presentation/food_order_status_screen.dart';
+import '../../features/home/presentation/customer_backend_screen.dart';
 import '../../features/help/presentation/help_center_screen.dart';
-import '../../features/home/customer_home_screen.dart';
-import '../../features/notifications/presentation/notifications_screen.dart';
-import '../../features/payment/models/payment_models.dart';
-import '../../features/payment/presentation/payment_screens.dart';
+import '../../features/orders/presentation/customer_order_screens.dart';
+import '../../features/notifications/presentation/customer_notifications_backend_screen.dart';
 import '../../features/promo/presentation/promo_list_screen.dart';
-import '../../features/ride/models/ride_models.dart';
-import '../../features/ride/presentation/ride_cancel_screen.dart';
-import '../../features/ride/presentation/ride_completed_screen.dart';
-import '../../features/ride/presentation/ride_confirm_screen.dart';
-import '../../features/ride/presentation/ride_destination_screen.dart';
-import '../../features/ride/presentation/ride_in_trip_screen.dart';
-import '../../features/ride/presentation/ride_pickup_screen.dart';
-import '../../features/ride/presentation/ride_searching_screen.dart';
 import 'customer_routes.dart';
 
 GoRouter createCustomerRouter({
@@ -54,95 +42,102 @@ GoRouter createCustomerRouter({
         path: spec.path,
         name: spec.routeName,
         builder: (context, state) {
-          final orderId = state.pathParameters['orderId'] ?? 'unknown';
-          final initialService = RideServiceType.tryParse(
-            state.uri.queryParameters['service'],
-          );
-
           switch (spec.path) {
             case CustomerRoutes.splash:
               return SplashScreen(splashDelay: splashDelay);
             case CustomerRoutes.login:
               return const LoginOtpScreen();
+            case CustomerRoutes.home:
+              return const CustomerBackendScreen(title: 'Beranda Pelanggan');
+            case CustomerRoutes.rideDestination:
+            case CustomerRoutes.rideConfirm:
+              return CustomerOrderScreen(
+                initialServiceCode: state.uri.queryParameters['service'],
+              );
+            case CustomerRoutes.activity:
+              return const CustomerOrdersScreen();
+            case CustomerRoutes.activityDetailPattern:
+            case CustomerRoutes.rideSearchingPattern:
+            case CustomerRoutes.ridePickupPattern:
+            case CustomerRoutes.rideInTripPattern:
+              return CustomerOrderDetailScreen(
+                orderId: state.pathParameters['orderId'] ?? 'unknown',
+                screenTitle: switch (spec.path) {
+                  CustomerRoutes.rideSearchingPattern => 'Mencari Driver',
+                  CustomerRoutes.ridePickupPattern => 'Pelacakan Perjalanan',
+                  CustomerRoutes.rideInTripPattern => 'Perjalanan Berlangsung',
+                  _ => 'Detail Pesanan',
+                },
+              );
+            case CustomerRoutes.rideCompletedPattern:
+              return CustomerRideCompletedScreen(
+                orderId: state.pathParameters['orderId'] ?? 'unknown',
+              );
+            case CustomerRoutes.rideCancelPattern:
+              return CustomerRideCancelScreen(
+                orderId: state.pathParameters['orderId'] ?? 'unknown',
+              );
+            case CustomerRoutes.account:
+              return const CustomerAccountBackendScreen();
+            case CustomerRoutes.notifications:
+              return const CustomerNotificationsBackendScreen();
             case CustomerRoutes.locationPermission:
               return const LocationPermissionScreen();
-            case CustomerRoutes.home:
-              return const CustomerHomeScreen();
-            case CustomerRoutes.rideDestination:
-              return RideDestinationScreen(
-                initialService: initialService,
-                initialAddress: state.extra is SavedAddress
-                    ? state.extra! as SavedAddress
-                    : null,
-              );
-            case CustomerRoutes.rideConfirm:
-              return RideConfirmScreen(initialService: initialService);
-            case CustomerRoutes.rideSearchingPattern:
-              return RideSearchingScreen(orderId: orderId);
-            case CustomerRoutes.ridePickupPattern:
-              return RidePickupScreen(orderId: orderId);
-            case CustomerRoutes.rideInTripPattern:
-              return RideInTripScreen(orderId: orderId);
-            case CustomerRoutes.rideCancelPattern:
-              return RideCancelScreen(orderId: orderId);
-            case CustomerRoutes.rideCompletedPattern:
-              return RideCompletedScreen(orderId: orderId);
             case CustomerRoutes.foodMerchants:
               return const FoodMerchantsScreen();
             case CustomerRoutes.foodMerchantDetailPattern:
               return FoodMerchantDetailScreen(
-                merchantId: state.pathParameters['merchantId'] ?? 'unknown',
+                merchantId: state.pathParameters['merchantId'] ?? '',
               );
             case CustomerRoutes.foodCheckout:
               return const FoodCheckoutScreen();
             case CustomerRoutes.foodOrderStatusPattern:
-              return FoodOrderStatusScreen(orderId: orderId);
+              return FoodOrderStatusScreen(
+                orderId: state.pathParameters['orderId'] ?? 'unknown',
+              );
             case CustomerRoutes.deliveryCreate:
               return const DeliveryCreateScreen();
             case CustomerRoutes.deliveryConfirm:
               return const DeliveryConfirmScreen();
             case CustomerRoutes.deliveryOrderStatusPattern:
-              return DeliveryOrderStatusScreen(orderId: orderId);
+              return DeliveryOrderStatusScreen(
+                orderId: state.pathParameters['orderId'] ?? 'unknown',
+              );
             case CustomerRoutes.promos:
               return const PromoListScreen();
-            case CustomerRoutes.activity:
-              return const CustomerActivityScreen();
-            case CustomerRoutes.activityDetailPattern:
-              return CustomerActivityDetailScreen(orderId: orderId);
-            case CustomerRoutes.account:
-              return const CustomerAccountScreen();
+            case CustomerRoutes.paymentQrisPattern:
+            case CustomerRoutes.paymentEWalletPattern:
+            case CustomerRoutes.paymentStatusPattern:
+              return CustomerOrderDetailScreen(
+                orderId: state.pathParameters['orderId'] ?? 'unknown',
+                screenTitle: 'Status Pembayaran',
+              );
             case CustomerRoutes.help:
               return HelpCenterScreen(
                 orderId: state.uri.queryParameters['orderId'],
               );
-            case CustomerRoutes.notifications:
-              return const NotificationsScreen();
-            case CustomerRoutes.paymentStatusPattern:
-              return PaymentStatusScreen(
-                orderId: orderId,
-                service: PaymentServiceX.tryParse(
-                  state.uri.queryParameters['service'],
-                ),
-                amount: int.tryParse(state.uri.queryParameters['amount'] ?? ''),
-                serviceCompleted: state.uri.queryParameters['ready'] == 'true',
-              );
-            case CustomerRoutes.paymentQrisPattern:
-              return PaymentAttemptScreen(
-                orderId: orderId,
-                method: PaymentMethod.qrisDemo,
-              );
-            case CustomerRoutes.paymentEWalletPattern:
-              return PaymentAttemptScreen(
-                orderId: orderId,
-                method: PaymentMethod.externalWalletDemo,
-              );
             default:
-              throw StateError(
-                'No Customer screen builder registered for ${spec.path}.',
-              );
+              return CustomerBackendScreen(title: _featureTitle(spec.path));
           }
         },
       );
     }).toList(),
   );
+}
+
+String _featureTitle(String path) {
+  if (path.contains('activity') || path.contains('orders')) {
+    return 'Riwayat Pesanan';
+  }
+  if (path.contains('account')) return 'Akun Pelanggan';
+  if (path.contains('notification')) return 'Notifikasi';
+  if (path.contains('payment')) return 'Pembayaran';
+  if (path.contains('promo')) return 'Promo';
+  if (path.contains('food') || path.contains('merchant')) {
+    return 'Pesan Makanan';
+  }
+  if (path.contains('delivery')) return 'Kirim Barang';
+  if (path.contains('ride') || path.contains('trip')) return 'Perjalanan';
+  if (path.contains('help')) return 'Bantuan';
+  return 'Layanan Pelanggan';
 }

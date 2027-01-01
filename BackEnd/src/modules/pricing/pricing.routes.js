@@ -23,7 +23,7 @@ export function createPricingRouter({ config, authenticate, db }) {
     maxRequests: config.rateLimit.maxRequests,
   });
 
-  // EP-PRC-001: Official 4-service catalog; availability stays false until DB and TD-11/CR001 gates pass.
+  // EP-PRC-001: Availability is derived from service-specific runtime and provider readiness.
   router.get(
     '/services',
     authenticate,
@@ -65,6 +65,7 @@ export function createPricingRouter({ config, authenticate, db }) {
             'price',
           ]),
         ];
+        if (body.promoCode !== undefined && (typeof body.promoCode !== 'string' || !/^[A-Za-z0-9_-]{3,40}$/.test(body.promoCode.trim()))) errors.push({ field: 'promoCode', message: 'Kode Promo tidak valid.' });
         if (typeof body.serviceId !== 'string' || !/^[1-9]\d*$/.test(body.serviceId)) {
           errors.push({ field: 'serviceId', message: 'serviceId harus berupa integer positif.' });
         }

@@ -8,11 +8,13 @@ import { createDbHandler } from '../../utils/routeHandler.js';
 import {
   createSavedAddress,
   getCustomerProfile,
+  getCustomerWallet,
   listOrderMessages,
   listSavedAddresses,
   sendOrderMessage,
   updateCustomerProfile,
 } from '../../services/customerDriverService.js';
+import { getOrderRating, submitOrderRating } from '../../services/ratingService.js';
 
 export function createCustomersRouter({ authenticate, db }) {
   const router = Router();
@@ -30,6 +32,14 @@ export function createCustomersRouter({ authenticate, db }) {
     live
       ? handle(getCustomerProfile)
       : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'profil pelanggan' })
+  );
+
+  router.get(
+    '/customers/me/wallet',
+    ...guardCustomer,
+    live
+      ? handle(getCustomerWallet)
+      : createTbdFeatureHandler({ gateId: 'TD-16, TD-17', featureName: 'ringkasan dompet pelanggan' })
   );
 
   router.patch(
@@ -91,6 +101,35 @@ export function createCustomersRouter({ authenticate, db }) {
     requireRole(ROLES.CUSTOMER, ROLES.DRIVER),
     validateRequest({ params: (params) => (/^[1-9]\d*$/.test(params?.orderId ?? '') ? { valid: true, value: params } : { valid: false, errors: [{ field: 'orderId', message: 'orderId tidak valid.' }] }) }),
     live ? handle(listOrderMessages) : createTbdFeatureHandler({ gateId: 'TD-16, TD-18', featureName: 'pesanan teks' })
+  );
+
+  router.get(
+    '/orders/:orderId/ratings',
+    authenticate,
+    requireClientType(CLIENT_TYPES.CUSTOMER_APP, CLIENT_TYPES.DRIVER_APP),
+    requireRole(ROLES.CUSTOMER, ROLES.DRIVER),
+    validateRequest({
+      params: (params) => (/^[1-9]\d*$/.test(params?.orderId ?? '')
+        ? { valid: true, value: params }
+        : { valid: false, errors: [{ field: 'orderId', message: 'orderId harus berupa bilangan bulat positif.' }] }),
+    }),
+    live ? handle(getOrderRating) : createTbdFeatureHandler({ gateId: 'TD-21', featureName: 'rating pesanan' })
+  );
+
+  router.post(
+    '/orders/:orderId/ratings',
+    authenticate,
+    requireClientType(CLIENT_TYPES.CUSTOMER_APP, CLIENT_TYPES.DRIVER_APP),
+    requireRole(ROLES.CUSTOMER, ROLES.DRIVER),
+    validateRequest({
+      params: (params) => (/^[1-9]\d*$/.test(params?.orderId ?? '')
+        ? { valid: true, value: params }
+        : { valid: false, errors: [{ field: 'orderId', message: 'orderId harus berupa bilangan bulat positif.' }] }),
+      body: (body) => (Number.isInteger(body?.rating) && body.rating >= 1 && body.rating <= 5
+        ? { valid: true, value: body }
+        : { valid: false, errors: [{ field: 'rating', message: 'Rating harus berupa bilangan bulat dari 1 sampai 5.' }] }),
+    }),
+    live ? handle(submitOrderRating) : createTbdFeatureHandler({ gateId: 'TD-21', featureName: 'rating pesanan' })
   );
 
   router.post(

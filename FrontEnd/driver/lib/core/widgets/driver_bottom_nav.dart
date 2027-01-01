@@ -61,6 +61,13 @@ class DriverBottomNav extends StatelessWidget {
       decoration: const BoxDecoration(
         color: AppColors.warmSurface,
         border: Border(top: BorderSide(color: AppColors.warmBorder)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x14162B4D),
+            blurRadius: 18,
+            offset: Offset(0, -5),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -88,9 +95,9 @@ class DriverBottomNav extends StatelessWidget {
                           AnimatedContainer(
                             duration: MediaQuery.disableAnimationsOf(context)
                                 ? Duration.zero
-                                : const Duration(milliseconds: 160),
-                            width: 28,
-                            height: 3,
+                                : const Duration(milliseconds: 120),
+                            width: 36,
+                            height: 4,
                             decoration: BoxDecoration(
                               color: isActive
                                   ? AppColors.accent
@@ -99,12 +106,23 @@ class DriverBottomNav extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Icon(
-                            isActive ? item.activeIcon : item.icon,
-                            size: 22,
-                            color: isActive
-                                ? AppColors.navyPrimary
-                                : AppColors.charcoalMuted,
+                          Container(
+                            width: 40,
+                            height: 28,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isActive
+                                  ? AppColors.navySoft
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                            child: Icon(
+                              isActive ? item.activeIcon : item.icon,
+                              size: 22,
+                              color: isActive
+                                  ? AppColors.navyPrimary
+                                  : AppColors.charcoalMuted,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(

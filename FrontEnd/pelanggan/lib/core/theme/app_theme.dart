@@ -69,19 +69,25 @@ class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: AppRadius.inputBorder,
-          borderSide: const BorderSide(color: AppColors.outline),
+          borderSide: const BorderSide(color: AppColors.warmBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.inputBorder,
-          borderSide: const BorderSide(color: AppColors.outline),
+          borderSide: const BorderSide(color: AppColors.warmBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.inputBorder,
-          borderSide: const BorderSide(color: AppColors.navyPrimary, width: 2),
+          borderSide: const BorderSide(color: AppColors.navyPrimary, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.inputBorder,
           borderSide: const BorderSide(color: AppColors.error),
+        ),
+        hintStyle: AppTypography.bodySmall,
+        labelStyle: AppTypography.labelMd,
+        floatingLabelStyle: AppTypography.labelMd.copyWith(
+          color: AppColors.navyPrimary,
+          fontWeight: FontWeight.w600,
         ),
       ),
       cardTheme: CardThemeData(
@@ -90,7 +96,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.cardBorder,
-          side: const BorderSide(color: AppColors.warmBorder),
+          side: const BorderSide(color: AppColors.warmBorder, width: 1),
         ),
       ),
     );

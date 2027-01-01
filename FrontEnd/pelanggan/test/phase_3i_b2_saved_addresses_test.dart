@@ -384,6 +384,12 @@ void main() {
     delivery.setRecipientName('Penerima Demo');
     delivery.setRecipientPhone('081234567890');
     delivery.setPackageDescription('Dokumen demo');
+    delivery.setPackageMeasurements(
+      weightKg: '1',
+      lengthCm: '20',
+      widthCm: '15',
+      heightCm: '10',
+    );
     final deliveryOrder = (await delivery.createOrder())!;
 
     expect(

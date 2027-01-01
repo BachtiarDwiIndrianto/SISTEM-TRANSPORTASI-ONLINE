@@ -117,18 +117,23 @@ class RidePickupScreen extends StatelessWidget {
             key: const Key('ride_pickup_start_trip'),
             label: order.status == RideOrderStatus.inTrip
                 ? 'Lanjut ke Perjalanan Berlangsung'
+                : ride.isBackendSession
+                ? 'Menunggu Driver memulai perjalanan'
                 : 'Driver Tiba. Mulai Perjalanan (Demo)',
             icon: Icons.play_circle_outline,
-            onPressed: () {
-              if (order.status == RideOrderStatus.inTrip) {
-                context.push('/ride/in-trip/${order.id}');
-                return;
-              }
-              final started = ride.startTrip(order.id);
-              if (started) {
-                context.push('/ride/in-trip/${order.id}');
-              }
-            },
+            onPressed:
+                ride.isBackendSession && order.status != RideOrderStatus.inTrip
+                ? null
+                : () {
+                    if (order.status == RideOrderStatus.inTrip) {
+                      context.push('/ride/in-trip/${order.id}');
+                      return;
+                    }
+                    final started = ride.startTrip(order.id);
+                    if (started) {
+                      context.push('/ride/in-trip/${order.id}');
+                    }
+                  },
           ),
           const SizedBox(height: AppSpacing.sm),
           AppSecondaryButton(

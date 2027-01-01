@@ -31,12 +31,12 @@ class _SplashScreenState extends State<SplashScreen> {
       _hasStartedBootstrap = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _bootstrapDemoSession();
+        _bootstrapSession();
       });
     }
   }
 
-  Future<void> _bootstrapDemoSession() async {
+  Future<void> _bootstrapSession() async {
     final controller = CustomerSessionScope.of(context);
     final results = await Future.wait<dynamic>([
       controller.checkInitialSession(),
@@ -75,10 +75,7 @@ class _SplashScreenState extends State<SplashScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Align(
-                  alignment: Alignment.topRight,
-                  child: DemoModeBadge(),
-                ),
+                const Spacer(flex: 2),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -94,7 +91,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Mobilitas Kota: Ojek, Mobil, Makanan & Kirim',
+                      'Transportasi Ojek dan Mobil',
                       textAlign: TextAlign.center,
                       style: AppTypography.bodyMd.copyWith(
                         color: AppColors.charcoalMuted,
@@ -102,6 +99,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                   ],
                 ),
+                const Spacer(),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -120,7 +118,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      'Memeriksa sesi demo...',
+                      'Menyiapkan aplikasi...',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.charcoalMuted,
                       ),

@@ -38,7 +38,7 @@ class MerchantTile extends StatelessWidget {
                 Text(merchant.name, style: AppTypography.titleMd),
                 const SizedBox(height: 2),
                 Text(
-                  '${merchant.category} · Katalog demo',
+                  '${merchant.category} · ${merchant.isFromBackend ? 'Katalog aktif' : 'Katalog demo'}',
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.accent,
                   ),
@@ -110,7 +110,7 @@ class MenuItemRow extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '${item.formattedPrice} (demo)',
+                      '${item.formattedPrice}${item.isFromBackend ? '' : ' (demo)'}',
                       style: AppTypography.titleSm.copyWith(
                         color: AppColors.navyPrimary,
                       ),
@@ -344,7 +344,7 @@ class _CartLine extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '${line.item.formattedPrice} (demo) / item',
+          '${line.item.formattedPrice}${line.item.isFromBackend ? '' : ' (demo)'} / item',
           style: AppTypography.bodySmall.copyWith(
             color: AppColors.charcoalMuted,
           ),

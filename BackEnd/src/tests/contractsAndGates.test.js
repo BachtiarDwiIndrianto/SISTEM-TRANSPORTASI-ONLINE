@@ -167,7 +167,7 @@ describe('API contracts, input validation, and TD/CR-001 gate enforcement', () =
       body: JSON.stringify({ confirmedAmount: 12000 }),
     });
     assert.equal(cashConfirmRes.status, 501);
-    assert.equal((await cashConfirmRes.json()).error.code, 'CASH_CONFIRMATION_NOT_ENABLED');
+    assert.equal((await cashConfirmRes.json()).error.code, 'FEATURE_GATED_TBD');
 
     const arrivedRes = await fetch(`${baseUrl}/api/v1/orders/1001/events`, {
       method: 'POST',
@@ -188,8 +188,8 @@ describe('API contracts, input validation, and TD/CR-001 gate enforcement', () =
       },
       body: JSON.stringify({ category: 'TARIF', description: 'Kendala jarak perjalanan.' }),
     });
-    assert.equal(complaintRes.status, 403);
-    assert.equal((await complaintRes.json()).error.code, 'COMPLAINT_SUBMISSION_NOT_ENABLED');
+    assert.equal(complaintRes.status, 501);
+    assert.equal((await complaintRes.json()).error.code, 'FEATURE_GATED_TBD');
   });
 
   it('validates vehicle/document uploads and blocks CR-001 endpoints with 422 RULES_NOT_CONFIGURED', async () => {

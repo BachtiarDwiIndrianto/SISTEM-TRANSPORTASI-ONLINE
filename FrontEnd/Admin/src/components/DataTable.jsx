@@ -3,7 +3,7 @@ export function DataTable({ caption, columns, rows, emptyMessage }) {
     <div
       className="table-wrap"
       role="region"
-      aria-label={caption || 'Tabel DEMO'}
+      aria-label={caption || 'Tabel data'}
       tabIndex={0}
     >
       <table className="data-table">

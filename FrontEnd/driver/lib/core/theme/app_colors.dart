@@ -12,14 +12,14 @@ class AppColors {
   static const Color accentTint = Color(0xFFFEF3C7);
   static const Color accentOnTint = Color(0xFF78350F);
 
-  static const Color warmBg = Color(0xFFFAF8F5);
-  static const Color warmSurface = Color(0xFFFFFFFF);
-  static const Color warmWell = Color(0xFFF3F0EA);
-  static const Color warmBorder = Color(0xFFE5E1D8);
-  static const Color outline = Color(0xFF7A828E);
+  static const Color warmBg = Color(0xFFF5F2EC);
+  static const Color warmSurface = Color(0xFFFFFEFC);
+  static const Color warmWell = Color(0xFFEFEAE1);
+  static const Color warmBorder = Color(0xFFDED8CC);
+  static const Color outline = Color(0xFF727B89);
 
   static const Color charcoal = Color(0xFF1E242B);
-  static const Color charcoalMuted = Color(0xFF4E5661);
+  static const Color charcoalMuted = Color(0xFF515B68);
 
   static const Color success = Color(0xFF166534);
   static const Color successBg = Color(0xFFDCFCE7);

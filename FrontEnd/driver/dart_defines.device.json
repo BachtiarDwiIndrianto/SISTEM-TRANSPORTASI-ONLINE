@@ -1,0 +1,7 @@
+{
+  "API_BASE_URL": "http://192.168.1.34:3000/api/v1",
+  "APP_ENV": "development",
+  "MAP_PROVIDER": "stub",
+  "OTP_PROVIDER": "stub",
+  "FOREGROUND_GPS_MODE": "stub"
+}

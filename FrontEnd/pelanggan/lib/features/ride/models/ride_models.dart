@@ -95,10 +95,17 @@ enum RidePaymentHandoffStatus {
 }
 
 class RideLocation {
-  const RideLocation({required this.label, required this.detail});
+  const RideLocation({
+    required this.label,
+    required this.detail,
+    this.latitude,
+    this.longitude,
+  });
 
   final String label;
   final String detail;
+  final double? latitude;
+  final double? longitude;
 
   String get fullLabel => detail.isEmpty ? label : '$label - $detail';
 }
@@ -108,14 +115,12 @@ class RideDriver {
     required this.name,
     required this.vehicle,
     required this.plateNumber,
-    required this.ratingLabel,
     required this.isDemo,
   });
 
   final String name;
   final String vehicle;
   final String plateNumber;
-  final String ratingLabel;
   final bool isDemo;
 }
 

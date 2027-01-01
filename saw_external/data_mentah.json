@@ -1,0 +1,524 @@
+{
+  "periode": {
+    "from": "2026-11-24T02:57:56.414Z",
+    "to": "2026-12-24T02:57:56.413Z"
+  },
+  "driver": {
+    "criteria": [
+      {
+        "key": "rating",
+        "label": "Rating rata-rata",
+        "type": "benefit",
+        "weight": 0.25,
+        "unit": "bintang"
+      },
+      {
+        "key": "completedOrders",
+        "label": "Pesanan selesai",
+        "type": "benefit",
+        "weight": 0.2,
+        "unit": "pesanan"
+      },
+      {
+        "key": "completionRate",
+        "label": "Persentase pesanan selesai",
+        "type": "benefit",
+        "weight": 0.2,
+        "unit": "%"
+      },
+      {
+        "key": "onTimePickupRate",
+        "label": "Ketepatan waktu penjemputan",
+        "type": "benefit",
+        "weight": 0.2,
+        "unit": "%"
+      },
+      {
+        "key": "cancellationRate",
+        "label": "Persentase pembatalan oleh Driver",
+        "type": "cost",
+        "weight": 0.15,
+        "unit": "%"
+      }
+    ],
+    "alternatives": [
+      {
+        "name": "Agus Santoso",
+        "values": {
+          "rating": 5,
+          "completedOrders": 7,
+          "completionRate": 87.5,
+          "onTimePickupRate": 100,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Ahmad Fauzi Nugroho",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "completionRate": 100,
+          "onTimePickupRate": 50,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Arif Setiawan",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "completionRate": 66.67,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Bambang Hermawan",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "completionRate": 66.67,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Deni Kurniawan",
+        "values": {
+          "rating": 5,
+          "completedOrders": 1,
+          "completionRate": 100,
+          "onTimePickupRate": 100,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Eko Prasetyo",
+        "values": {
+          "rating": 4.33,
+          "completedOrders": 3,
+          "completionRate": 100,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Ilham Maulana",
+        "values": {
+          "rating": 4.33,
+          "completedOrders": 3,
+          "completionRate": 75,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Intan Permatasari",
+        "values": {
+          "rating": 4.67,
+          "completedOrders": 3,
+          "completionRate": 75,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Maya Puspitasari",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "completionRate": 66.67,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Raka Wijaya",
+        "values": {
+          "rating": 4.9,
+          "completedOrders": 10,
+          "completionRate": 83.33,
+          "onTimePickupRate": 100,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Rendi Kurnia",
+        "values": {
+          "rating": 4.67,
+          "completedOrders": 3,
+          "completionRate": 75,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Salsa Amelia",
+        "values": {
+          "rating": 4.5,
+          "completedOrders": 2,
+          "completionRate": 66.67,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Sri Mulyani",
+        "values": {
+          "rating": 4.33,
+          "completedOrders": 3,
+          "completionRate": 75,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Wahyu Hidayat",
+        "values": {
+          "rating": 5,
+          "completedOrders": 6,
+          "completionRate": 85.71,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Yoga Pranata",
+        "values": {
+          "rating": 4.5,
+          "completedOrders": 2,
+          "completionRate": 66.67,
+          "onTimePickupRate": 0,
+          "cancellationRate": 0
+        }
+      }
+    ]
+  },
+  "customer": {
+    "criteria": [
+      {
+        "key": "rating",
+        "label": "Rating rata-rata",
+        "type": "benefit",
+        "weight": 0.15,
+        "unit": "bintang"
+      },
+      {
+        "key": "completedOrders",
+        "label": "Jumlah pesanan selesai",
+        "type": "benefit",
+        "weight": 0.2,
+        "unit": "pesanan"
+      },
+      {
+        "key": "paidAmount",
+        "label": "Total nilai transaksi lunas",
+        "type": "benefit",
+        "weight": 0.25,
+        "unit": "rupiah"
+      },
+      {
+        "key": "orderFrequency",
+        "label": "Frekuensi pemesanan",
+        "type": "benefit",
+        "weight": 0.25,
+        "unit": "pesanan"
+      },
+      {
+        "key": "cancellationRate",
+        "label": "Persentase pembatalan oleh Pelanggan",
+        "type": "cost",
+        "weight": 0.15,
+        "unit": "%"
+      }
+    ],
+    "alternatives": [
+      {
+        "name": "Alya Maharani",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "paidAmount": 40000,
+          "orderFrequency": 4,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Budi Santoso",
+        "values": {
+          "rating": 5,
+          "completedOrders": 3,
+          "paidAmount": 127500,
+          "orderFrequency": 5,
+          "cancellationRate": 20
+        }
+      },
+      {
+        "name": "Dimas Aditya",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "paidAmount": 126000,
+          "orderFrequency": 4,
+          "cancellationRate": 25
+        }
+      },
+      {
+        "name": "Dinda Permata",
+        "values": {
+          "rating": 5,
+          "completedOrders": 4,
+          "paidAmount": 72000,
+          "orderFrequency": 6,
+          "cancellationRate": 16.67
+        }
+      },
+      {
+        "name": "Faisal Rahman",
+        "values": {
+          "rating": 4.75,
+          "completedOrders": 4,
+          "paidAmount": 147000,
+          "orderFrequency": 6,
+          "cancellationRate": 16.67
+        }
+      },
+      {
+        "name": "Fajar Ramadhan",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "paidAmount": 37800,
+          "orderFrequency": 4,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Gilang Ramadhan",
+        "values": {
+          "rating": 5,
+          "completedOrders": 1,
+          "paidAmount": 10000,
+          "orderFrequency": 2,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Hendro Wijaya",
+        "values": {
+          "rating": 4.6,
+          "completedOrders": 5,
+          "paidAmount": 143500,
+          "orderFrequency": 5,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Kevin Hartanto",
+        "values": {
+          "rating": 5,
+          "completedOrders": 2,
+          "paidAmount": 111000,
+          "orderFrequency": 4,
+          "cancellationRate": 25
+        }
+      },
+      {
+        "name": "Nadia Pratama",
+        "values": {
+          "rating": 4.67,
+          "completedOrders": 8,
+          "paidAmount": 149500,
+          "orderFrequency": 14,
+          "cancellationRate": 7.14
+        }
+      },
+      {
+        "name": "Nisa Oktaviani",
+        "values": {
+          "rating": 4,
+          "completedOrders": 2,
+          "paidAmount": 72500,
+          "orderFrequency": 4,
+          "cancellationRate": 25
+        }
+      },
+      {
+        "name": "Putri Lestari",
+        "values": {
+          "rating": 5,
+          "completedOrders": 3,
+          "paidAmount": 72700,
+          "orderFrequency": 4,
+          "cancellationRate": 25
+        }
+      },
+      {
+        "name": "Rina Kusumawati",
+        "values": {
+          "rating": 4.6,
+          "completedOrders": 5,
+          "paidAmount": 188000,
+          "orderFrequency": 7,
+          "cancellationRate": 28.57
+        }
+      },
+      {
+        "name": "Rizky Firmansyah",
+        "values": {
+          "rating": 5,
+          "completedOrders": 3,
+          "paidAmount": 95800,
+          "orderFrequency": 4,
+          "cancellationRate": 25
+        }
+      },
+      {
+        "name": "Siti Rahayu",
+        "values": {
+          "rating": 5,
+          "completedOrders": 1,
+          "paidAmount": 340500,
+          "orderFrequency": 1,
+          "cancellationRate": 0
+        }
+      },
+      {
+        "name": "Tania Pratiwi",
+        "values": {
+          "rating": 4.75,
+          "completedOrders": 4,
+          "paidAmount": 147400,
+          "orderFrequency": 4,
+          "cancellationRate": 0
+        }
+      }
+    ]
+  },
+  "zona": {
+    "criteria": [
+      {
+        "key": "demand",
+        "label": "Jumlah pesanan",
+        "weight": 0.25,
+        "type": "benefit"
+      },
+      {
+        "key": "completion",
+        "label": "Tingkat penyelesaian",
+        "weight": 0.25,
+        "type": "benefit"
+      },
+      {
+        "key": "cancellation",
+        "label": "Tingkat pembatalan dan tanpa driver",
+        "weight": 0.2,
+        "type": "cost"
+      },
+      {
+        "key": "wait",
+        "label": "Waktu sampai Driver menerima",
+        "weight": 0.15,
+        "type": "cost"
+      },
+      {
+        "key": "drivers",
+        "label": "Jumlah Driver yang melayani",
+        "weight": 0.15,
+        "type": "benefit"
+      }
+    ],
+    "alternatives": [
+      {
+        "name": "Kec. Kebumen",
+        "values": {
+          "demand": 3,
+          "completion": 100,
+          "cancellation": 0,
+          "wait": 0.5,
+          "drivers": 1
+        }
+      },
+      {
+        "name": "Kec. Poncowarno",
+        "values": {
+          "demand": 22,
+          "completion": 22.7,
+          "cancellation": 40.9,
+          "wait": 2.3,
+          "drivers": 13
+        }
+      },
+      {
+        "name": "Kec. Buluspesantren",
+        "values": {
+          "demand": 15,
+          "completion": 66.7,
+          "cancellation": 13.3,
+          "wait": 1.2,
+          "drivers": 7
+        }
+      },
+      {
+        "name": "Kec. Karangsambung",
+        "values": {
+          "demand": 15,
+          "completion": 46.7,
+          "cancellation": 6.7,
+          "wait": 2.4,
+          "drivers": 10
+        }
+      },
+      {
+        "name": "Kec. Pejagoan",
+        "values": {
+          "demand": 5,
+          "completion": 40,
+          "cancellation": 60,
+          "wait": 0.1,
+          "drivers": 1
+        }
+      },
+      {
+        "name": "Kec. Kuwarasan",
+        "values": {
+          "demand": 8,
+          "completion": 50,
+          "cancellation": 12.5,
+          "wait": 2.2,
+          "drivers": 5
+        }
+      },
+      {
+        "name": "Kec. Gombong",
+        "values": {
+          "demand": 5,
+          "completion": 40,
+          "cancellation": 60,
+          "wait": 1.3,
+          "drivers": 2
+        }
+      },
+      {
+        "name": "Kec. Petanahan",
+        "values": {
+          "demand": 4,
+          "completion": 25,
+          "cancellation": 50,
+          "wait": 1.4,
+          "drivers": 2
+        }
+      },
+      {
+        "name": "Kec. Padureso",
+        "values": {
+          "demand": 1,
+          "completion": 0,
+          "cancellation": 100,
+          "wait": 3.4,
+          "drivers": 0
+        }
+      }
+    ]
+  }
+}

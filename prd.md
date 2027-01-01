@@ -2,6 +2,8 @@
 
 > **Addendum Final Requirement Lock dan Design Freeze Final (9 Desember 2026):** keputusan baseline yang berlaku dicatat pada [Design Freeze Final](DESIGN_FREEZE_FINAL.md) dan [Master Feature List Final](MASTER_FEATURE_LIST_FINAL.md). Pemetaan layar resmi ada pada [Feature-to-Screen Matrix Final](FEATURE_TO_SCREEN_MATRIX_FINAL.md). Addendum ini menetapkan cakupan produk yang disetujui dan menggantikan pernyataan cakupan lama yang bertentangan. Ia tidak mengubah TD, API, database, atau keputusan teknis. Refund, void, dan sengketa setelah pembayaran digital terverifikasi tetap `NEEDS OWNER APPROVAL`.
 
+> **Keputusan pembayaran tambahan (18 Desember 2026):** batas pembayaran digital ditetapkan maksimal 3 percobaan total, termasuk percobaan pertama (berarti paling banyak 2 retry). Nilai runtime diatur melalui `MIDTRANS_MAX_ATTEMPTS=3`; satu attempt berlaku 5 menit. Keputusan ini memperbarui catatan jumlah retry yang sebelumnya TBD.
+
 **Status:** Draft untuk validasi produk (revisi pra-persetujuan)  
 **Versi:** 1.2.1  
 **Tanggal:** 7 Desember 2026  
@@ -960,17 +962,19 @@ Bagian ini menetapkan perubahan pemilik proyek. Ketentuan sebelumnya yang membat
 
 | ID | Keputusan yang belum ditetapkan |
 |---|---|
-| CR001-TBD-01 | Siklus hidup merchant, onboarding, penanggung jawab, operasi merchant/menu |
-| CR001-TBD-02 | Harga Makanan, komponen biaya, tarif dan biaya Kirim |
-| CR001-TBD-03 | Kendaraan dan matching Kirim |
-| CR001-TBD-04 | Jenis, ukuran, berat, nilai, dan barang terlarang untuk Kirim |
+| CR001-TBD-01 | Disetujui: pilot memakai merchant/menu yang dimasukkan dan diaktifkan Admin secara manual, tanpa pendaftaran mandiri. Penanggung jawab merchant, jam operasi, SLA, dan tata cara jeda toko masih TBD. |
+| CR001-TBD-02 | Tarif pilot Makanan/Kirim sudah disetujui di `TARIFF_PROPOSAL.md`: harga item dari merchant, ongkir memakai tarif jarak Ojek, biaya layanan 0%. Perubahan tarif, biaya lain, dan cakupan wilayah di luar pilot masih TBD. |
+| CR001-TBD-03 | Disetujui: pilot Kirim memakai motor dan tawaran hanya untuk Driver terverifikasi yang online. Bukti/kelayakan kendaraan, wilayah, radius matching, masa berlaku tawaran, dan eskalasi tanpa Driver masih TBD. |
+| CR001-TBD-04 | Batas pilot Kirim sudah disetujui: berat maksimal 5 kg, dimensi maksimal 40 x 30 x 30 cm, serta daftar barang terlarang di `FOOD_DELIVERY_POLICY.md`. Disetujui: nama penerima dan foto bukti serah-terima wajib, dengan penyimpanan privat dan akses terbatas; nilai barang, tanggung jawab, retensi/penghapusan, dan sengketa masih TBD. |
 | CR001-TBD-05 | Komisi/pembagian hasil empat layanan |
-| CR001-TBD-06 | Pembatalan, biaya, refund, sengketa per layanan |
-| CR001-TBD-07 | Rules operasional Promo: eligibility, stacking, kuota, limit, periode, reservasi, expiry, kalkulasi, dan reversal; Promo untuk empat layanan sudah final |
-| CR001-TBD-08 | Detail teknis/provider payment Makanan/Kirim dan interaksi Promo dengan pembayaran; QRIS/E-Wallet pascalayanan, timeout lima menit, retry, dan fallback Tunai sudah final sebagai requirement |
-| CR001-TBD-09 | Integrasi merchant, peta, pembayaran, notifikasi, pihak ketiga |
-| CR001-TBD-10 | Fase operasi dan kriteria aktivasi tiap layanan/Promo; empat layanan dan Promo sudah final sebagai scope produk |
-| CR001-TBD-11 | Status order khusus dan peran merchant dalam alur |
+| CR001-TBD-06 | Disetujui: pembatalan gratis sebelum Makanan disiapkan atau paket dijemput; setelah itu melalui Bantuan tanpa refund otomatis. Kewenangan petugas, penilaian biaya/refund, SLA, dan sengketa termasuk pembayaran digital masih TBD. |
+| CR001-TBD-07 | Disetujui: redemption Promo nonaktif selama pilot sampai aturan lengkap dan dukungan backend siap. Eligibility, stacking, kuota, limit, periode, reservasi, expiry, kalkulasi, dan reversal tetap TBD; Promo untuk empat layanan sudah final sebagai scope. |
+| CR001-TBD-08 | Disetujui untuk pilot: QRIS dan E-Wallet eksternal setelah layanan selesai; timeout digital 5 menit. Requirement retry dan fallback Tunai tetap berlaku. Provider, protokol/webhook, retry rinci, callback terlambat, rekonsiliasi, refund/void, dan interaksi Promo masih TBD. |
+| CR001-TBD-09 | Integrasi pihak ketiga dan kesiapan operasional. Backend memiliki adapter OSRM dan Midtrans, tetapi konfigurasi produksi, kredensial, webhook, rekonsiliasi, merchant, notifikasi, serta kesiapan provider harus diverifikasi sebelum checkout aktif. |
+| CR001-TBD-10 | Disetujui: mulai dengan pilot terbatas setelah checklist kesiapan lulus, bukan pembukaan umum. Wilayah, kapasitas, peserta, pemilik operasi, dan kriteria penghentian masih TBD. |
+| CR001-TBD-11 | Disetujui urutan status usulan Makanan dan hak merchant menolak sebelum persiapan seperti tercatat di `CR001_DECISION_REGISTER.md`. Timeout merchant dan status untuk kasus tanpa Driver/keterlambatan masih TBD. |
+
+Rincian status yang sudah disetujui, usulan keputusan yang menunggu persetujuan, dan checklist aktivasi dikonsolidasikan di `CR001_DECISION_REGISTER.md`. Register ini tidak mengubah keputusan yang masih memerlukan persetujuan Owner.
 
 
 
@@ -982,7 +986,7 @@ Bagian ini menetapkan perubahan pemilik proyek. Ketentuan sebelumnya yang membat
 
 ### Requirement final dan batas keputusan
 
-- Empat layanan resmi adalah Ojek, Mobil, Makanan, dan Kirim. Promo berlaku bagi keempat layanan. Status katalog tidak menyatakan kesiapan operasi; fase operasi, model merchant, tarif, matching, komisi, pembatalan dan lifecycle layanan Makanan/Kirim tetap CR001-TBD-01…06, 10, 11.
+- Empat layanan resmi adalah Ojek, Mobil, Makanan, dan Kirim. Promo berlaku bagi keempat layanan. Status katalog tidak menyatakan kesiapan operasi. Tarif dan batas pilot yang telah disetujui dicatat di `TARIFF_PROPOSAL.md` dan `FOOD_DELIVERY_POLICY.md`; model merchant, matching, komisi, rincian pembatalan, dan lifecycle Makanan/Kirim masih mengikuti register CR-001.
 - Metode pembayaran yang dipilih adalah Tunai, QRIS, dan E-Wallet eksternal. Pembayaran dilakukan setelah layanan selesai. Order `COMPLETED` dan payment `PAID` tetap state terpisah.
 - Untuk payment digital, attempt memiliki timeout **5 menit**. Retry dan fallback ke Tunai adalah requirement final. Jumlah maksimum retry, pemicu retry, gateway, protokol webhook, idempotensi rinci dan perilaku transaksi saat callback terlambat masih keputusan teknis/operasional terbuka. Refund, void, dan sengketa setelah pembayaran digital terverifikasi berstatus **NEEDS OWNER APPROVAL**.
 - **Superseded by Q-ODR-009:** prior addendum language describing optional two-way Rating as available is not current product scope. Rating remains deferred / INACTIVE_MVP; no activation, schema, calculation, or fabricated rating data is approved.
@@ -999,7 +1003,7 @@ Bagian ini menetapkan perubahan pemilik proyek. Ketentuan sebelumnya yang membat
 |---|---|---|---|
 | FR-32 | Metode Tunai, QRIS dan E-Wallet eksternal setelah layanan selesai; timeout digital 5 menit, retry dan fallback Tunai | Customer, backend, Driver untuk ringkasan sesuai alur | MF-09…11, MF-14; TD-14/16/17/34; CR001-TBD-08/09/10; endpoint PAY-001…004 dan webhook proposal pada API addendum; `orders`, `payments`, kandidat `payment_attempts` |
 | FR-33 | Promo berlaku untuk semua layanan; ketentuan penerapan tetap harus ditetapkan | Customer, Admin, backend; Manager hanya agregat read-only | MF-13; TD-11/16/21/29; CR001-TBD-07/08/10; API Promo/Redemption; `promos`, kandidat `promo_redemptions` |
-| FR-34 | Rating Customer dan Driver (historical proposal; deferred / INACTIVE_MVP under Q-ODR-009) | Customer, Driver | MF-12; TD-16/21; API Rating; historical candidate `ratings`; not active |
+| FR-34 | Rating Customer untuk Driver pada runtime simulasi lokal: skor 1–5 setelah pesanan selesai, satu per pesanan, dapat diubah selama 24 jam; penyimpanan persisten tetap nonaktif | Customer | MF-12; TD-21; API Rating simulasi lokal; runtime dalam memori; tabel `ratings` tetap deferred untuk database |
 | FR-35 | Bukti Kirim menyimpan foto dan nama penerima | Customer, Driver, backend; Admin sesuai izin | MF-08; TD-16/27/28/29/36; CR001-TBD-04/06/11; API Delivery Proof; `shipment_details` dan referensi private storage |
 | FR-36 | Chat teks dan berbagi lokasi dalam konteks pesanan | Customer, Driver | MF-01/02; TD-06/16/18/28/37; API Messaging; kandidat `order_messages`/`message_location_shares` |
 | FR-37 | SOS dasar dan akses Bantuan | Customer, Driver; petugas penerima sesuai keputusan | MF-01/02; TD-18/22/29; API SOS/Support; kandidat `sos_events`, `support_configs` |
@@ -1012,6 +1016,22 @@ ID FR-01…31 dipertahankan. FR-32…41 adalah ID tambahan untuk traceability Ta
 
 ### Status keputusan dan dokumen historis
 
-Addendum ini adalah catatan historis dan tidak mengesampingkan Q-ODR-009. Rating tetap deferred / INACTIVE_MVP; setiap aktivasi memerlukan keputusan Owner baru dan penyelesaian gate. `TD-21` statusnya tidak diubah. Interpretasi TD-34 untuk pembayaran tidak mengubah keputusan Rating. Tidak ada status TD yang diubah dalam sinkronisasi ini.
+Catatan ini merekam status sebelum persetujuan lokal TD-21 pada 20 Desember 2026. Q-ODR-009 tetap mengatur perilaku rating simulasi; TD-21 hanya dibuka untuk runtime lokal dalam memori. Rating persisten di database, skema `ratings`, dan rating produksi tetap tertutup. Interpretasi TD-34 untuk pembayaran tidak mengubah keputusan Rating.
 
 `D-01`, D-04, D-06, D-10, D-15, dan D-24 di tabel keputusan lama hanya tetap berlaku untuk detail teknis/operasional yang belum ditetapkan. Item tersebut tidak meminta persetujuan ulang atas metode pembayaran, empat layanan/Promo sebagai scope, scope Bantuan/pengaduan/SOS dasar, kebijakan CSV bersyarat Manager, atau aktor Customer/Driver untuk pengaduan. Pengambilan keputusan rinci dan persetujuan kebijakan pada §16 tetap diperlukan hanya untuk hal yang belum ditetapkan.
+
+### 15.5 Baseline Aturan Bisnis untuk Tugas Akademik — 20 Desember 2026
+
+Atas permintaan pemilik proyek, `BUSINESS_RULES_COURSEWORK.md` menetapkan baseline simulasi untuk tarif, komisi, Promo, pencarian Driver, operasi Merchant, pembatalan, bukti Kirim, pembayaran, dan keluhan. Baseline ini supersedes status TBD terkait kebijakan untuk demonstrasi tugas fiktif saja; tidak mengubah izin penggunaan data nyata atau persetujuan operasi publik.
+
+Keputusan simulasi tambahan untuk peta/GPS mock, OTP, notifikasi, rating, SOS, hak akses, retensi, analitik, dan kapasitas tugas ditetapkan di `ACADEMIC_SIMULATION_DECISIONS.md`. Keputusan itu menutup TBD coursework yang relevan, tetapi tidak membuka integrasi provider, database produksi, transaksi nyata, atau pilot publik.
+
+- TD-11/D-25 memakai tarif dalam `TARIFF_PROPOSAL.md`.
+- TD-15 dan topik komisi D-17 memakai komisi 15% dari ongkir yang memenuhi syarat dan bagian kotor Driver 85%; `D-15` tentang akses Manager adalah topik lain.
+- Promo memiliki aturan eligibility, nilai, batas, kuota, dan pembalikan di `BUSINESS_RULES_COURSEWORK.md`. Redemption tetap nonaktif sampai ledger dan dukungan backend siap.
+- Aturan operasional baseline Makanan/Kirim dan pembatalan mengikuti dokumen aturan bisnis; checkout, payout, provider eksternal, serta pilot nyata tetap memerlukan gate teknis dan kesiapan terpisah.
+- Rating lokal mengikuti Q-ODR-009 dan TD-21: satu rating 1–5 per pesanan selesai, dapat diubah dalam 24 jam, tanpa seed atau pemblokiran otomatis. Runtime tidak menulis tabel rating; gate database dan produksi tetap tertutup.
+
+### Addendum pemilik proyek — 22 Desember 2026
+
+Keputusan terbaru mengaktifkan rating dua arah yang diberikan pengguna dan disimpan pada tabel `order_ratings` di runtime database. Keputusan ini menggantikan status FR-19/FR-34 dan keterangan Q-ODR-009 yang menyebut rating database nonaktif. Rating awal tidak dibuat; perilaku dan kriteria SPK mengikuti `SIMULATION_DECISION_POLICY.md`. Persetujuan peluncuran publik tetap terpisah.

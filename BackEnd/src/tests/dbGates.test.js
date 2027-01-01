@@ -12,28 +12,25 @@ import {
 import { CORE_TABLES, DEFERRED_TABLES, getSchemaManifest } from '../db/schemaManifest.js';
 import { redactSensitiveData, buildAuditEntry } from '../utils/audit.js';
 
-const RATINGS = 'ratings';
+const RATINGS = 'order_ratings';
 
 describe('Database manifest, migration batch gates, and audit redaction', () => {
-  it('exposes 11 executable core tables, 7 supporting tables, and blocks DDL execution', () => {
+  it('exposes 13 executable core tables, 7 supporting tables, and blocks automatic DDL execution', () => {
     const manifest = getSchemaManifest();
-    assert.equal(manifest.coreTables.length, 11);
+    assert.equal(manifest.coreTables.length, 13);
     assert.equal(manifest.proposedSupportingTables.length, 7);
     assert.equal(manifest.proposedCr001Tables.length, 6);
     assert.equal(manifest.ddlExecutionAllowed, false);
     assert.deepEqual(manifest.conventions.gates, ['TD-16', 'TD-17']);
-    assert.equal(CORE_TABLES.includes(RATINGS), false);
+    assert.equal(CORE_TABLES.includes(RATINGS), true);
   });
 
-  it('treats ratings as deferred-only with TD-21 and never as an executable core table', () => {
-    const ratings = DEFERRED_TABLES.find((table) => table.name === RATINGS);
-    assert.ok(ratings);
-    assert.equal(ratings.status, 'INACTIVE_MVP');
-    assert.equal(ratings.gate, 'TD-21');
-    assert.equal(CORE_TABLES.includes(RATINGS), false);
+  it('includes persistent order ratings in the database foundation batch', () => {
+    assert.equal(DEFERRED_TABLES.some((table) => table.name === RATINGS), false);
+    assert.equal(CORE_TABLES.includes(RATINGS), true);
     assert.equal(
       MIGRATION_BATCHES.some((batch) => batch.tables.includes(RATINGS)),
-      false
+      true
     );
   });
 

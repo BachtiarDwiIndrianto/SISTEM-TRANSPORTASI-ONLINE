@@ -1,7 +1,7 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
 import { AppError } from '../middlewares/errorHandler.js';
-import { ACCOUNT_STATUSES, ROLES, ROLE_CLIENT_TYPE_MAP } from '../config/constants.js';
+import { ROLES, ROLE_CLIENT_TYPE_MAP } from '../config/constants.js';
 import { signHs256Jwt } from '../utils/jwt.js';
 
 const OTP_TTL_SECONDS = 300;
@@ -51,15 +51,41 @@ async function createChallenge(connection, { identifier, channel, purpose, code 
   await connection.execute(
     `INSERT INTO otp_challenges
       (id, identifier, channel, purpose, code_hash, expires_at, attempts, max_attempts)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+     VALUES ($1, $2, $3, $4, $5, $6, 0, $7)`,
     [id, identifier, channel, purpose, codeHash, plusSeconds(OTP_TTL_SECONDS), OTP_MAX_ATTEMPTS]
   );
   return { id, code };
 }
 
+function otpCodeFor(config) {
+  return config?.integrations?.otpProvider === 'twilio'
+    ? String(randomInt(100_000, 1_000_000))
+    : DEV_OTP_CODE;
+}
+
+function includeDevelopmentCode(config) {
+  return !config?.isProduction && config?.integrations?.otpProvider !== 'twilio';
+}
+
+function assertOtpChannel(config, channel) {
+  if (config?.integrations?.otpProvider === 'twilio' && channel !== 'SMS') {
+    throw new AppError(503, 'OTP_CHANNEL_NOT_CONFIGURED', 'Pengiriman OTP email belum dikonfigurasi. Gunakan nomor ponsel.');
+  }
+}
+
+async function deliverOtp({ db, config, otpProvider, challenge, identifier, channel, purpose }) {
+  if (config?.integrations?.otpProvider !== 'twilio') return;
+  try {
+    await otpProvider.sendOtp({ identifier, channel, code: challenge.code, purpose });
+  } catch (error) {
+    await db.query('UPDATE otp_challenges SET superseded_at = NOW() WHERE id = $1 AND superseded_at IS NULL', [challenge.id]);
+    throw error;
+  }
+}
+
 async function findUserByIdentifier(db, identifier) {
   const [rows] = await db.query(
-    'SELECT id, public_id, name, phone, email, role, account_status, password_hash, phone_verified_at, email_verified_at FROM users WHERE phone = ? OR email = ? LIMIT 1',
+    'SELECT id, public_id, name, phone, email, role, account_status, password_hash, phone_verified_at, email_verified_at FROM users WHERE phone = $1 OR email = $2 LIMIT 1',
     [identifier, identifier]
   );
   return rows[0] ?? null;
@@ -68,7 +94,7 @@ async function findUserByIdentifier(db, identifier) {
 async function findDriverByUserId(db, userId) {
   if (!userId) return null;
   const [rows] = await db.query(
-    'SELECT id, verification_status FROM drivers WHERE user_id = ? LIMIT 1',
+    'SELECT id, verification_status FROM drivers WHERE user_id = $1 LIMIT 1',
     [userId]
   );
   return rows[0] ?? null;
@@ -82,7 +108,7 @@ async function issueSession({ db, config, user, driver }) {
   await db.query(
     `INSERT INTO user_sessions
       (id, user_id, client_type, refresh_token_hash, refresh_token_lookup, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+     VALUES ($1, $2, $3, $4, $5, $6)`,
     [
       sessionId,
       user.id,
@@ -121,6 +147,8 @@ async function issueSession({ db, config, user, driver }) {
       user: {
         id: user.public_id,
         name: user.name,
+        phone: user.phone ?? null,
+        email: user.email ?? null,
         role: user.role,
         clientType: ROLE_CLIENT_TYPE_MAP[user.role],
         accountStatus: user.account_status,
@@ -130,7 +158,7 @@ async function issueSession({ db, config, user, driver }) {
   };
 }
 
-export async function registerUser({ db, body, config }) {
+export async function registerUser({ db, body, config, otpProvider }) {
   assertPublicRole(body.role);
   if (typeof body.password !== 'string' || body.password.length < 8) {
     throw new AppError(400, 'WEAK_PASSWORD', 'Kata sandi minimal 8 karakter.');
@@ -141,37 +169,52 @@ export async function registerUser({ db, body, config }) {
 
   const identifier = body.phone || body.email;
   const channel = body.phone ? 'SMS' : 'EMAIL';
+  assertOtpChannel(config, channel);
+  const code = otpCodeFor(config);
   const publicId = randomUUID();
   const passwordHash = await argon2.hash(body.password);
 
   try {
     const challenge = await db.withTransaction(async (connection) => {
-      const [result] = await connection.execute(
+      const [insert] = await connection.execute(
         `INSERT INTO users
-          (public_id, name, phone, email, password_hash, role, account_status)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          (public_id, name, phone, email, gender, password_hash, role, account_status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
         [
           publicId,
           body.name.trim(),
           body.phone ?? null,
           body.email ?? null,
+          body.gender ?? null,
           passwordHash,
           body.role,
-          ACCOUNT_STATUSES.PENDING_OTP,
+          'PENDING_OTP',
         ]
       );
-      const userId = result.insertId;
+      const userId = insert[0].id;
 
       if (body.role === ROLES.DRIVER) {
         await connection.execute(
           `INSERT INTO drivers (user_id, verification_status, availability_status)
-           VALUES (?, 'PENDING', 'OFFLINE')`,
+           VALUES ($1, 'PENDING', 'OFFLINE')`,
           [userId]
         );
       }
 
-      return createChallenge(connection, { identifier, channel, purpose: 'REGISTRATION' });
+      return createChallenge(connection, { identifier, channel, purpose: 'REGISTRATION', code });
     });
+
+    try {
+      await deliverOtp({ db, config, otpProvider, challenge, identifier, channel, purpose: 'REGISTRATION' });
+    } catch (error) {
+      await db.withTransaction(async (connection) => {
+        await connection.execute('DELETE FROM drivers WHERE user_id = (SELECT id FROM users WHERE public_id = $1)', [publicId]);
+        await connection.execute('DELETE FROM otp_challenges WHERE id = $1', [challenge.id]);
+        await connection.execute("DELETE FROM users WHERE public_id = $1 AND account_status = 'PENDING_OTP'", [publicId]);
+      });
+      throw error;
+    }
 
     return {
       status: 201,
@@ -182,11 +225,11 @@ export async function registerUser({ db, body, config }) {
         identifier: maskIdentifier(identifier),
         channel,
         expiresInSeconds: OTP_TTL_SECONDS,
-        ...(config?.isProduction ? {} : { devCode: challenge.code }),
+        ...(includeDevelopmentCode(config) ? { devCode: challenge.code } : {}),
       },
     };
   } catch (error) {
-    if (error?.code === 'ER_DUP_ENTRY') {
+    if (error?.code === 'ER_DUP_ENTRY' || error?.code === '23505') {
       throw new AppError(409, 'IDENTITY_ALREADY_REGISTERED', 'Nomor HP atau email sudah terdaftar.');
     }
     throw error;
@@ -195,7 +238,7 @@ export async function registerUser({ db, body, config }) {
 
 export async function verifyOtp({ db, challengeId, code }) {
   const [rows] = await db.query(
-    'SELECT id, identifier, channel, purpose, code_hash, expires_at, attempts, max_attempts, consumed_at, superseded_at FROM otp_challenges WHERE id = ? LIMIT 1',
+    'SELECT id, identifier, channel, purpose, code_hash, expires_at, attempts, max_attempts, consumed_at, superseded_at FROM otp_challenges WHERE id = $1 LIMIT 1',
     [challengeId]
   );
   const challenge = rows[0];
@@ -213,7 +256,7 @@ export async function verifyOtp({ db, challengeId, code }) {
 
   const matches = await argon2.verify(challenge.code_hash, code);
   if (!matches) {
-    await db.query('UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?', [challengeId]);
+    await db.query('UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = $1', [challengeId]);
     throw new AppError(401, 'OTP_INVALID', 'Kode OTP tidak valid.');
   }
 
@@ -222,19 +265,19 @@ export async function verifyOtp({ db, challengeId, code }) {
 
   const user = await db.withTransaction(async (connection) => {
     await connection.execute(
-      'UPDATE otp_challenges SET consumed_at = NOW(3) WHERE id = ? AND consumed_at IS NULL',
+      'UPDATE otp_challenges SET consumed_at = NOW() WHERE id = $1 AND consumed_at IS NULL',
       [challengeId]
     );
     if (challenge.purpose === 'REGISTRATION') {
       await connection.execute(
         `UPDATE users
-         SET ${verifiedColumn} = NOW(3), account_status = ?
-         WHERE ${identifierColumn} = ?`,
-        [ACCOUNT_STATUSES.ACTIVE, challenge.identifier]
+         SET ${verifiedColumn} = NOW(), account_status = $1
+         WHERE ${identifierColumn} = $2`,
+        ['ACTIVE', challenge.identifier]
       );
     }
     const [found] = await connection.execute(
-      'SELECT public_id, role FROM users WHERE ' + identifierColumn + ' = ? LIMIT 1',
+      'SELECT public_id, role FROM users WHERE ' + identifierColumn + ' = $1 LIMIT 1',
       [challenge.identifier]
     );
     return found[0] ?? null;
@@ -247,15 +290,15 @@ export async function verifyOtp({ db, challengeId, code }) {
       userId: user.public_id,
       role: user.role,
       verifiedChannel: challenge.channel,
-      accountStatus: challenge.purpose === 'REGISTRATION' ? ACCOUNT_STATUSES.ACTIVE : null,
+      accountStatus: challenge.purpose === 'REGISTRATION' ? 'ACTIVE' : null,
       purpose: challenge.purpose,
     },
   };
 }
 
-export async function resendOtp({ db, challengeId, config }) {
+export async function resendOtp({ db, challengeId, config, otpProvider }) {
   const [rows] = await db.query(
-    'SELECT id, identifier, channel, purpose, created_at, consumed_at, superseded_at FROM otp_challenges WHERE id = ? LIMIT 1',
+    'SELECT id, identifier, channel, purpose, created_at, consumed_at, superseded_at FROM otp_challenges WHERE id = $1 LIMIT 1',
     [challengeId]
   );
   const previous = rows[0];
@@ -269,30 +312,35 @@ export async function resendOtp({ db, challengeId, config }) {
   }
 
   const [[recent]] = await db.query(
-    'SELECT COUNT(*) AS total FROM otp_challenges WHERE identifier = ? AND created_at > ?',
+    'SELECT COUNT(*) AS total FROM otp_challenges WHERE identifier = $1 AND created_at > $2',
     [previous.identifier, plusSeconds(-3600)]
   );
   if (recent.total >= 5) {
     throw new AppError(429, 'OTP_RATE_LIMIT', 'Batas permintaan OTP per jam tercapai.');
   }
+  assertOtpChannel(config, previous.channel);
+  const code = otpCodeFor(config);
 
   const challenge = await db.withTransaction(async (connection) => {
     await connection.execute(
-      'UPDATE otp_challenges SET superseded_at = NOW(3) WHERE id = ? AND superseded_at IS NULL',
+      'UPDATE otp_challenges SET superseded_at = NOW() WHERE id = $1 AND superseded_at IS NULL',
       [challengeId]
     );
     return createChallenge(connection, {
       identifier: previous.identifier,
       channel: previous.channel,
       purpose: previous.purpose,
+      code,
     });
   });
+
+  await deliverOtp({ db, config, otpProvider, challenge, identifier: previous.identifier, channel: previous.channel, purpose: previous.purpose });
 
   return {
     data: {
       challengeId: challenge.id,
       expiresInSeconds: OTP_TTL_SECONDS,
-      ...(config?.isProduction ? {} : { devCode: challenge.code }),
+      ...(includeDevelopmentCode(config) ? { devCode: challenge.code } : {}),
       identifier: maskIdentifier(previous.identifier),
     },
   };
@@ -314,7 +362,7 @@ export async function createSession({ db, config, body }) {
   if (!user.phone_verified_at && !user.email_verified_at) {
     throw new AppError(403, 'IDENTITY_NOT_VERIFIED', 'Identitas akun belum diverifikasi.');
   }
-  if (user.account_status !== ACCOUNT_STATUSES.ACTIVE) {
+  if (user.account_status !== 'ACTIVE') {
     throw new AppError(403, 'ACCOUNT_INACTIVE', 'Akun belum aktif atau sedang dibatasi.');
   }
 
@@ -329,10 +377,10 @@ export async function createSession({ db, config, body }) {
 export async function refreshSession({ db, config, refreshToken }) {
   const [rows] = await db.query(
     `SELECT s.id AS session_id, s.user_id, s.revoked_at, s.expires_at, s.refresh_token_hash,
-            u.public_id, u.name, u.role, u.account_status
+            u.public_id, u.name, u.phone, u.email, u.role, u.account_status
        FROM user_sessions s
        JOIN users u ON u.id = s.user_id
-      WHERE s.refresh_token_lookup = ?
+      WHERE s.refresh_token_lookup = $1
       LIMIT 1`,
     [lookupHash(refreshToken)]
   );
@@ -341,7 +389,7 @@ export async function refreshSession({ db, config, refreshToken }) {
   if (session.revoked_at || new Date(session.expires_at).getTime() <= Date.now()) {
     throw new AppError(401, 'REFRESH_TOKEN_EXPIRED', 'Token penyegaran sudah tidak berlaku.');
   }
-  if (session.account_status !== ACCOUNT_STATUSES.ACTIVE) {
+  if (session.account_status !== 'ACTIVE') {
     throw new AppError(403, 'ACCOUNT_INACTIVE', 'Akun sedang tidak aktif.');
   }
   if (!(await argon2.verify(session.refresh_token_hash, refreshToken))) {
@@ -349,7 +397,7 @@ export async function refreshSession({ db, config, refreshToken }) {
   }
 
   await db.query(
-    'UPDATE user_sessions SET revoked_at = NOW(3) WHERE id = ? AND revoked_at IS NULL',
+    'UPDATE user_sessions SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL',
     [session.session_id]
   );
 
@@ -360,6 +408,8 @@ export async function refreshSession({ db, config, refreshToken }) {
       id: session.user_id,
       public_id: session.public_id,
       name: session.name,
+      phone: session.phone,
+      email: session.email,
       role: session.role,
       account_status: session.account_status,
     },
@@ -367,7 +417,7 @@ export async function refreshSession({ db, config, refreshToken }) {
   });
 }
 
-export async function requestPasswordReset({ db, body, config }) {
+export async function requestPasswordReset({ db, body, config, otpProvider }) {
   const identity = body.identity || body.phone || body.email;
   if (typeof identity !== 'string' || !identity.trim()) {
     throw new AppError(400, 'IDENTITY_REQUIRED', 'Identitas akun wajib diisi.');
@@ -387,18 +437,22 @@ export async function requestPasswordReset({ db, body, config }) {
 
   const identifier = user.phone || user.email;
   const channel = user.phone ? 'SMS' : 'EMAIL';
+  assertOtpChannel(config, channel);
+  const code = otpCodeFor(config);
   const challenge = await createChallenge(db, {
     identifier,
     channel,
     purpose: 'PASSWORD_RESET',
+    code,
   });
+  await deliverOtp({ db, config, otpProvider, challenge, identifier, channel, purpose: 'PASSWORD_RESET' });
 
   return {
     data: {
       requested: true,
       identifier: maskIdentifier(identifier),
       challengeId: challenge.id,
-      ...(config?.isProduction ? {} : { devCode: challenge.code }),
+      ...(includeDevelopmentCode(config) ? { devCode: challenge.code } : {}),
     },
   };
 }
@@ -414,7 +468,7 @@ export async function confirmPasswordReset({ db, challengeId, code, newPassword 
 
   const passwordHash = await argon2.hash(newPassword);
   const [rows] = await db.query(
-    'SELECT identifier, channel FROM otp_challenges WHERE id = ? LIMIT 1',
+    'SELECT identifier, channel FROM otp_challenges WHERE id = $1 LIMIT 1',
     [challengeId]
   );
   const challenge = rows[0];
@@ -422,13 +476,13 @@ export async function confirmPasswordReset({ db, challengeId, code, newPassword 
   const identifier = challenge?.identifier;
 
   await db.query(
-    `UPDATE users SET password_hash = ? WHERE ${identifierColumn} = ?`,
+    `UPDATE users SET password_hash = $1 WHERE ${identifierColumn} = $2`,
     [passwordHash, identifier]
   );
   await db.query(
-    'UPDATE user_sessions SET revoked_at = NOW(3) WHERE user_id = (SELECT id FROM users WHERE ' +
+    'UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = (SELECT id FROM users WHERE ' +
       identifierColumn +
-      ' = ?) AND revoked_at IS NULL',
+      ' = $1) AND revoked_at IS NULL',
     [identifier]
   );
 
@@ -438,7 +492,7 @@ export async function confirmPasswordReset({ db, challengeId, code, newPassword 
 export async function isSessionRevoked({ db, sessionId }) {
   if (!db?.isEnabled?.()) return false;
   const [rows] = await db.query(
-    'SELECT revoked_at, expires_at FROM user_sessions WHERE id = ? LIMIT 1',
+    'SELECT revoked_at, expires_at FROM user_sessions WHERE id = $1 LIMIT 1',
     [sessionId]
   );
   const session = rows[0];
@@ -448,7 +502,7 @@ export async function isSessionRevoked({ db, sessionId }) {
 
 export async function revokeSession({ db, sessionId }) {
   await db.query(
-    'UPDATE user_sessions SET revoked_at = NOW(3) WHERE id = ? AND revoked_at IS NULL',
+    'UPDATE user_sessions SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL',
     [sessionId]
   );
   return { data: { sessionId, revoked: true } };

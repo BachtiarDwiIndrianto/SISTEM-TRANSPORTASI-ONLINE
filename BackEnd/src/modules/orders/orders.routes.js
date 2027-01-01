@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { CLIENT_TYPES, PAYMENT_METHODS, ROLES } from '../../config/constants.js';
+import { CLIENT_TYPES, LOCAL_MOCK_PAYMENT_METHODS, PAYMENT_METHODS, ROLES } from '../../config/constants.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 import {
   requireClientType,
@@ -17,6 +17,7 @@ import {
 } from '../../utils/validators.js';
 import { createDbHandler } from '../../utils/routeHandler.js';
 import { createOrder } from '../../services/orderService.js';
+import { isMidtransRuntimeReady } from '../../integrations/payments/midtrans.js';
 
 export function createOrdersRouter({ config, authenticate, db }) {
   const router = Router();
@@ -26,7 +27,6 @@ export function createOrdersRouter({ config, authenticate, db }) {
     windowMs: config.rateLimit.windowMs,
     maxRequests: config.rateLimit.maxRequests,
   });
-
   router.post(
     '/orders',
     authenticate,
@@ -65,13 +65,20 @@ export function createOrdersRouter({ config, authenticate, db }) {
       },
     }),
     (req, _res, next) => {
-      if (req.body.paymentMethod !== PAYMENT_METHODS.CASH) {
+      const allowedMethods = [PAYMENT_METHODS.CASH];
+      if (!config?.isProduction && config?.runtime?.allowLocalPaymentMock) {
+        allowedMethods.push(...LOCAL_MOCK_PAYMENT_METHODS);
+      }
+      if (config?.runtime?.allowRideCheckout && isMidtransRuntimeReady(config)) {
+        allowedMethods.push(PAYMENT_METHODS.MIDTRANS);
+      }
+      if (!allowedMethods.includes(req.body.paymentMethod)) {
         next(
           new AppError(
             422,
             'PAYMENT_METHOD_NOT_SUPPORTED',
-            'MVP hanya mendukung metode pembayaran CASH (TD-34).',
-            [{ gateId: 'TD-34', supportedMethods: [PAYMENT_METHODS.CASH] }]
+            'Metode pembayaran belum didukung (TD-34).',
+            [{ gateId: 'TD-34', supportedMethods: allowedMethods }]
           )
         );
         return;

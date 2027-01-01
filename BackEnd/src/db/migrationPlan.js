@@ -16,7 +16,7 @@ const PHASE0_GATE_IDS = Object.values(PHASE0_GATES)
   .filter((gate) => gate !== 'CR001-TBD-01..11');
 
 export const KNOWN_GATES = Object.freeze([
-  ...new Set([...PHASE0_GATE_IDS, ...CR001_GATES]),
+  ...new Set([...PHASE0_GATE_IDS, 'TD-27', ...CR001_GATES]),
 ]);
 
 const KNOWN_GATE_SET = new Set(KNOWN_GATES);
@@ -34,6 +34,7 @@ export const MIGRATION_BATCHES = Object.freeze([
       'promos',
       'orders',
       'payments',
+      'payment_attempts',
       'order_status_history',
       'notifications',
       'support_configs',
@@ -59,7 +60,7 @@ export const MIGRATION_BATCHES = Object.freeze([
   Object.freeze({
     batch: '0003_admin_complaints_and_indexes',
     phase: 'Tahap 1C',
-    tables: Object.freeze(['complaints']),
+    tables: Object.freeze(['complaints', 'order_ratings']),
     requiredGates: Object.freeze(['TD-16', 'TD-17', 'TD-21']),
     executed: false,
   }),

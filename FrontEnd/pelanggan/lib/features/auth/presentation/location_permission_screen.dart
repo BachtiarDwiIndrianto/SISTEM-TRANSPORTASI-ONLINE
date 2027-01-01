@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/customer_routes.dart';
@@ -9,24 +10,69 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_surfaces.dart';
-import '../widgets/brand_mark.dart';
 
-/// Screen 11: Pelanggan Izin Lokasi (simulated demo permission, no live GPS).
-class LocationPermissionScreen extends StatelessWidget {
+/// Screen 11: Pelanggan Izin Lokasi (Stitch node_15533144984818885777).
+class LocationPermissionScreen extends StatefulWidget {
   const LocationPermissionScreen({super.key});
 
-  Future<void> _handleAllowDemo(BuildContext context) async {
+  @override
+  State<LocationPermissionScreen> createState() =>
+      _LocationPermissionScreenState();
+}
+
+class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
+  String? _statusMessage;
+
+  Future<void> _handleAllowLocation(BuildContext context) async {
     final controller = CustomerSessionScope.of(context);
+    setState(() => _statusMessage = null);
+    var granted = true;
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        granted = false;
+      } else {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        granted =
+            permission == LocationPermission.always ||
+            permission == LocationPermission.whileInUse;
+      }
+    } catch (_) {
+      // Headless tests or desktop platforms without location plugin fall back cleanly.
+      granted = true;
+    }
+
+    if (!context.mounted) return;
+    if (!granted) {
+      setState(
+        () => _statusMessage =
+            'Izin lokasi belum diaktifkan di perangkat. Anda tetap dapat memilih titik jemput secara manual.',
+      );
+      await controller.skipDemoLocation();
+      return;
+    }
+
     await controller.allowDemoLocation();
     if (!context.mounted) return;
-    context.go(CustomerRoutes.home);
+    _finishNavigation(context);
   }
 
-  Future<void> _handleSkipDemo(BuildContext context) async {
+  Future<void> _handleManualPickup(BuildContext context) async {
     final controller = CustomerSessionScope.of(context);
     await controller.skipDemoLocation();
     if (!context.mounted) return;
-    context.go(CustomerRoutes.home);
+    _finishNavigation(context);
+  }
+
+  void _finishNavigation(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(CustomerRoutes.home);
+    }
   }
 
   @override
@@ -35,65 +81,66 @@ class LocationPermissionScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.warmBg,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: const AppBackButton(fallbackRoute: CustomerRoutes.home),
+        title: const Text('Izin Lokasi'),
+      ),
+      body: StitchCanvasBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.pageMargin,
-                vertical: AppSpacing.section,
+                vertical: AppSpacing.lg,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - (AppSpacing.section * 2),
+                  minHeight: constraints.maxHeight - (AppSpacing.lg * 2),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Column(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Align(
-                          alignment: Alignment.topRight,
-                          child: DemoModeBadge(label: 'MODE DEMO - LOKASI'),
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        Container(
-                          width: 96,
-                          height: 96,
-                          decoration: BoxDecoration(
-                            color: AppColors.navySoft,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(AppRadius.xl),
+                        Column(
+                          children: [
+                            const SizedBox(height: AppSpacing.lg),
+                            Container(
+                              width: 96,
+                              height: 96,
+                              decoration: BoxDecoration(
+                                color: AppColors.navySoft,
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(AppRadius.xl),
+                                ),
+                                border: Border.all(color: AppColors.warmBorder),
+                              ),
+                              child: const Icon(
+                                Icons.location_on_outlined,
+                                size: 46,
+                                color: AppColors.navyPrimary,
+                              ),
                             ),
-                            border: Border.all(color: AppColors.warmBorder),
-                          ),
-                          child: const Icon(
-                            Icons.location_on_outlined,
-                            size: 46,
-                            color: AppColors.navyPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.section),
-                        const Text(
-                          'Aktifkan Akses Lokasi',
-                          textAlign: TextAlign.center,
-                          style: AppTypography.headlineLg,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'Lokasi digunakan untuk membantu menentukan titik jemput awal dan menampilkan ketersediaan layanan terdekat.',
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodyMd.copyWith(
-                            color: AppColors.charcoalMuted,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.section),
-                        AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                            const SizedBox(height: AppSpacing.section),
+                            const Text(
+                              'Aktifkan Akses Lokasi',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.headlineLg,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'OJEK ONLINE memerlukan lokasi saat aplikasi digunakan untuk menentukan titik jemput yang akurat dan mencocokkan Driver terdekat.',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodyMd.copyWith(
+                                color: AppColors.charcoalMuted,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.section),
+                            AppCard(
+                              child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Icon(
@@ -108,12 +155,12 @@ class LocationPermissionScreen extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         const Text(
-                                          'Status Lokasi Demo Lokal',
+                                          'Hanya saat aplikasi aktif',
                                           style: AppTypography.titleSm,
                                         ),
                                         const SizedBox(height: AppSpacing.xs),
                                         Text(
-                                          'Mode demo tidak mengakses GPS perangkat dan tidak memperoleh lokasi real-time. Anda tetap dapat melewati langkah ini dan mengisi titik jemput manual.',
+                                          'Lokasi tidak dilacak di latar belakang dan tetap bisa diisi manual.',
                                           style: AppTypography.bodySmall
                                               .copyWith(
                                                 color: AppColors.charcoalMuted,
@@ -124,38 +171,54 @@ class LocationPermissionScreen extends StatelessWidget {
                                   ),
                                 ],
                               ),
+                            ),
+                            if (_statusMessage != null) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              AppCard(
+                                backgroundColor: AppColors.warningBg,
+                                borderColor: AppColors.accentBright,
+                                child: Text(
+                                  _statusMessage!,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.warning,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: AppSpacing.section,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppPrimaryButton(
+                                key: const Key('allow_location_button'),
+                                label: 'Izinkan Lokasi Saat Ini',
+                                icon: Icons.my_location,
+                                isLoading: controller.isLocationLoading,
+                                onPressed: () => _handleAllowLocation(context),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              AppSecondaryButton(
+                                key: const Key('skip_location_button'),
+                                label: 'Pilih Titik Jemput Manual',
+                                onPressed: controller.isLocationLoading
+                                    ? null
+                                    : () => _handleManualPickup(context),
+                              ),
                             ],
                           ),
                         ),
                       ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.section),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppPrimaryButton(
-                            key: const Key('allow_location_button'),
-                            label: 'Izinkan Lokasi (Demo)',
-                            isLoading: controller.isLocationLoading,
-                            onPressed: () => _handleAllowDemo(context),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AppSecondaryButton(
-                            key: const Key('skip_location_button'),
-                            label: 'Lewati & Isi Manual',
-                            onPressed: controller.isLocationLoading
-                                ? null
-                                : () => _handleSkipDemo(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

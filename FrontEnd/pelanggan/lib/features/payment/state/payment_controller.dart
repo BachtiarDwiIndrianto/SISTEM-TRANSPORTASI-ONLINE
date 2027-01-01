@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/api_service.dart';
 import '../data/demo_payment_repository.dart';
 import '../models/payment_models.dart';
 
@@ -13,6 +14,84 @@ class PaymentController extends ChangeNotifier {
   final Map<String, DemoPaymentOrder> _orders = {};
   final Map<String, List<PaymentAttempt>> _attempts = {};
   final Map<String, Timer> _timers = {};
+  final Map<String, BackendPayment> _backendPayments = {};
+  final Set<String> _loadingBackendPayments = {};
+  final Map<String, String> _backendPaymentErrors = {};
+
+  BackendPayment? backendPaymentFor(String orderId) =>
+      _backendPayments[orderId];
+
+  bool isBackendPaymentLoading(String orderId) =>
+      _loadingBackendPayments.contains(orderId);
+
+  String? backendPaymentError(String orderId) => _backendPaymentErrors[orderId];
+
+  Future<void> refreshBackendPayment(String orderId) async {
+    if (orderId.isEmpty || _loadingBackendPayments.contains(orderId)) return;
+    _loadingBackendPayments.add(orderId);
+    _backendPaymentErrors.remove(orderId);
+    notifyListeners();
+    try {
+      final response = await ApiService.instance.checkout.getPayment(orderId);
+      _backendPayments[orderId] = BackendPayment.fromResponse(response);
+    } catch (error) {
+      _backendPaymentErrors[orderId] = error.toString().replaceFirst(
+        'Exception: ',
+        '',
+      );
+    } finally {
+      _loadingBackendPayments.remove(orderId);
+      notifyListeners();
+    }
+  }
+
+  Future<void> startBackendPayment(String orderId, {String method = 'QRIS'}) =>
+      _runBackendPaymentAction(
+        orderId,
+        () => _backendPayments[orderId]?.isLocalMock == true
+            ? ApiService.instance.checkout.startLocalMockPayment(
+                orderId,
+                method,
+              )
+            : ApiService.instance.checkout.startMidtransPayment(orderId),
+      );
+
+  Future<void> setLocalMockPaymentResult(String orderId, String status) =>
+      _runBackendPaymentAction(
+        orderId,
+        () => ApiService.instance.checkout.setLocalMockPaymentResult(
+          orderId,
+          status,
+        ),
+      );
+
+  Future<void> chooseCashFallback(String orderId) => _runBackendPaymentAction(
+    orderId,
+    () => ApiService.instance.checkout.chooseCashFallback(orderId),
+  );
+
+  Future<void> _runBackendPaymentAction(
+    String orderId,
+    Future<Map<String, Object?>> Function() action,
+  ) async {
+    if (orderId.isEmpty || _loadingBackendPayments.contains(orderId)) return;
+    _loadingBackendPayments.add(orderId);
+    _backendPaymentErrors.remove(orderId);
+    notifyListeners();
+    try {
+      await action();
+      final response = await ApiService.instance.checkout.getPayment(orderId);
+      _backendPayments[orderId] = BackendPayment.fromResponse(response);
+    } catch (error) {
+      _backendPaymentErrors[orderId] = error.toString().replaceFirst(
+        'Exception: ',
+        '',
+      );
+    } finally {
+      _loadingBackendPayments.remove(orderId);
+      notifyListeners();
+    }
+  }
 
   List<PaymentAttempt> attemptsFor(String orderId) =>
       List<PaymentAttempt>.unmodifiable(_attempts[orderId] ?? const []);

@@ -36,7 +36,9 @@ class AppPrimaryButton extends StatelessWidget {
         elevation: 0,
         minimumSize: Size(isFullWidth ? double.infinity : 120, height),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillBorder),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         textStyle: AppTypography.labelLg.copyWith(color: AppColors.onPrimary),
       ),
       child: isLoading
@@ -104,7 +106,9 @@ class AppSecondaryButton extends StatelessWidget {
         ),
         minimumSize: Size(isFullWidth ? double.infinity : 100, height),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillBorder),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         textStyle: AppTypography.labelLg,
       ),
       child: Row(

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'dart:math' as math;
+
 import '../../../core/router/customer_routes.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/services/api_service.dart';
 import '../../../core/state/customer_session_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -10,7 +14,6 @@ import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_inputs.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_surfaces.dart';
-import '../../auth/models/demo_auth_models.dart';
 import '../../account/models/account_models.dart';
 import '../data/demo_ride_repository.dart';
 import '../models/ride_models.dart';
@@ -42,12 +45,15 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
   bool _showSuggestions = false;
   bool _isSearching = false;
   bool _searchError = false;
+  bool _pickupSearching = false;
   int _searchToken = 0;
   String _query = '';
   RideDestinationOption? _selectedOption;
+  RideLocation? _selectedPickup;
+  RideLocation? _selectedDestination;
+  List<Map<String, Object?>> _pickupPlaces = const [];
+  List<Map<String, Object?>> _destinationPlaces = const [];
   RideServiceType? _pendingInitialService;
-  SavedAddress? _pickupSavedAddress;
-  SavedAddress? _destinationSavedAddress;
 
   @override
   void didChangeDependencies() {
@@ -56,22 +62,26 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
     _initialized = true;
 
     final ride = RideScope.of(context);
-    final session = CustomerSessionScope.of(context);
     _pendingInitialService = widget.initialService;
 
     final draftPickup = ride.draft.pickup;
-    final locationAllowed =
-        session.locationStatus == DemoLocationStatus.allowedDemo;
-    final defaultPickup =
-        draftPickup?.label ??
-        (locationAllowed ? 'Jl. Jend. Sudirman Kav. 52-53 (Simulasi)' : '');
+    final defaultPickup = draftPickup?.label ?? '';
+    _selectedPickup = draftPickup;
+    _selectedDestination = ride.draft.destination;
 
     _pickupController.text = defaultPickup;
     _destinationController.text = ride.draft.destination?.label ?? '';
     final initialAddress = widget.initialAddress;
     if (initialAddress != null && initialAddress.address.trim().length >= 5) {
-      _destinationSavedAddress = initialAddress;
       _destinationController.text = initialAddress.address;
+      if (initialAddress.latitude != null && initialAddress.longitude != null) {
+        _selectedDestination = RideLocation(
+          label: initialAddress.address,
+          detail: initialAddress.label,
+          latitude: initialAddress.latitude,
+          longitude: initialAddress.longitude,
+        );
+      }
     }
     _selectedOption = _optionForLabel(_destinationController.text);
     _query = _destinationController.text;
@@ -107,13 +117,21 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
     );
   }
 
+  bool get _isBackendSession =>
+      CustomerSessionScope.maybeOf(context)?.hasBackendSession ?? false;
+
   bool get _canContinue =>
       RideLocationValidation.pickup(_pickupController.text) == null &&
       RideLocationValidation.destination(
             _destinationController.text,
             pickup: _pickupController.text,
           ) ==
-          null;
+          null &&
+      (!_isBackendSession ||
+          (_selectedPickup?.latitude != null &&
+              _selectedPickup?.longitude != null &&
+              _selectedDestination?.latitude != null &&
+              _selectedDestination?.longitude != null));
 
   List<RideDestinationOption> get _filteredOptions {
     final options = RideScope.of(context).destinationOptions;
@@ -122,7 +140,6 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
   }
 
   Future<void> _runSearch(String query) async {
-    final ride = RideScope.of(context);
     final token = ++_searchToken;
     setState(() {
       _query = query;
@@ -131,30 +148,134 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
       _searchError = false;
     });
 
-    if (ride.searchDelay > Duration.zero) {
-      await Future<void>.delayed(ride.searchDelay);
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!mounted || token != _searchToken) return;
-    setState(() => _isSearching = false);
+    if (!_isBackendSession || query.trim().length < 2) {
+      setState(() => _isSearching = false);
+      return;
+    }
+    try {
+      final response = await ApiService.instance.orders.searchPlaces(query);
+      if (!mounted || token != _searchToken) return;
+      final rows = response['data'];
+      setState(() {
+        _destinationPlaces = rows is List
+            ? rows
+                  .whereType<Map>()
+                  .map((row) => Map<String, Object?>.from(row))
+                  .toList()
+            : const [];
+        _isSearching = false;
+        _searchError = false;
+      });
+    } on ApiException {
+      if (mounted && token == _searchToken) {
+        setState(() {
+          _isSearching = false;
+          _searchError = true;
+        });
+      }
+    }
   }
 
   void _handleDestinationChanged(String value) {
     _selectedOption = null;
-    _destinationSavedAddress = null;
+    _selectedDestination = null;
     _runSearch(value);
+  }
+
+  Future<void> _searchPickup(String query) async {
+    final token = ++_searchToken;
+    _selectedPickup = null;
+    if (!_isBackendSession || query.trim().length < 2) {
+      setState(() => _pickupPlaces = const []);
+      return;
+    }
+    setState(() => _pickupSearching = true);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted || token != _searchToken) return;
+    try {
+      final response = await ApiService.instance.orders.searchPlaces(query);
+      if (!mounted || token != _searchToken) return;
+      final rows = response['data'];
+      setState(() {
+        _pickupPlaces = rows is List
+            ? rows
+                  .whereType<Map>()
+                  .map((row) => Map<String, Object?>.from(row))
+                  .toList()
+            : const [];
+        _pickupSearching = false;
+      });
+    } on ApiException {
+      if (mounted && token == _searchToken) {
+        setState(() {
+          _pickupSearching = false;
+          _searchError = true;
+        });
+      }
+    }
+  }
+
+  RideLocation? _locationFromPlace(Map<String, Object?> place) {
+    final latitude = double.tryParse(place['latitude']?.toString() ?? '');
+    final longitude = double.tryParse(place['longitude']?.toString() ?? '');
+    final address = place['address']?.toString().trim() ?? '';
+    if (latitude == null ||
+        longitude == null ||
+        address.isEmpty ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      return null;
+    }
+    return RideLocation(
+      label: address,
+      detail: place['subtitle']?.toString() ?? '',
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+
+  void _selectPlace(Map<String, Object?> place, {required bool pickup}) {
+    final location = _locationFromPlace(place);
+    if (location == null) return;
+    setState(() {
+      if (pickup) {
+        _selectedPickup = location;
+        _pickupController.text = location.label;
+        _pickupPlaces = const [];
+      } else {
+        _selectedDestination = location;
+        _destinationController.text = location.label;
+        _destinationPlaces = const [];
+        _showSuggestions = false;
+      }
+    });
   }
 
   void _selectPickupAddress(SavedAddress address) {
     setState(() {
-      _pickupSavedAddress = address;
       _pickupController.text = address.address;
+      _selectedPickup = RideLocation(
+        label: address.address,
+        detail: address.label,
+        latitude: address.latitude,
+        longitude: address.longitude,
+      );
     });
   }
 
   void _selectSavedDestination(SavedAddress address) {
     _searchToken += 1;
     setState(() {
-      _destinationSavedAddress = address;
+      _selectedDestination = RideLocation(
+        label: address.address,
+        detail: address.label,
+        latitude: address.latitude,
+        longitude: address.longitude,
+      );
       _selectedOption = null;
       _destinationController.text = address.address;
       _query = address.address;
@@ -175,16 +296,6 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
     });
   }
 
-  void _useManualDestination() {
-    _searchToken += 1;
-    setState(() {
-      _selectedOption = null;
-      _showSuggestions = false;
-      _isSearching = false;
-      _searchError = false;
-    });
-  }
-
   void _handleContinue() {
     setState(() => _submitted = true);
     if (!_canContinue) return;
@@ -197,24 +308,42 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
 
     final pickupText = _pickupController.text.trim();
     final destinationText = _destinationController.text.trim();
-    final destinationDetail =
-        _selectedOption?.detail ??
-        _destinationSavedAddress?.label ??
-        'Tujuan manual (Demo)';
-    final distanceKm = _selectedOption?.distanceKm ?? 5.0;
+    final pickup = _selectedPickup;
+    final destination = _selectedDestination;
+    if (_isBackendSession && (pickup == null || destination == null)) return;
+    final pickupLocation =
+        pickup ?? RideLocation(label: pickupText, detail: '');
+    final destinationLocation =
+        destination ??
+        RideLocation(
+          label: destinationText,
+          detail: _selectedOption?.detail ?? 'Lokasi pilihan',
+        );
+    final distanceKm = _distanceKm(pickupLocation, destinationLocation);
 
-    ride.setPickup(
-      RideLocation(
-        label: pickupText,
-        detail: _pickupSavedAddress?.label ?? 'Titik jemput demo',
-      ),
-    );
-    ride.setDestination(
-      RideLocation(label: destinationText, detail: destinationDetail),
-      distanceKm: distanceKm,
-    );
+    ride.setPickup(pickupLocation);
+    ride.setDestination(destinationLocation, distanceKm: distanceKm);
 
     context.push(CustomerRoutes.rideConfirm);
+  }
+
+  double _distanceKm(RideLocation from, RideLocation to) {
+    if (from.latitude == null ||
+        from.longitude == null ||
+        to.latitude == null ||
+        to.longitude == null) {
+      return 0;
+    }
+    const radius = 6371.0;
+    final dLat = (to.latitude! - from.latitude!) * math.pi / 180;
+    final dLng = (to.longitude! - from.longitude!) * math.pi / 180;
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(from.latitude! * math.pi / 180) *
+            math.cos(to.latitude! * math.pi / 180) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
   @override
@@ -244,12 +373,25 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
             hintText: 'Alamat atau nama tempat jemput',
             prefixIcon: Icons.my_location,
             errorText: _pickupError,
-            onChanged: (_) => setState(() => _pickupSavedAddress = null),
+              onChanged: (value) {
+              setState(() {
+                _selectedPickup = null;
+              });
+              _searchPickup(value);
+            },
           ),
           SavedAddressPicker(
             controlKey: const Key('ride_saved_pickup_picker'),
             onSelected: _selectPickupAddress,
           ),
+          if (_pickupPlaces.isNotEmpty || _pickupSearching) ...[
+            const SizedBox(height: AppSpacing.sm),
+            if (_pickupSearching)
+              const LoadingStateView(message: 'Mencari alamat jemput…')
+            else
+              for (final place in _pickupPlaces)
+                _placeResult(place, pickup: true),
+          ],
           const SizedBox(height: AppSpacing.md),
           AppTextField(
             key: const Key('ride_destination_input'),
@@ -264,6 +406,14 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
             controlKey: const Key('ride_saved_destination_picker'),
             onSelected: _selectSavedDestination,
           ),
+          if (_destinationPlaces.isNotEmpty || _isSearching) ...[
+            const SizedBox(height: AppSpacing.sm),
+            if (_isSearching)
+              const LoadingStateView(message: 'Mencari tujuan…')
+            else
+              for (final place in _destinationPlaces)
+                _placeResult(place, pickup: false),
+          ],
           SavedAddressPicker(
             controlKey: const Key('favorite_address_picker'),
             favoriteOnly: true,
@@ -275,43 +425,48 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              for (final option in ride.destinationOptions)
-                AppChip(
-                  label: option.label,
-                  selected: _selectedOption?.label == option.label,
-                  onTap: () => _selectOption(option),
-                ),
+              if (!_isBackendSession)
+                for (final option in ride.destinationOptions)
+                  AppChip(
+                    label: option.label,
+                    selected: _selectedOption?.label == option.label,
+                    onTap: () => _selectOption(option),
+                  ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
           if (_showSuggestions) ...[
             SectionHeader(
-              title: 'Hasil pencarian demo',
+              title: _isBackendSession
+                  ? 'Hasil pencarian tempat'
+                  : 'Pilihan tujuan',
               actionLabel: 'Tutup',
               onAction: () => setState(() => _showSuggestions = false),
             ),
             const SizedBox(height: AppSpacing.sm),
             if (_isSearching)
-              const LoadingStateView(message: 'Mencari tujuan demo...')
+              const LoadingStateView(message: 'Mencari tujuan…')
             else if (_searchError)
               ErrorStateView(
-                title: 'Pencarian demo gagal',
-                message:
-                    'Simulasi kegagalan pencarian lokal. Tidak ada koneksi '
-                    'eksternal yang dipakai.',
+                title: 'Pencarian tempat gagal',
+                message: 'Alamat belum dapat dicari. Periksa koneksi lalu coba lagi.',
                 onRetry: () => _runSearch(_destinationController.text),
               )
-            else if (filtered.isEmpty)
-              EmptyStateView(
-                title: 'Tujuan demo tidak ditemukan',
-                description:
-                    'Tidak ada data tujuan demo yang cocok. Anda tetap dapat '
-                    'memakai teks tujuan manual.',
+            else if (_isBackendSession && _destinationPlaces.isEmpty)
+              const EmptyStateView(
+                title: 'Tempat tidak ditemukan',
+                description: 'Coba nama jalan atau tempat yang lebih lengkap.',
                 icon: Icons.search_off,
-                actionLabel: 'Gunakan tujuan manual',
-                onAction: _useManualDestination,
               )
-            else
+            else if (!_isBackendSession && filtered.isEmpty)
+              EmptyStateView(
+                title: 'Tujuan tidak ditemukan',
+                description: 'Masukkan nama tempat lain untuk mencari.',
+                icon: Icons.search_off,
+                actionLabel: 'Coba lagi',
+                onAction: () => _runSearch(_destinationController.text),
+              )
+            else if (!_isBackendSession)
               Column(
                 children: [
                   for (final option in filtered) ...[
@@ -358,35 +513,58 @@ class _RideDestinationScreenState extends State<RideDestinationScreen> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                   ],
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: AppTextButton(
-                      label: 'Simulasi error pencarian',
-                      onPressed: () => setState(() {
-                        _isSearching = false;
-                        _searchError = true;
-                      }),
-                    ),
-                  ),
                 ],
               ),
           ] else
             Align(
               alignment: Alignment.centerLeft,
               child: AppTextButton(
-                label: 'Tampilkan tujuan demo',
+                label: _isBackendSession ? 'Cari tujuan' : 'Tampilkan pilihan',
                 onPressed: () => _runSearch(_destinationController.text),
               ),
             ),
           const SizedBox(height: AppSpacing.lg),
-          const RideNoticeCard(
-            icon: Icons.info_outline,
-            title: 'Data lokasi demo',
-            message:
-                'Titik jemput dan tujuan memakai data lokal. Peta, GPS, dan '
-                'routing asli belum terhubung (TD-07).',
-          ),
+          if (_isBackendSession && !_canContinue)
+            const RideNoticeCard(
+              icon: Icons.info_outline,
+              title: 'Pilih hasil alamat',
+              message: 'Pilih titik jemput dan tujuan dari hasil pencarian agar rute dan tarif memakai koordinat yang benar.',
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _placeResult(Map<String, Object?> place, {required bool pickup}) {
+    final name =
+        place['name']?.toString() ?? place['address']?.toString() ?? 'Lokasi';
+    final subtitle =
+        place['subtitle']?.toString() ?? place['address']?.toString() ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppCard(
+        onTap: () => _selectPlace(place, pickup: pickup),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            const Icon(Icons.place_outlined, color: AppColors.navyPrimary),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: AppTypography.titleSm),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.charcoalMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
